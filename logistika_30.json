@@ -1,0 +1,604 @@
+{
+  "seed": 16112026,
+  "jedinice": {
+    "vrijeme": "sekunde od ponoci",
+    "roba": "kg",
+    "valuta": "BAM"
+  },
+  "centar": {
+    "id": "DEPOT",
+    "otvara_s": 21600,
+    "zatvara_s": 64800
+  },
+  "flota": {
+    "kombi": {
+      "kapacitet_kg": 1100,
+      "fiksni_trosak_km": 45,
+      "trosak_po_km": 0.65,
+      "broj": 4
+    },
+    "kamion": {
+      "kapacitet_kg": 4500,
+      "fiksni_trosak_km": 90,
+      "trosak_po_km": 1.2,
+      "broj": 7
+    }
+  },
+  "marketi": [
+    {
+      "id": "424349283",
+      "kolicina_kg": 725,
+      "istovar_s": 1080,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 35100,
+      "termin_do_s": 43200
+    },
+    {
+      "id": "674049028",
+      "kolicina_kg": 1425,
+      "istovar_s": 1620,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 25200,
+      "termin_do_s": 33300
+    },
+    {
+      "id": "679782248",
+      "kolicina_kg": 1000,
+      "istovar_s": 1320,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 21600,
+      "termin_do_s": 29700
+    },
+    {
+      "id": "679782249",
+      "kolicina_kg": 525,
+      "istovar_s": 900,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 26100,
+      "termin_do_s": 35100
+    },
+    {
+      "id": "791213126",
+      "kolicina_kg": 900,
+      "istovar_s": 1200,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 36000,
+      "termin_do_s": 43200
+    },
+    {
+      "id": "799002322",
+      "kolicina_kg": 1075,
+      "istovar_s": 1380,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 21600,
+      "termin_do_s": 28800
+    },
+    {
+      "id": "860223747",
+      "kolicina_kg": 1325,
+      "istovar_s": 1560,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 27000,
+      "termin_do_s": 34200
+    },
+    {
+      "id": "1180981222",
+      "kolicina_kg": 775,
+      "istovar_s": 1140,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 25200,
+      "termin_do_s": 31500
+    },
+    {
+      "id": "1232188447",
+      "kolicina_kg": 1350,
+      "istovar_s": 1560,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 25200,
+      "termin_do_s": 32400
+    },
+    {
+      "id": "1233400747",
+      "kolicina_kg": 675,
+      "istovar_s": 1020,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 29700,
+      "termin_do_s": 36000
+    },
+    {
+      "id": "1307550382",
+      "kolicina_kg": 1400,
+      "istovar_s": 1620,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 23400,
+      "termin_do_s": 30600
+    },
+    {
+      "id": "1387925577",
+      "kolicina_kg": 350,
+      "istovar_s": 780,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 41400,
+      "termin_do_s": 46800
+    },
+    {
+      "id": "1404335446",
+      "kolicina_kg": 1475,
+      "istovar_s": 1680,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 21600,
+      "termin_do_s": 29700
+    },
+    {
+      "id": "1619081538",
+      "kolicina_kg": 1025,
+      "istovar_s": 1320,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 45000,
+      "termin_do_s": 53100
+    },
+    {
+      "id": "1619084112",
+      "kolicina_kg": 500,
+      "istovar_s": 900,
+      "dozvoljena_vozila": [
+        "kombi"
+      ],
+      "termin_od_s": 38700,
+      "termin_do_s": 45900
+    },
+    {
+      "id": "1676579126",
+      "kolicina_kg": 600,
+      "istovar_s": 960,
+      "dozvoljena_vozila": [
+        "kombi"
+      ],
+      "termin_od_s": 21600,
+      "termin_do_s": 27000
+    },
+    {
+      "id": "1676579186",
+      "kolicina_kg": 175,
+      "istovar_s": 660,
+      "dozvoljena_vozila": [
+        "kombi"
+      ],
+      "termin_od_s": 22500,
+      "termin_do_s": 31500
+    },
+    {
+      "id": "1691619419",
+      "kolicina_kg": 700,
+      "istovar_s": 1080,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 22500,
+      "termin_do_s": 31500
+    },
+    {
+      "id": "1711219502",
+      "kolicina_kg": 500,
+      "istovar_s": 900,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 30600,
+      "termin_do_s": 36900
+    },
+    {
+      "id": "1735897993",
+      "kolicina_kg": 1275,
+      "istovar_s": 1500,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 28800,
+      "termin_do_s": 36900
+    },
+    {
+      "id": "1739183746",
+      "kolicina_kg": 325,
+      "istovar_s": 780,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 26100,
+      "termin_do_s": 32400
+    },
+    {
+      "id": "1783009408",
+      "kolicina_kg": 500,
+      "istovar_s": 900,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 41400,
+      "termin_do_s": 48600
+    },
+    {
+      "id": "1784724779",
+      "kolicina_kg": 1025,
+      "istovar_s": 1320,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 37800,
+      "termin_do_s": 46800
+    },
+    {
+      "id": "1797758455",
+      "kolicina_kg": 1025,
+      "istovar_s": 1320,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 29700,
+      "termin_do_s": 36900
+    },
+    {
+      "id": "1797758557",
+      "kolicina_kg": 675,
+      "istovar_s": 1020,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 47700,
+      "termin_do_s": 54000
+    },
+    {
+      "id": "1802674623",
+      "kolicina_kg": 700,
+      "istovar_s": 1080,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 27900,
+      "termin_do_s": 36000
+    },
+    {
+      "id": "1832923450",
+      "kolicina_kg": 150,
+      "istovar_s": 600,
+      "dozvoljena_vozila": [
+        "kombi"
+      ],
+      "termin_od_s": 27000,
+      "termin_do_s": 33300
+    },
+    {
+      "id": "1846095377",
+      "kolicina_kg": 350,
+      "istovar_s": 780,
+      "dozvoljena_vozila": [
+        "kombi"
+      ],
+      "termin_od_s": 27900,
+      "termin_do_s": 34200
+    },
+    {
+      "id": "1883674946",
+      "kolicina_kg": 1025,
+      "istovar_s": 1320,
+      "dozvoljena_vozila": [
+        "kombi",
+        "kamion"
+      ],
+      "termin_od_s": 23400,
+      "termin_do_s": 31500
+    },
+    {
+      "id": "1884022210",
+      "kolicina_kg": 575,
+      "istovar_s": 960,
+      "dozvoljena_vozila": [
+        "kombi"
+      ],
+      "termin_od_s": 30600,
+      "termin_do_s": 38700
+    }
+  ],
+  "pocetne_rute": [
+    {
+      "vozilo_id": "kombi_01",
+      "tip": "kombi",
+      "polazak_s": 21600,
+      "povratak_s": 33153,
+      "teret_kg": 925,
+      "udaljenost_km": 175.05,
+      "trosak_km": 158.78,
+      "dostave": [
+        {
+          "id": "1676579126",
+          "dolazak_s": 22417,
+          "pocetak_istovara_s": 22417
+        },
+        {
+          "id": "1676579186",
+          "dolazak_s": 23443,
+          "pocetak_istovara_s": 23443
+        },
+        {
+          "id": "1832923450",
+          "dolazak_s": 28336,
+          "pocetak_istovara_s": 28336
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kombi_02",
+      "tip": "kombi",
+      "polazak_s": 21600,
+      "povratak_s": 55848,
+      "teret_kg": 850,
+      "udaljenost_km": 532.39,
+      "trosak_km": 391.05,
+      "dostave": [
+        {
+          "id": "1846095377",
+          "dolazak_s": 29026,
+          "pocetak_istovara_s": 29026
+        },
+        {
+          "id": "1619084112",
+          "dolazak_s": 39671,
+          "pocetak_istovara_s": 39671
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kombi_03",
+      "tip": "kombi",
+      "polazak_s": 21600,
+      "povratak_s": 42883,
+      "teret_kg": 575,
+      "udaljenost_km": 294.61,
+      "trosak_km": 236.5,
+      "dostave": [
+        {
+          "id": "1884022210",
+          "dolazak_s": 31776,
+          "pocetak_istovara_s": 31776
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kamion_01",
+      "tip": "kamion",
+      "polazak_s": 21600,
+      "povratak_s": 29300,
+      "teret_kg": 4350,
+      "udaljenost_km": 18.29,
+      "trosak_km": 111.95,
+      "dostave": [
+        {
+          "id": "799002322",
+          "dolazak_s": 21949,
+          "pocetak_istovara_s": 21949
+        },
+        {
+          "id": "1307550382",
+          "dolazak_s": 23905,
+          "pocetak_istovara_s": 23905
+        },
+        {
+          "id": "1232188447",
+          "dolazak_s": 25717,
+          "pocetak_istovara_s": 25717
+        },
+        {
+          "id": "679782249",
+          "dolazak_s": 27607,
+          "pocetak_istovara_s": 27607
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kamion_02",
+      "tip": "kamion",
+      "polazak_s": 21600,
+      "povratak_s": 53959,
+      "teret_kg": 4500,
+      "udaljenost_km": 447.24,
+      "trosak_km": 626.69,
+      "dostave": [
+        {
+          "id": "679782248",
+          "dolazak_s": 22362,
+          "pocetak_istovara_s": 22362
+        },
+        {
+          "id": "1691619419",
+          "dolazak_s": 24052,
+          "pocetak_istovara_s": 24052
+        },
+        {
+          "id": "674049028",
+          "dolazak_s": 25533,
+          "pocetak_istovara_s": 25533
+        },
+        {
+          "id": "1739183746",
+          "dolazak_s": 27563,
+          "pocetak_istovara_s": 27563
+        },
+        {
+          "id": "1802674623",
+          "dolazak_s": 28838,
+          "pocetak_istovara_s": 28838
+        },
+        {
+          "id": "1387925577",
+          "dolazak_s": 41986,
+          "pocetak_istovara_s": 41986
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kamion_03",
+      "tip": "kamion",
+      "polazak_s": 21600,
+      "povratak_s": 54423,
+      "teret_kg": 4500,
+      "udaljenost_km": 421.52,
+      "trosak_km": 595.82,
+      "dostave": [
+        {
+          "id": "1404335446",
+          "dolazak_s": 23142,
+          "pocetak_istovara_s": 23142
+        },
+        {
+          "id": "1180981222",
+          "dolazak_s": 26772,
+          "pocetak_istovara_s": 26772
+        },
+        {
+          "id": "1233400747",
+          "dolazak_s": 30346,
+          "pocetak_istovara_s": 30346
+        },
+        {
+          "id": "791213126",
+          "dolazak_s": 37282,
+          "pocetak_istovara_s": 37282
+        },
+        {
+          "id": "1797758557",
+          "dolazak_s": 48398,
+          "pocetak_istovara_s": 48398
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kamion_04",
+      "tip": "kamion",
+      "polazak_s": 21600,
+      "povratak_s": 48378,
+      "teret_kg": 4400,
+      "udaljenost_km": 333.67,
+      "trosak_km": 490.4,
+      "dostave": [
+        {
+          "id": "1883674946",
+          "dolazak_s": 24770,
+          "pocetak_istovara_s": 24770
+        },
+        {
+          "id": "860223747",
+          "dolazak_s": 27894,
+          "pocetak_istovara_s": 27894
+        },
+        {
+          "id": "1797758455",
+          "dolazak_s": 30876,
+          "pocetak_istovara_s": 30876
+        },
+        {
+          "id": "1784724779",
+          "dolazak_s": 38956,
+          "pocetak_istovara_s": 38956
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kamion_05",
+      "tip": "kamion",
+      "polazak_s": 21600,
+      "povratak_s": 50399,
+      "teret_kg": 2000,
+      "udaljenost_km": 374.81,
+      "trosak_km": 539.77,
+      "dostave": [
+        {
+          "id": "1735897993",
+          "dolazak_s": 29306,
+          "pocetak_istovara_s": 29306
+        },
+        {
+          "id": "424349283",
+          "dolazak_s": 36326,
+          "pocetak_istovara_s": 36326
+        }
+      ]
+    },
+    {
+      "vozilo_id": "kamion_06",
+      "tip": "kamion",
+      "polazak_s": 21600,
+      "povratak_s": 62103,
+      "teret_kg": 2025,
+      "udaljenost_km": 640.83,
+      "trosak_km": 859.0,
+      "dostave": [
+        {
+          "id": "1711219502",
+          "dolazak_s": 31673,
+          "pocetak_istovara_s": 31673
+        },
+        {
+          "id": "1783009408",
+          "dolazak_s": 41805,
+          "pocetak_istovara_s": 41805
+        },
+        {
+          "id": "1619081538",
+          "dolazak_s": 45650,
+          "pocetak_istovara_s": 45650
+        }
+      ]
+    }
+  ]
+}
