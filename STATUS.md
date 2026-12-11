@@ -1,21 +1,25 @@
 Početak rada: 13.11.2026.
-Trenutna faza: Priprema modela i algoritama
-Rok: 4 sedmice(okvirno)
+Zadnje ažuriranje: 11.12.2026.
+Trenutna faza: Validator i priprema za algoritme
 Odbrana: Nepoznat datum
 
 Završeno:
-	- Odabran projekt
-	- Napravljen github repozitorij
-	- Postavljeno virtuelno okruženje
-	- napravljeni README, STATUS i DNEVNIK
-	- Prikupljeno 158 kandidata iz OpenStreetMapa nakon uklanjanja jednog potvrđenog duplikata.
-	- Odabrana lokacija centra za simulaciju na adresi Kamenolom 10, Blažuj, Ilidža.
-	- Izračunate i provjerene probne matrice za 30 i 100 marketa, s istim centrom. Matrice su 31 × 31 i 101 × 101, bez nedostajućih vrijednosti. Mala matrica podudara se s odgovarajućim dijelom velike.
-	- Generirani `logistika_30.json` i `logistika_100.json`. Ponovno su provjereni prema cestovnim matricama. Početni rasporedi imaju 9 i 28 dopustivih ruta.
+	- Odabran projekt, napravljen GitHub repozitorij, postavljeno virtuelno okruženje
+	- README, STATUS, DNEVNIK i PODACI (dokumentacija podataka)
+	- 158 kandidata iz OpenStreetMapa, centar na adresi Kamenolom 10, Blažuj, Ilidža
+	- Cestovne matrice za 30 i 100 marketa (openrouteservice), provjerene: omjer s vazdušnom udaljenošću, asimetrija, šest ruta ručno u Google Maps
+	- logistika_30.json i logistika_100.json s početnim dopustivim rješenjima (9 i 28 ruta), nezavisno ponovo izračunati iz matrica
+	- Prvi validator (posjete, flota, pristup, vrijeme, kapacitet), spojen u main
+	- Izbor algoritama: simulirano kaljenje i tabu pretraga
 
-Planirano:
-	- Sljedeća sesija: učitati instance u Pythonu, napisati evaluator troška i validator ruta, pa krenuti sa Simulated Annealingom i ALNS-om.
-	- Provjeriti odabrane OSM lokacije prema službenom popisu Konzuma i provjeriti još nekoliko cestovnih ruta.
-	- Ujednačiti format matrica i spremiti podatke s opisom izvora, jedinica i identifikatora.
-	- Odabrati najmanje šest benchmark instanci i zabilježiti izvore i objavljene rezultate.
-	- Pravljenje osnovnog plana rada, i podjela na faze
+Sljedeće:
+	1. Učitavanje instance s matricama (ID -> indeks, generička flota)
+	2. Validator koji sam simulira rutu iz matrica, računa trošak i imenuje svako prekršeno ograničenje
+	3. Simulirano kaljenje, pa tabu pretraga
+	4. Najmanje šest benchmark instanci (Solomon, Liu i Shen) s izvorima i najboljim objavljenim rješenjima
+	5. Pošteno poređenje (isti budžet, više seedova), demo aplikacija s mapom, seminarski rad
+
+Otvoreno:
+	- Obrazložiti vremenske prozore i ograničenja pristupa ili ih izvesti iz pravila
+	- Dodati u repozitorij Overpass upit, skriptu za ORS i generator logističkih podataka
+	- Provjeriti par 679782248 / 679782249 i uparivanje sa službenim popisom Konzuma
