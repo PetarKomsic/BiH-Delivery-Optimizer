@@ -33,6 +33,8 @@ def provjeri_kapacitet(marketi, rute, flota):
             teret += kolicine[dostava["id"]]
 
         tip = ruta["tip"]
+        if tip not in flota:
+            continue  # nepoznat tip već prijavljuje provjeri_flotu
         kapacitet = flota[tip]["kapacitet_kg"]
         if teret > kapacitet:
             greske.append(
@@ -74,6 +76,9 @@ def provjeri_flotu(rute, flota):
         if vozilo_id in koristena_vozila:
             greske.append(f"Vozilo {vozilo_id} ima više od jedne rute.")
         koristena_vozila.add(vozilo_id)
+
+        if not ruta["dostave"]:
+            greske.append(f"Vozilo {vozilo_id} ima praznu rutu.")
 
         if tip not in flota:
             greske.append(f"Vozilo {vozilo_id} ima nepoznat tip {tip}.")
