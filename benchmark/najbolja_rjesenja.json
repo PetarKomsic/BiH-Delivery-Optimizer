@@ -1,0 +1,25 @@
+{
+  "opis": "Najbolja objavljena rješenja za izabrane benchmark instance. Provjereno 11.12.2026.",
+  "solomon": {
+    "pravilo": "Hijerarhijski cilj: prvo najmanji broj vozila, pa najmanja ukupna udaljenost. Euklidske udaljenosti u dvostrukoj preciznosti, zbir zaokružen na dvije decimale.",
+    "izvor_tabele": "SINTEF TOP, Solomon benchmark 100 customers, https://www.sintef.no/projectweb/top/vrptw/100-customers/",
+    "instance": {
+      "C101": {"vozila": 10, "udaljenost": 828.94, "autori": "Rochat i Taillard (1995)"},
+      "R101": {"vozila": 19, "udaljenost": 1650.80, "autori": "Homberger (2000)"},
+      "C201": {"vozila": 3, "udaljenost": 591.56, "autori": "Rochat i Taillard (1995)"},
+      "R201": {"vozila": 4, "udaljenost": 1252.37, "autori": "Homberger i Gehring (1999)"},
+      "RC101": {"vozila": 14, "udaljenost": 1696.95, "autori": "Taillard i sar. (1997)"},
+      "RC201": {"vozila": 4, "udaljenost": 1406.94, "autori": "Mester, Bräysy i Dullaert (2005)"}
+    }
+  },
+  "liu_shen_fd": {
+    "pravilo": "Cilj: zbir fiksnih troškova + ukupna udaljenost (varijanta FD), neograničen broj vozila svakog tipa.",
+    "izvor_tabele": "T. Vidal i sar., A unified solution framework for multi-attribute vehicle routing problems, EJOR 234(3), 2014, dodatak UHGS_EC.pdf, Tabela 27 (podklasa a). Iste vrijednosti daje Koç i sar., A hybrid evolutionary algorithm for heterogeneous fleet vehicle routing problems with time windows, Computers & OR 64, 2015, Tabela A4.",
+    "instance": {
+      "R101a": {"trosak": 4314.36, "autori": "Vidal i sar. (2014)"},
+      "C201a": {"trosak": 5695.02, "autori": "Vidal i sar. (2014)"},
+      "RC101a": {"trosak": 5150.86, "autori": "Vidal i sar. (2014)"},
+      "RC201a": {"trosak": 4374.09, "autori": "Vidal i sar. (2014)"}
+    }
+  }
+}

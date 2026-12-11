@@ -1,0 +1,13 @@
+{
+  "opis": "Tipovi vozila Liu i Shen (1999) za Solomonove grupe. Fiksni trošak po podklasi a, b, c; trošak po jedinici udaljenosti je 1 za sve tipove (varijanta FD, Bräysy i sar. 2008).",
+  "izvor": "F.-H. Liu, S.-Y. Shen, The fleet size and mix vehicle routing problem with time windows, JORS 50(7), 1999. Brojevi prepisani iz Vehicles.txt (prva kolona troškova) u repozitoriju github.com/jmanguino/FSMVRPTWSC, folder Instances/Literature Adapted.",
+  "grupe": {
+    "R1": {"A": [30, 50, 10, 5], "B": [50, 80, 16, 8], "C": [80, 140, 28, 14], "D": [120, 250, 50, 25], "E": [200, 500, 100, 50]},
+    "C1": {"A": [100, 300, 60, 30], "B": [200, 800, 160, 80], "C": [300, 1350, 270, 135]},
+    "RC1": {"A": [40, 60, 12, 6], "B": [80, 150, 30, 15], "C": [150, 300, 60, 30], "D": [200, 450, 90, 45]},
+    "R2": {"A": [300, 450, 90, 45], "B": [400, 700, 140, 70], "C": [600, 1200, 240, 120], "D": [1000, 2500, 500, 250]},
+    "C2": {"A": [400, 1000, 200, 100], "B": [500, 1400, 280, 140], "C": [600, 2000, 400, 200], "D": [700, 2700, 540, 270]},
+    "RC2": {"A": [100, 150, 30, 15], "B": [200, 350, 70, 35], "C": [300, 550, 110, 55], "D": [400, 800, 160, 80], "E": [500, 1100, 220, 110], "F": [1000, 2500, 500, 250]}
+  },
+  "format": "tip: [kapacitet, fiksni trošak a, fiksni trošak b, fiksni trošak c]"
+}
