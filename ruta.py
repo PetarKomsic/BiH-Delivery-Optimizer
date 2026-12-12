@@ -5,13 +5,14 @@ from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent
 
+
 def ucitaj_matricu(ime_fajla):
     with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
         redovi = list(csv.reader(f))
-    lista_id = redovi[0][1:]          # prvi red bez ćelije "id"
+    lista_id = redovi[0][1:]
     matrica = []
     for red in redovi[1:]:
-        matrica.append([float(x) for x in red[1:]])   # prva kolona je ID, preskačemo je
+        matrica.append([float(x) for x in red[1:]])
     return lista_id, matrica
 
 
@@ -25,13 +26,13 @@ def ucitaj_instancu(ime_json):
         raise ValueError("Matrice udaljenosti i vremena nemaju iste ID-jeve.")
 
     inst["indeks"] = {id_lokacije: i for i, id_lokacije in enumerate(lista_id)}
-    inst["udaljenosti"] = udaljenosti      # km
-    inst["vremena"] = vremena              # sekunde
+    inst["udaljenosti"] = udaljenosti  # km
+    inst["vremena"] = vremena  # sekunde
     inst["market_po_id"] = {m["id"]: m for m in inst["marketi"]}
     return inst
 
-def simuliraj_rutu(inst, tip, market_ids):
 
+def simuliraj_rutu(inst, tip, market_ids):
     vozilo = inst["flota"][tip]
     centar = inst["centar"]
     indeks = inst["indeks"]
@@ -57,7 +58,7 @@ def simuliraj_rutu(inst, tip, market_ids):
         if tip not in market["dozvoljena_vozila"]:
             greske.append(f"Market {market_id}: vozilo tipa {tip} ne smije do marketa")
         vrijeme = market["istovar_s"] + pocetak
-        teret+=market["kolicina_kg"]
+        teret += market["kolicina_kg"]
         trenutna = sljedeca
 
         dostave.append({"id": market_id, "dolazak_s": dolazak, "pocetak_istovara_s": pocetak})
@@ -65,10 +66,10 @@ def simuliraj_rutu(inst, tip, market_ids):
     vrijeme += math.ceil(vremena[trenutna][indeks["DEPOT"]])
     km += udaljenosti[trenutna][indeks["DEPOT"]]
     if vrijeme > centar["zatvara_s"]:
-      greske.append("Povratak poslije zatvaranja centra")
+        greske.append("Povratak poslije zatvaranja centra")
     if teret > vozilo["kapacitet_kg"]:
         greske.append("Teret je veci od kapaciteta.")
-    trosak = vozilo["fiksni_trosak_bam"] + vozilo["trosak_po_km"]*km
+    trosak = vozilo["fiksni_trosak_bam"] + vozilo["trosak_po_km"] * km
 
     return {
         "dostave": dostave,
@@ -79,6 +80,7 @@ def simuliraj_rutu(inst, tip, market_ids):
         "greske": greske,
     }
 
+
 def testiraj(ime_json):
     inst = ucitaj_instancu(ime_json)
     ukupno = 0
@@ -87,7 +89,6 @@ def testiraj(ime_json):
         rezultat = simuliraj_rutu(inst, ruta["tip"], market_ids)
         ukupno += rezultat["trosak_bam"]
 
-        # poređenje s onim što piše u JSON-u
         if rezultat["povratak_s"] != ruta["povratak_s"]:
             print(f"  {ruta['vozilo_id']}: povratak {rezultat['povratak_s']}, a u JSON-u {ruta['povratak_s']}")
         if abs(rezultat["trosak_bam"] - ruta["trosak_bam"]) > 0.01:
