@@ -1,3 +1,4 @@
+"""Učitavanje instance i simulacija jedne rute iz matrica."""
 import csv
 import json
 import math
@@ -7,6 +8,7 @@ KORIJEN = Path(__file__).resolve().parent
 
 
 def ucitaj_matricu(ime_fajla):
+    """Čita CSV matricu i vraća (lista_id, matrica), gdje je matrica[od][do]."""
     with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
         redovi = list(csv.reader(f))
     lista_id = redovi[0][1:]
@@ -17,6 +19,7 @@ def ucitaj_matricu(ime_fajla):
 
 
 def ucitaj_instancu(ime_json):
+    """Učitava JSON instancu i dodaje joj matrice i rječnike za traženje po ID-ju."""
     with open(KORIJEN / ime_json, encoding="utf-8") as f:
         inst = json.load(f)
 
@@ -33,6 +36,7 @@ def ucitaj_instancu(ime_json):
 
 
 def simuliraj_rutu(inst, tip, market_ids):
+    """Provozi vozilo kroz markete zadanim redom i vraća vremena, teret, km, trošak i greške. Vrijeme vožnje po dionici zaokružuje se naviše na cijelu sekundu, kao u podacima."""
     vozilo = inst["flota"][tip]
     centar = inst["centar"]
     indeks = inst["indeks"]
@@ -82,6 +86,7 @@ def simuliraj_rutu(inst, tip, market_ids):
 
 
 def testiraj(ime_json):
+    """Simulira početne rute i ispisuje razlike u odnosu na JSON."""
     inst = ucitaj_instancu(ime_json)
     ukupno = 0
     for ruta in inst["pocetne_rute"]:
