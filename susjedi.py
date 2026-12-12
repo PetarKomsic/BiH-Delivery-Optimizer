@@ -8,6 +8,22 @@ def zamjena(rjesenje, rng):
     m2 = rng.randrange(len(plan[r2]["marketi"]))
     plan[r1]["marketi"][m1],plan[r2]["marketi"][m2] = plan[r2]["marketi"][m2],plan[r1]["marketi"][m1]
     return plan
+
+def premjestanje(rjesenje, rng):
+    plan = copy.deepcopy(rjesenje)
+    neprazne = []
+    for i in range(len(plan)):
+        if plan[i]["marketi"]:
+            neprazne.append(i)
+    r1 = rng.choice(neprazne)
+    m1 = rng.randrange(len(plan[r1]["marketi"]))
+    market = plan[r1]["marketi"].pop(m1)
+    r2 = rng.randrange(len(plan))
+    m2 = rng.randrange(len(plan[r2]["marketi"]) + 1)
+    plan[r2]["marketi"].insert(m2, market)
+    return plan
+
+
 if __name__ == "__main__":
     rjesenje = [
         {"tip": "kombi", "marketi": ["A", "B", "C"]},
