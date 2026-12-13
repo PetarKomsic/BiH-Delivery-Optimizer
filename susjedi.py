@@ -2,11 +2,12 @@ import copy
 import random
 def zamjena(rjesenje, rng):
     plan = copy.deepcopy(rjesenje)
-    r1 = rng.randrange(len(plan))
+    neprazne = [i for i in range(len(plan)) if plan[i]["marketi"]]
+    r1 = rng.choice(neprazne)
     m1 = rng.randrange(len(plan[r1]["marketi"]))
-    r2 = rng.randrange(len(plan))
+    r2 = rng.choice(neprazne)
     m2 = rng.randrange(len(plan[r2]["marketi"]))
-    plan[r1]["marketi"][m1],plan[r2]["marketi"][m2] = plan[r2]["marketi"][m2],plan[r1]["marketi"][m1]
+    plan[r1]["marketi"][m1], plan[r2]["marketi"][m2] = plan[r2]["marketi"][m2], plan[r1]["marketi"][m1]
     return plan
 
 def premjestanje(rjesenje, rng):
@@ -23,12 +24,23 @@ def premjestanje(rjesenje, rng):
     plan[r2]["marketi"].insert(m2, market)
     return plan
 
+def promjena_tipa(rjesenje, rng, tipovi):
+    plan=copy.deepcopy(rjesenje)
+    neprazne = [i for i in range(len(plan)) if plan[i]["marketi"]]
+    r = rng.choice(neprazne)
+    drugi_tipovi = [t for t in tipovi if t != plan[r]["tip"]]
+    plan[r]["tip"] = rng.choice(drugi_tipovi)
+    return plan
+
 
 if __name__ == "__main__":
-    rjesenje = [
-        {"tip": "kombi", "marketi": ["A", "B", "C"]},
-        {"tip": "kamion", "marketi": ["D", "E"]},
-    ]
     rng = random.Random(1)
-    print(zamjena(rjesenje, rng))
-    print(rjesenje)
+    s_praznom = [
+        {"tip": "kombi", "marketi": ["A", "B"]},
+        {"tip": "kamion", "marketi": []},
+    ]
+    for _ in range(100):
+        zamjena(s_praznom, rng)
+        premjestanje(s_praznom,rng)
+    print("susjedi: OK")
+    promjena_tipa(s_praznom, rng, ["kombi", "kamion"])
