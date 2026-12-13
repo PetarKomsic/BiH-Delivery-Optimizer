@@ -1,10 +1,24 @@
+import copy
 import math
 import random
 from ocjena import ocijeni
-from susjedi import zamjena
 from ruta import ucitaj_instancu
+from susjedi import zamjena, premjestanje, promjena_tipa
+
+def dodaj_prazne_rute(inst, rjesenje):
+    """Dodaje praznu rutu za svako vozilo koje rješenje ne koristi."""
+    plan = copy.deepcopy(rjesenje)
+    for tip, vozilo in inst["flota"].items():
+        koristeno = len([r for r in plan if tip==r["tip"]])
+        slobodno = vozilo["broj"] - koristeno
+        for _ in range(slobodno):
+            plan.append({"tip": tip,"marketi": []})
+    return plan
+
+
 def simulirano_kaljenje(inst, pocetno, seed, iteracije):
     rng = random.Random(seed)
+    tipovi = list(inst["flota"])
     trenutni = pocetno
     trenutni_trosak = ocijeni(inst, pocetno)["trosak"]
 
@@ -15,7 +29,13 @@ def simulirano_kaljenje(inst, pocetno, seed, iteracije):
 
     for i in range(iteracije):
         T*=0.999
-        novi = zamjena(trenutni, rng)
+        potez = rng.choice(["zamjena", "premjestanje", "tip"])
+        if potez == "zamjena":
+            novi = zamjena(trenutni, rng)
+        elif potez == "premjestanje":
+            novi = premjestanje(trenutni, rng)
+        else:
+            novi = promjena_tipa(trenutni, rng, tipovi)
         ocjena = ocijeni(inst, novi)
         if ocjena["greske"]:
             continue
@@ -37,6 +57,7 @@ if __name__ == "__main__":
         for dostava in r["dostave"]:
             market_ids.append(dostava["id"])
         pocetno.append({"tip": r["tip"], "marketi": market_ids})
-
+    pocetno = dodaj_prazne_rute(inst, pocetno)
+    print(len(pocetno), "ruta u planu")
     najbolji, trosak = simulirano_kaljenje(inst, pocetno, seed=1, iteracije=5000)
     print(f"{trosak:.2f}", ocijeni(inst, najbolji)["greske"])
