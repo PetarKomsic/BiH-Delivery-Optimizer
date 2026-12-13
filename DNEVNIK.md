@@ -73,4 +73,4 @@ Algoritmi:
 	  S T0 = 1 algoritam je praktično penjanje uz brdo i zaglavi u lokalnom optimumu (isti rezultat na 50.000 i 200.000). S procijenjenim T0 i dovoljno iteracija SA izlazi iz njega.
 	- Instanca 100 (50.000 iteracija, seed 1, T0 ≈ 242): 12.125,24 -> 10.850,52 BAM, dopustivo.
 	- Otvoreno: ocijeni ponovo simulira sve rute u svakoj iteraciji, iako potez mijenja najviše dvije (moguće ubrzanje inkrementalnom evaluacijom). Visok udio nedopustivih susjeda razlog je da se kasnije razmotri kazna umjesto odbacivanja.
-		- Upotreba AI alata: kod sam pisao uz Claude, koji mi je pomogao sa sintaksom i predložio funkcije slucajni_susjed i procijeni_T0, a glavni dio napisao sam sam.
+	- Upotreba AI alata: kod sam pisao uz Claude, koji mi je pomogao sa sintaksom i predložio funkcije slucajni_susjed i procijeni_T0, a glavni dio napisao sam sam.

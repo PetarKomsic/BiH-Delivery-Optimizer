@@ -36,11 +36,12 @@ def promjena_tipa(rjesenje, rng, tipovi):
 if __name__ == "__main__":
     rng = random.Random(1)
     s_praznom = [
-        {"tip": "kombi", "marketi": ["A", "B"]},
         {"tip": "kamion", "marketi": []},
+        {"tip": "kombi", "marketi": ["A", "B"]},
+        {"tip": "kombi", "marketi": ["C"]},
     ]
     for _ in range(100):
         zamjena(s_praznom, rng)
-        premjestanje(s_praznom,rng)
+        premjestanje(s_praznom, rng)
+        promjena_tipa(s_praznom, rng, ["kombi", "kamion"])
     print("susjedi: OK")
-    promjena_tipa(s_praznom, rng, ["kombi", "kamion"])
