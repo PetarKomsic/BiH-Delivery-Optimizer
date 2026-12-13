@@ -49,3 +49,28 @@ Algoritmi:
 	- Bliske lokacije provjerene u OSM-u: 679782248 i 679782249 (78 m) su dva node-a, od kojih prvi nije mijenjan od 2010, pa je moguće da je zastario. 4684817291 i 4684952990 (92 m) su vjerovatno različite poslovnice (convenience i supermarket). Prvi par ostaje za provjeru.
 	- Utvrđeno da instance sadrže prvih 100, odnosno 30 OSM node-ova po ID-ju, bez way objekata. Zapisano u PODACI.md.
 	- Otvoreno: obrazloženje vremenskih prozora i ograničenja pristupa (trenutno izvedeni iz početnog rješenja, odnosno dodijeljeni slučajno), skripte za Overpass, ORS i generator logističkih podataka nisu u repozitoriju.
+12.12.2026. - Simulacija rute, ocjena rješenja i prvi SA
+	- Napisan ruta.py: učitavanje instance s matricama (ID -> indeks) i simuliraj_rutu, koja iz matrica računa dolaske, čekanje, istovar, povratak, teret, kilometražu i trošak te imenuje svako prekršeno ograničenje. Ponavlja početna rješenja: 4.009,96 BAM (30 marketa) i 12.125,24 BAM (100 marketa), bez grešaka. Time je riješen problem validatora koji je vjerovao zapisanim vremenima.
+	- Napisan ocjena.py: ocjena cijelog rješenja (zbir troškova ruta i sve greške, uključujući posjete i flotu). Prazne rute se preskaču.
+	- Zapis rješenja: lista ruta, svaka ruta ima tip vozila i listu ID-jeva marketa redom posjete. Vremena se ne čuvaju u rješenju, nego se uvijek računaju simulacijom.
+	- Prve male promjene u susjedi.py: zamjena (dva marketa mijenjaju mjesta, u istoj ili različitim rutama) i premještanje (market se izvadi iz jedne rute i ubaci na slučajno mjesto u istoj ili drugoj ruti).
+	- Odluka: SA odbacuje svako nedopustivo rješenje (najjednostavnija opcija). Kazna u funkciji cilja ostaje kao moguća kasnija izmjena.
+	- Prvi SA samo sa zamjenom (T0 = 100, alfa = 0,999, 5.000 iteracija, seed 1): 30 marketa 4.009,96 -> 4.009,20 BAM. Poboljšanje je zanemarivo.
+
+13.12.2026. - Dovršeno simulirano kaljenje
+	- Uočena greška: zamjena je mogla izabrati praznu rutu i pasti (randrange(0)). Sada obje rute bira samo među nepraznim. Kod premještanja prazna ruta smije biti odredište, jer se tako otvara novo vozilo. Test u susjedi.py pojačan tako da je prazna ruta na početku liste, jer slaba verzija testa grešku nije hvatala.
+	- Dodan treći potez, promjena tipa vozila na jednoj ruti. Razlog: kombi je jeftiniji i po fiksnom trošku i po kilometru, pa laka kamionska ruta može postati jeftinija bez promjene puta. Obrnuti smjer povećava kapacitet i može omogućiti kasnije spajanje ruta.
+	- Sva tri poteza biraju se s jednakom vjerovatnoćom (funkcija slucajni_susjed, zajednička za SA, procjenu T0 i kasnije tabu).
+	- Primijećeno: oko 94 % susjeda je nedopustivo i odbacuje se, a promjena tipa u prvim testovima nijednom nije prihvaćena. Nijedna ruta nije ispražnjena niti otvorena.
+	- Dodane prazne rute za neiskorištena vozila (instanca 30: 9 + 1 kombi + 1 kamion = 11). Ocjena ih preskače, a premještanje u njih otvara novo vozilo. SA sa 5.000 iteracija i T0 = 1 dao je 3.513,82 BAM.
+	- T0 se više ne zadaje ručno. Procjenjuje se iz instance: 1.000 slučajnih susjeda početnog rješenja, prosjek pogoršanja dopustivih gorih susjeda, T0 = -prosjek / ln(p0), p0 = 0,5. Alfa se računa tako da temperatura na kraju bude T_kraj = 1: alfa = (T_kraj / T0)^(1/iteracije). Za instancu 30 T0 ≈ 245.
+	- Program prekida rad ako početno rješenje nije dopustivo i jasno ispisuje NEUSPJEH s listom grešaka ako konačno rješenje nije dopustivo.
+	- Probano i nije radilo: s procijenjenim T0 i 5.000 iteracija rezultat je bio gori (3.777,79 BAM) nego s T0 = 1. Razlog: zbog odbacivanja ostaje samo oko 300 stvarnih koraka, a visoka temperatura ih troši na prihvatanje pogoršanja.
+	- Poređenje na instanci 30, 5 seedova (prosjek / najbolji / najgori, BAM):
+		- 5.000 iteracija: procjena 3.712,4 / 3.479,3 / 3.874,6; T0 = 1: 3.581,6 / 3.410,8 / 3.842,2
+		- 50.000: procjena 3.443,7 / 3.428,2 / 3.498,4; T0 = 1: 3.435,1 / 3.407,1 / 3.487,3
+		- 200.000: procjena 3.407,9 / 3.350,2 / 3.428,7; T0 = 1: 3.435,1 / 3.407,1 / 3.487,3
+	  S T0 = 1 algoritam je praktično penjanje uz brdo i zaglavi u lokalnom optimumu (isti rezultat na 50.000 i 200.000). S procijenjenim T0 i dovoljno iteracija SA izlazi iz njega.
+	- Instanca 100 (50.000 iteracija, seed 1, T0 ≈ 242): 12.125,24 -> 10.850,52 BAM, dopustivo.
+	- Otvoreno: ocijeni ponovo simulira sve rute u svakoj iteraciji, iako potez mijenja najviše dvije (moguće ubrzanje inkrementalnom evaluacijom). Visok udio nedopustivih susjeda razlog je da se kasnije razmotri kazna umjesto odbacivanja.
+		- Upotreba AI alata: kod sam pisao uz Claude, koji mi je pomogao sa sintaksom i predložio funkcije slucajni_susjed i procijeni_T0, a glavni dio napisao sam sam.
