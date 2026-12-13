@@ -77,7 +77,7 @@ if __name__ == "__main__":
         pocetno.append({"tip": r["tip"], "marketi": market_ids})
     pocetno = dodaj_prazne_rute(inst, pocetno)
     print(len(pocetno), "ruta u planu")
-    iteracije = 5000
+    iteracije = 200000
     T0 = procijeni_T0(inst, pocetno, random.Random(1))
     T_kraj = 1
     alfa = (T_kraj / T0) ** (1 / iteracije)
