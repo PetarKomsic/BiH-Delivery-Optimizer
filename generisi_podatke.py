@@ -191,7 +191,11 @@ def konstruisi_pocetno(inst):
     for ruta in rute:
         teret = sum(inst["market_po_id"][m]["kolicina_kg"] for m in ruta["marketi"])
         if ruta["tip"] == najveci:
-            dovoljni = [t for t in flota if flota[t]["kapacitet_kg"] >= teret]
+            dovoljni = []
+            for t in flota:
+                smije = all(t in inst["market_po_id"][m]["dozvoljena_vozila"] for m in ruta["marketi"])
+                if smije and flota[t]["kapacitet_kg"] >= teret:
+                    dovoljni.append(t)
             ruta["tip"] = min(dovoljni, key=lambda t: flota[t]["kapacitet_kg"])
     return rute
 
