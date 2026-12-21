@@ -24,6 +24,8 @@ sys.path.insert(0, str(KORIJEN / "provjere"))
 
 import sa  # noqa: E402  (cijeli modul, da provjera budžeta može zamijeniti sa.ocijeni)
 import tabu  # noqa: E402
+from benchmark import ucitaj_benchmark  # noqa: E402
+from generisi_podatke import konstruisi_pocetno  # noqa: E402
 from ocjena import ocijeni  # noqa: E402
 from provjera_podataka import greske_rjesenja  # noqa: E402
 from ruta import ucitaj_instancu  # noqa: E402
@@ -242,9 +244,31 @@ def provjeri_budzet():
     return greske
 
 
+def provjeri_benchmark():
+    """Jedna instanca s jednim tipom vozila (Solomon) i jedna s heterogenom flotom (Liu-Shen):
+    početno i konačna rješenja moraju proći nezavisnu provjeru, s istim troškom."""
+    greske = []
+    for ime_instance in ("R101", "R101a"):
+        inst = ucitaj_benchmark(ime_instance)
+        mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
+        pocetno = dodaj_prazne_rute(inst, konstruisi_pocetno(inst))
+        rezultati = [("početno", pocetno, ocijeni(inst, pocetno)["trosak"])]
+        for ime, algoritam in (("SA", pokreni_sa), ("tabu", tabu_pretraga)):
+            rjesenje, trosak = algoritam(inst, pocetno, 1, 5000)
+            rezultati.append((ime, rjesenje, trosak))
+        for ime, rjesenje, trosak in rezultati:
+            nezavisne_greske, nezavisni_trosak = greske_rjesenja(inst, mat, rjesenje)
+            for g in nezavisne_greske:
+                greske.append(f"{ime_instance} {ime}: {g}")
+            if abs(nezavisni_trosak - trosak) > 0.01:
+                greske.append(f"{ime_instance} {ime}: trošak {trosak:.2f}, nezavisno {nezavisni_trosak:.2f}")
+            print(f"{ime_instance} {ime}: {trosak:.2f}, nezavisna provjera {'OK' if not nezavisne_greske else 'PALA'}")
+    return greske
+
+
 def main():
     greske = provjeri_pokvarena_rjesenja() + provjeri_budzet() + provjeri_malu_instancu()
-    greske += provjeri_prave_instance()
+    greske += provjeri_prave_instance() + provjeri_benchmark()
     if greske:
         print(f"PALO: {len(greske)} grešaka")
         for g in greske:

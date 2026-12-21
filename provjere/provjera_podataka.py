@@ -35,6 +35,8 @@ def provozaj(podaci, mat, tip, market_ids):
     indeks, udaljenosti, vremena = mat
     marketi = {m["id"]: m for m in podaci["marketi"]}
     vozilo = podaci["flota"][tip]
+    # Benchmark instance računaju vrijeme s decimalama, naši podaci naviše na cijelu sekundu.
+    zaokruzi = podaci.get("pravila", {}).get("zaokruzi_vrijeme", True)
     sada = podaci["centar"]["otvara_s"]  # sva vozila kreću u 06:00
     mjesto = indeks["DEPOT"]
     dolasci = []
@@ -43,7 +45,8 @@ def provozaj(podaci, mat, tip, market_ids):
     km = 0.0
     for market_id in market_ids:
         sljedece = indeks[market_id]
-        sada += math.ceil(vremena[mjesto][sljedece])  # vožnja, naviše na cijelu sekundu
+        voznja = vremena[mjesto][sljedece]
+        sada += math.ceil(voznja) if zaokruzi else voznja
         km += udaljenosti[mjesto][sljedece]
         dolasci.append(sada)
         sada = max(sada, marketi[market_id]["termin_od_s"])  # čeka ako je stigao prije prozora
@@ -51,7 +54,8 @@ def provozaj(podaci, mat, tip, market_ids):
         sada += marketi[market_id]["istovar_s"]
         teret += marketi[market_id]["kolicina_kg"]
         mjesto = sljedece
-    sada += math.ceil(vremena[mjesto][indeks["DEPOT"]])
+    voznja = vremena[mjesto][indeks["DEPOT"]]
+    sada += math.ceil(voznja) if zaokruzi else voznja
     km += udaljenosti[mjesto][indeks["DEPOT"]]
     trosak = vozilo["fiksni_trosak_bam"] + vozilo["trosak_po_km"] * km
     return dolasci, pocetci, sada, teret, km, trosak
