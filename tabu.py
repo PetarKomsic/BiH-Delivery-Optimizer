@@ -38,7 +38,13 @@ def promjene(staro, novo):
     return dodano, uklonjeno
 
 
-def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=10, trajanje_tabu=10):
+def oblik(rjesenje):
+    """Rješenje bez rednih brojeva ruta: sortirana lista (tip, marketi) nepraznih ruta.
+    Dva rješenja s istim oblikom su isto rješenje, samo su vozila istog tipa zamijenila mjesta."""
+    return sorted((ruta["tip"], ruta["marketi"]) for ruta in rjesenje if ruta["marketi"])
+
+
+def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=20, trajanje_tabu=20):
     """Vraća (najbolje rješenje, njegov trošak). Troši najviše max_ocjena poziva funkcije ocijeni,
     isto kao SA s toliko iteracija, da poređenje bude pošteno.
 
@@ -52,6 +58,7 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=10, trajanje_t
     if ocjena_pocetnog["greske"]:
         raise ValueError("Početno rješenje nije dopustivo.")
     trenutni = pocetno
+    trenutni_oblik = oblik(pocetno)
     najbolji = pocetno
     najbolji_trosak = ocjena_pocetnog["trosak"]
     # Tabu lista: atribut -> zadnja iteracija u kojoj je zabranjeno vratiti ga.
@@ -63,20 +70,21 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=10, trajanje_t
     iteracija = 0
 
     while broj_ocjena < max_ocjena:
-        izabran = None  # (trošak, susjed, uklonjeni atributi)
+        izabran = None  # (trošak, susjed, uklonjeni atributi, oblik)
         nadjeno = 0
         while nadjeno < broj_kandidata and broj_ocjena < max_ocjena:
             susjed = slucajni_susjed(trenutni, rng, tipovi)
             broj_ocjena += 1  # broji se i susjed bez promjene, kao kod SA, pa petlja uvijek završi
-            # Potez koji vrati isto rješenje (npr. zamjena marketa sa samim sobom) nije pravi korak:
-            # uvijek je dopustiv i nikad tabu, pa bi pobijedio svakog goreg susjeda.
-            if susjed == trenutni:
-                continue
             ocjena = ocijeni(inst, susjed)
             if ocjena["greske"]:
                 continue  # nedopustive odbacujemo, isto kao SA
+            # Potez koji vrati isto rješenje (zamjena marketa sa samim sobom ili zamjena dvije cijele
+            # rute istog tipa) nije pravi korak: uvijek je dopustiv i pobijedio bi svakog goreg susjeda.
+            susjed_oblik = oblik(susjed)
+            if susjed_oblik == trenutni_oblik:
+                continue
             dodano, uklonjeno = promjene(trenutni, susjed)
-            zabranjen = susjed in nedavni
+            zabranjen = susjed_oblik in nedavni
             for atribut in dodano:
                 if tabu.get(atribut, -1) >= iteracija:
                     zabranjen = True
@@ -85,15 +93,15 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=10, trajanje_t
                 continue
             nadjeno += 1
             if izabran is None or ocjena["trosak"] < izabran[0]:
-                izabran = (ocjena["trosak"], susjed, uklonjeno)
+                izabran = (ocjena["trosak"], susjed, uklonjeno, susjed_oblik)
         if izabran is None:
             break  # budžet je potrošen prije nego što je nađen ijedan kandidat
 
         # U najboljeg kandidata idemo i kad je gori od trenutnog rješenja.
-        nedavni.append(trenutni)
+        nedavni.append(trenutni_oblik)
         if len(nedavni) > trajanje_tabu:
             nedavni.pop(0)  # pamti se samo zadnjih trajanje_tabu rješenja
-        trosak, trenutni, uklonjeno = izabran
+        trosak, trenutni, uklonjeno, trenutni_oblik = izabran
         # Zabrani vraćanje: market ne smije nazad u staru rutu, ruta ne smije nazad na stari tip.
         for atribut in uklonjeno:
             tabu[atribut] = iteracija + trajanje_tabu
@@ -113,8 +121,18 @@ def test_promjene():
     assert uklonjeno == [("market", "B", 0), ("tip", 1, "kombi")], uklonjeno
 
 
+def test_oblik():
+    """Zamijenjena mjesta dvije rute istog tipa su isto rješenje, a drugi redoslijed u ruti nije."""
+    a = [{"tip": "kombi", "marketi": ["A", "B"]}, {"tip": "kombi", "marketi": []}, {"tip": "kombi", "marketi": ["C"]}]
+    b = [{"tip": "kombi", "marketi": ["C"]}, {"tip": "kombi", "marketi": ["A", "B"]}, {"tip": "kombi", "marketi": []}]
+    c = [{"tip": "kombi", "marketi": ["B", "A"]}, {"tip": "kombi", "marketi": []}, {"tip": "kombi", "marketi": ["C"]}]
+    assert oblik(a) == oblik(b)
+    assert oblik(a) != oblik(c)
+
+
 if __name__ == "__main__":
     test_promjene()
+    test_oblik()
     inst = ucitaj_instancu("logistika_30.json")
     pocetno = []
     for r in inst["pocetne_rute"]:
