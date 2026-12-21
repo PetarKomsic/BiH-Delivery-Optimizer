@@ -36,12 +36,13 @@ def ucitaj_instancu(ime_json):
 
 
 def simuliraj_rutu(inst, tip, market_ids):
-    """Provozi vozilo kroz markete zadanim redom i vraća vremena, teret, km, trošak i greške. Vrijeme vožnje po dionici zaokružuje se naviše na cijelu sekundu, kao u podacima."""
+    """Provozi vozilo kroz markete zadanim redom i vraća vremena, teret, km, trošak i greške. Vrijeme vožnje po dionici zaokružuje se naviše na cijelu sekundu, kao u podacima. Benchmark instance to isključuju u inst["pravila"], jer izvor računa s decimalama."""
     vozilo = inst["flota"][tip]
     centar = inst["centar"]
     indeks = inst["indeks"]
     udaljenosti = inst["udaljenosti"]
     vremena = inst["vremena"]
+    zaokruzi = inst.get("pravila", {}).get("zaokruzi_vrijeme", True)
 
     greske = []
     dostave = []
@@ -53,7 +54,8 @@ def simuliraj_rutu(inst, tip, market_ids):
     for market_id in market_ids:
         market = inst["market_po_id"][market_id]
         sljedeca = indeks[market_id]
-        vrijeme += math.ceil(vremena[trenutna][sljedeca])
+        voznja = vremena[trenutna][sljedeca]
+        vrijeme += math.ceil(voznja) if zaokruzi else voznja
         km += udaljenosti[trenutna][sljedeca]
         dolazak = vrijeme
         pocetak = max(dolazak, market["termin_od_s"])
@@ -67,7 +69,8 @@ def simuliraj_rutu(inst, tip, market_ids):
 
         dostave.append({"id": market_id, "dolazak_s": dolazak, "pocetak_istovara_s": pocetak})
 
-    vrijeme += math.ceil(vremena[trenutna][indeks["DEPOT"]])
+    voznja = vremena[trenutna][indeks["DEPOT"]]
+    vrijeme += math.ceil(voznja) if zaokruzi else voznja
     km += udaljenosti[trenutna][indeks["DEPOT"]]
     if vrijeme > centar["zatvara_s"]:
         greske.append("Povratak poslije zatvaranja centra")

@@ -158,13 +158,16 @@ def konstruisi_pocetno(inst):
 
     Ruta se puni tako da se uvijek doda market kod kojeg istovar može najranije početi
     (vožnja + čekanje na prozor), ako to ne krši nijedno ograničenje. Dok ima marketa
-    do kojih smije samo kombi, nova ruta je kombi i počinje jednim od njih.
+    do kojih smije samo kombi, nova ruta je kombi i počinje jednim od njih. Ostale rute
+    počinju najvećim vozilom (kod nas kamion). Koristi se i za benchmark instance.
     """
+    flota = inst["flota"]
+    najveci = max(flota, key=lambda t: flota[t]["kapacitet_kg"])
     neposjeceni = [m["id"] for m in inst["marketi"]]
     rute = []
     while neposjeceni:
         samo_kombi = [m for m in neposjeceni if inst["market_po_id"][m]["dozvoljena_vozila"] == ["kombi"]]
-        tip = "kombi" if samo_kombi else "kamion"
+        tip = "kombi" if samo_kombi else najveci
         ruta = []
         while True:
             kandidati = samo_kombi if tip == "kombi" and not ruta else neposjeceni
@@ -184,11 +187,12 @@ def konstruisi_pocetno(inst):
             raise ValueError(f"Nijedan od marketa {neposjeceni} ne može u novu rutu tipa {tip}.")
         rute.append({"tip": tip, "marketi": ruta})
 
-    # Kamionska ruta koja nosi manje od kapaciteta kombija vozi se kombijem: isti put, manji trošak.
+    # Ruta najvećeg vozila prelazi na najmanje u koje roba staje: isti put, manji trošak.
     for ruta in rute:
         teret = sum(inst["market_po_id"][m]["kolicina_kg"] for m in ruta["marketi"])
-        if ruta["tip"] == "kamion" and teret <= VOZILA["kombi"]["kapacitet_kg"]:
-            ruta["tip"] = "kombi"
+        if ruta["tip"] == najveci:
+            dovoljni = [t for t in flota if flota[t]["kapacitet_kg"] >= teret]
+            ruta["tip"] = min(dovoljni, key=lambda t: flota[t]["kapacitet_kg"])
     return rute
 
 

@@ -16,8 +16,11 @@ def dodaj_prazne_rute(inst, rjesenje):
     return plan
 
 def slucajni_susjed(rjesenje, rng, tipovi):
-    """Bira jedan od tri poteza s jednakom vjerovatnoćom i vraća novog susjeda."""
-    potez = rng.choice(["zamjena", "premjestanje", "tip"])
+    """Bira jedan od poteza s jednakom vjerovatnoćom i vraća novog susjeda."""
+    potezi = ["zamjena", "premjestanje"]
+    if len(tipovi) > 1:  # Solomonove instance imaju samo jedan tip vozila, pa nema šta da se mijenja
+        potezi.append("tip")
+    potez = rng.choice(potezi)
     if potez == "zamjena":
         return zamjena(rjesenje, rng)
     elif potez == "premjestanje":

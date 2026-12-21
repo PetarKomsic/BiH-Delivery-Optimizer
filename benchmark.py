@@ -63,6 +63,7 @@ def _napravi_instancu(ime, cvorovi, flota, pravila):
         "centar": {"id": "DEPOT", "otvara_s": depo["ready_time"], "zatvara_s": depo["due_time"]},
         "flota": flota,
         "marketi": marketi,
+        "market_po_id": {m["id"]: m for m in marketi},
         "ids": ids,
         "indeks": {id_: i for i, id_ in enumerate(ids)},
         "koordinate": koordinate,
