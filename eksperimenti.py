@@ -118,6 +118,11 @@ def tabela_troskova(rezultati, imena):
     return "\n".join(redovi)
 
 
+def posto(nase, objavljeno):
+    # Objavljene vrijednosti su na dvije decimale, pa isto rješenje može dati -0.0; + 0.0 briše minus.
+    return f"{round(odstupanje_posto(nase, objavljeno), 1) + 0.0:.1f} %"
+
+
 def tabela_benchmark(rezultati, imena):
     """Odstupanje od najboljeg objavljenog rješenja. Kod Solomona je cilj prvo broj vozila pa
     udaljenost, zato se vozila pišu posebno, a posto se računa za udaljenost."""
@@ -135,8 +140,8 @@ def tabela_benchmark(rezultati, imena):
             prosjek = statistics.mean(r[kljuc] for r in dopustivi)
             redovi.append(f"| {ime} | {ime_algoritma} | {najbolji['vozila']} / {objavljeno.get('vozila', '—')} | "
                           f"{najbolji[kljuc]:.2f} | {objavljeno[kljuc]:.2f} | "
-                          f"{odstupanje_posto(najbolji[kljuc], objavljeno[kljuc]):.1f} % | "
-                          f"{odstupanje_posto(prosjek, objavljeno[kljuc]):.1f} % |")
+                          f"{posto(najbolji[kljuc], objavljeno[kljuc])} | "
+                          f"{posto(prosjek, objavljeno[kljuc])} |")
     return "\n".join(redovi)
 
 
@@ -172,6 +177,8 @@ def spremi(rezultati):
              f"## Trošak po pokretanjima\n\n{tabela_troskova(rezultati, imena)}\n\n"
              f"Kod Solomonovih instanci trošak = 10.000 × broj vozila + udaljenost.\n\n"
              f"## Odstupanje od najboljih objavljenih rješenja\n\n{tabela_benchmark(rezultati, SVE_INSTANCE)}\n\n"
+             f"Kod Solomona posto važi za udaljenost. Kad imamo više vozila od objavljenog (R101, R201), rješenje je "
+             f"lošije već po broju vozila, pa posto udaljenosti nije cijela razlika.\n\n"
              f"## Da li je razlika slučajna (permutacijski test, granica p < 0,05)\n\n{tabela_razlika(rezultati, imena)}\n")
     with open(FOLDER_REZULTATA / "tabele.md", "w", encoding="utf-8") as f:
         f.write(tekst)
