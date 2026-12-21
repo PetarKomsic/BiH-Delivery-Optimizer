@@ -4,7 +4,9 @@
    optimum, a SA i tabu ga moraju naći bar s jednim od pet seedova.
 2. Prave instance: svako konačno rješenje SA i tabua provjerava nezavisni proračun iz
    provjera_podataka.py (ne ruta.py), trošak se mora slagati, a isti seed mora dati isti rezultat.
-3. Namjerno pokvarena rješenja: ocijeni (sudija koju algoritmi koriste) mora prijaviti grešku.
+3. Namjerno pokvarena rješenja: ocijeni (sudija koju algoritmi koriste) i nezavisna provjera
+   moraju prijaviti baš to kršenje (traži se ključna riječ u poruci, ne bilo koja greška).
+4. Budžet: algoritam ne smije pozvati ocijeni više puta nego što mu budžet dozvoljava.
 
 Pokretanje iz bilo kojeg foldera:  python provjere/provjera_algoritama.py   (oko minute)
 Završava s kodom 1 ako ijedna provjera padne.
@@ -20,12 +22,15 @@ KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN))  # moduli projekta su u korijenu
 sys.path.insert(0, str(KORIJEN / "provjere"))
 
+import sa  # noqa: E402  (cijeli modul, da provjera budžeta može zamijeniti sa.ocijeni)
+import tabu  # noqa: E402
 from ocjena import ocijeni  # noqa: E402
 from provjera_podataka import greske_rjesenja  # noqa: E402
 from ruta import ucitaj_instancu  # noqa: E402
 from sa import dodaj_prazne_rute, procijeni_T0, simulirano_kaljenje  # noqa: E402
 from tabu import tabu_pretraga  # noqa: E402
 
+BROJ_POZIVA = 0  # koliko puta je pozvana brojeca_ocjena (provjera budžeta)
 MALI_MARKETI = ["679782249", "679782248", "1307550382", "1676579186", "1232188447"]
 
 
@@ -89,7 +94,7 @@ def provjeri_malu_instancu():
 
     print(f"Mala instanca: {broj_rjesenja} rješenja provjereno, optimum {najbolji_trosak:.2f} BAM, "
           f"početno {trosak_pocetnog:.2f} BAM")
-    for ime, algoritam in (("SA", pokreni_sa), ("tabu", lambda i, p, s, b: tabu_pretraga(i, p, s, b))):
+    for ime, algoritam in (("SA", pokreni_sa), ("tabu", tabu_pretraga)):
         rezultati = []
         for seed in range(1, 6):
             rjesenje, trosak = algoritam(inst, pocetno, seed, 5000)
@@ -98,8 +103,10 @@ def provjeri_malu_instancu():
             rezultati.append(trosak)
         pogodaka = sum(1 for t in rezultati if abs(t - najbolji_trosak) < 0.01)
         print(f"  {ime}: našao optimum u {pogodaka} od 5 seedova, najgori {max(rezultati):.2f} BAM")
-        if pogodaka == 0:
-            greske.append(f"{ime} nije našao optimum male instance ni s jednim seedom")
+        # Ispravan kod nalazi optimum sa svih 5 seedova. Pokvarene verzije (tabu bez tabu liste,
+        # SA koji vraća trenutno umjesto najboljeg) nalaze ga u 1-4, pa traženje 5 od 5 njih hvata.
+        if pogodaka < 5:
+            greske.append(f"{ime} je našao optimum male instance u {pogodaka} od 5 seedova")
     return greske
 
 
@@ -111,7 +118,8 @@ def provjeri_prave_instance():
             podaci = json.load(f)
         mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
         pocetno = pocetno_iz_json(inst)
-        for ime, algoritam in (("SA", pokreni_sa), ("tabu", lambda i, p, s, b: tabu_pretraga(i, p, s, b))):
+        trosak_pocetnog = ocijeni(inst, pocetno)["trosak"]
+        for ime, algoritam in (("SA", pokreni_sa), ("tabu", tabu_pretraga)):
             for seed in (1, 2, 3):
                 rjesenje, trosak = algoritam(inst, pocetno, seed, 10000)
                 nezavisne_greske, nezavisni_trosak = greske_rjesenja(podaci, mat, rjesenje)
@@ -120,8 +128,11 @@ def provjeri_prave_instance():
                 if abs(nezavisni_trosak - trosak) > 0.01:
                     greske.append(f"{ime_fajla} {ime} seed {seed}: trošak {trosak:.2f}, "
                                   f"nezavisno {nezavisni_trosak:.2f}")
+                if trosak > trosak_pocetnog + 0.01:
+                    greske.append(f"{ime_fajla} {ime} seed {seed}: gore od početnog rješenja")
+                napomena = " (bez poboljšanja: budžet je mali)" if abs(trosak - trosak_pocetnog) < 0.01 else ""
                 print(f"{ime_fajla} {ime} seed {seed}: {trosak:.2f} BAM, nezavisna provjera "
-                      f"{'OK' if not nezavisne_greske else 'PALA'}")
+                      f"{'OK' if not nezavisne_greske else 'PALA'}{napomena}")
             # Isti seed dva puta mora dati isto (ponovljivost svakog broja u radu).
             _, ponovo = algoritam(inst, pocetno, 1, 10000)
             prvi = algoritam(inst, pocetno, 1, 10000)[1]
@@ -130,8 +141,18 @@ def provjeri_prave_instance():
     return greske
 
 
+def ima_poruku(greske, kljuc):
+    """Da li neka poruka o grešci sadrži ključnu riječ (velika i mala slova se ne razlikuju)."""
+    for g in greske:
+        if kljuc in g.lower():
+            return True
+    return False
+
+
 def provjeri_pokvarena_rjesenja():
-    """Svaka vrsta kršenja mora biti prijavljena i u ocijeni i u nezavisnoj provjeri."""
+    """Svako kršenje mora biti prijavljeno i u ocijeni i u nezavisnoj provjeri, i to baš ono:
+    ključna riječ se mora naći u poruci. Samo "ima neka greška" nije dovoljno, jer jedno
+    pokvareno rješenje često krši više pravila, pa bi test prošao i bez provjere koju testira."""
     greske = []
     inst = ucitaj_instancu("logistika_30.json")
     with open(KORIJEN / "logistika_30.json", encoding="utf-8") as f:
@@ -141,38 +162,46 @@ def provjeri_pokvarena_rjesenja():
     samo_kombi = [m["id"] for m in inst["marketi"] if m["dozvoljena_vozila"] == ["kombi"]][0]
     kamion = [r for r in dobro if r["tip"] == "kamion" and r["marketi"]][0]
 
-    pokvarena = {}
+    slucajevi = []  # (opis, ključna riječ, rješenje, instanca za ocijeni, podaci za nezavisnu provjeru)
     r = copy.deepcopy(dobro)
     r[0]["marketi"].pop()
-    pokvarena["market nije posjećen"] = r
+    slucajevi.append(("market nije posjećen", "posjećen", r, inst, podaci))
     r = copy.deepcopy(dobro)
     r[1]["marketi"].append(r[0]["marketi"][0])
-    pokvarena["market posjećen dvaput"] = r
+    slucajevi.append(("market posjećen dvaput", "2 puta", r, inst, podaci))
     r = copy.deepcopy(dobro)
     for ruta in r:
         if samo_kombi in ruta["marketi"]:
             ruta["tip"] = "kamion"
-    pokvarena["kamion do marketa samo za kombi"] = r
+    slucajevi.append(("kamion do marketa samo za kombi", "ne smije", r, inst, podaci))
     r = copy.deepcopy(dobro)
     for ruta in r:
         if ruta["marketi"] == kamion["marketi"]:
             ruta["tip"] = "kombi"
-    pokvarena["kombi preopterećen"] = r
+    slucajevi.append(("kombi preopterećen", "kapacitet", r, inst, podaci))
     r = copy.deepcopy(dobro)
     for ruta in r:
         if ruta["marketi"]:
             ruta["marketi"].reverse()  # obrnut redoslijed: neki prozor se propusti
-    pokvarena["obrnut redoslijed svih ruta"] = r
-    r = copy.deepcopy(dobro)
-    jedan_po_ruti = []
-    for ruta in r:
-        for market_id in ruta["marketi"]:
-            jedan_po_ruti.append({"tip": "kombi", "marketi": [market_id]})
-    pokvarena["više kombija nego što ih ima"] = jedan_po_ruti
+    slucajevi.append(("obrnut redoslijed svih ruta", "prozora", r, inst, podaci))
 
-    for opis, rjesenje in pokvarena.items():
-        u_ocjeni = bool(ocijeni(inst, rjesenje)["greske"])
-        nezavisno = bool(greske_rjesenja(podaci, mat, rjesenje)[0])
+    # Sljedeća dva slučaja koriste ispravno rješenje, ali mijenjaju instancu.
+    # Previše vozila: početno rješenje koristi kombije, a u floti nema nijednog.
+    inst2 = copy.deepcopy(inst)
+    podaci2 = copy.deepcopy(podaci)
+    inst2["flota"]["kombi"]["broj"] = 0
+    podaci2["flota"]["kombi"]["broj"] = 0
+    slucajevi.append(("više kombija nego što ih ima", "vozila", dobro, inst2, podaci2))
+    # Kasni povratak: centar zatvara u 12:00, a rute se vraćaju i poslije podne.
+    inst3 = copy.deepcopy(inst)
+    podaci3 = copy.deepcopy(podaci)
+    inst3["centar"]["zatvara_s"] = 12 * 3600
+    podaci3["centar"]["zatvara_s"] = 12 * 3600
+    slucajevi.append(("povratak poslije zatvaranja centra", "povratak", dobro, inst3, podaci3))
+
+    for opis, kljuc, rjesenje, inst_slucaja, podaci_slucaja in slucajevi:
+        u_ocjeni = ima_poruku(ocijeni(inst_slucaja, rjesenje)["greske"], kljuc)
+        nezavisno = ima_poruku(greske_rjesenja(podaci_slucaja, mat, rjesenje)[0], kljuc)
         print(f"Pokvareno ({opis}): ocijeni {'hvata' if u_ocjeni else 'NE HVATA'}, "
               f"nezavisna provjera {'hvata' if nezavisno else 'NE HVATA'}")
         if not u_ocjeni or not nezavisno:
@@ -180,8 +209,42 @@ def provjeri_pokvarena_rjesenja():
     return greske
 
 
+def brojeca_ocjena(inst, rjesenje):
+    """Ista kao ocijeni, ali broji pozive u BROJ_POZIVA."""
+    global BROJ_POZIVA
+    BROJ_POZIVA += 1
+    return ocijeni(inst, rjesenje)
+
+
+def provjeri_budzet():
+    """Poređenje je pošteno samo ako nijedan algoritam ne dobije više ocjena od budžeta.
+    Dozvoljeno je budžet + 2: ocjena početnog rješenja i završna provjera najboljeg."""
+    global BROJ_POZIVA
+    greske = []
+    inst = ucitaj_instancu("logistika_30.json")
+    pocetno = pocetno_iz_json(inst)
+    budzet = 2000
+    # Privremeno zamijeni ocijeni u modulima sa i tabu verzijom koja broji, pa vrati pravu.
+    sa.ocijeni = brojeca_ocjena
+    tabu.ocijeni = brojeca_ocjena
+    BROJ_POZIVA = 0
+    simulirano_kaljenje(inst, pocetno, seed=1, iteracije=budzet, T0=100, alfa=0.999)
+    broj_sa = BROJ_POZIVA
+    BROJ_POZIVA = 0
+    tabu_pretraga(inst, pocetno, 1, budzet)
+    broj_tabu = BROJ_POZIVA
+    sa.ocijeni = ocijeni
+    tabu.ocijeni = ocijeni
+    print(f"Budžet {budzet}: SA je pozvao ocijeni {broj_sa} puta, tabu {broj_tabu} puta")
+    for ime, broj in (("SA", broj_sa), ("tabu", broj_tabu)):
+        if broj > budzet + 2:
+            greske.append(f"{ime} je potrošio {broj} ocjena uz budžet {budzet}")
+    return greske
+
+
 def main():
-    greske = provjeri_pokvarena_rjesenja() + provjeri_malu_instancu() + provjeri_prave_instance()
+    greske = provjeri_pokvarena_rjesenja() + provjeri_budzet() + provjeri_malu_instancu()
+    greske += provjeri_prave_instance()
     if greske:
         print(f"PALO: {len(greske)} grešaka")
         for g in greske:
