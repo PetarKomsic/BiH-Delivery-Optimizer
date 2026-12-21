@@ -92,7 +92,7 @@ def greske_rjesenja(podaci, mat, rute):
     return greske, ukupno
 
 
-def provjeri_instancu(ime_fajla, mat, osm):
+def provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
     """Vraća listu grešaka za jednu instancu."""
     with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
         podaci = json.load(f)
@@ -100,6 +100,16 @@ def provjeri_instancu(ime_fajla, mat, osm):
     centar = podaci["centar"]
     depot = indeks["DEPOT"]
     greske = []
+
+    # Tačan broj marketa i nijedan dvaput. Sve ostale provjere idu po listi iz istog fajla,
+    # pa bez ovoga market koji nedostaje (ili se ponavlja) ne bi bio primijećen.
+    ids = set()
+    for m in podaci["marketi"]:
+        if m["id"] in ids:
+            greske.append(f"market {m['id']} se ponavlja")
+        ids.add(m["id"])
+    if len(podaci["marketi"]) != broj_marketa:
+        greske.append(f"{len(podaci['marketi'])} marketa umjesto {broj_marketa}")
 
     # Zahtjevi iz zadatka (3.3)
     prozori = set()
@@ -183,8 +193,8 @@ def main():
         osm = json.load(f)
 
     greske = []
-    for ime_fajla in ("logistika_30.json", "logistika_100.json"):
-        for g in provjeri_instancu(ime_fajla, mat, osm):
+    for ime_fajla, broj_marketa in (("logistika_30.json", 30), ("logistika_100.json", 100)):
+        for g in provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
             greske.append(f"{ime_fajla}: {g}")
 
     # Isti market mora imati iste podatke u obje instance.
