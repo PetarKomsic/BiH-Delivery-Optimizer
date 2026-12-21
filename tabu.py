@@ -56,6 +56,9 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=10, trajanje_t
     najbolji_trosak = ocjena_pocetnog["trosak"]
     # Tabu lista: atribut -> zadnja iteracija u kojoj je zabranjeno vratiti ga.
     tabu = {}
+    # Zadnja rješenja u kojima smo bili. Potez unutar jedne rute ne mijenja nijedan atribut,
+    # pa bez ove liste ne bi nikad bio zabranjen i pretraga bi ga mogla odmah poništiti.
+    nedavni = []
     broj_ocjena = 0
     iteracija = 0
 
@@ -64,12 +67,16 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=10, trajanje_t
         nadjeno = 0
         while nadjeno < broj_kandidata and broj_ocjena < max_ocjena:
             susjed = slucajni_susjed(trenutni, rng, tipovi)
+            broj_ocjena += 1  # broji se i susjed bez promjene, kao kod SA, pa petlja uvijek završi
+            # Potez koji vrati isto rješenje (npr. zamjena marketa sa samim sobom) nije pravi korak:
+            # uvijek je dopustiv i nikad tabu, pa bi pobijedio svakog goreg susjeda.
+            if susjed == trenutni:
+                continue
             ocjena = ocijeni(inst, susjed)
-            broj_ocjena += 1
             if ocjena["greske"]:
                 continue  # nedopustive odbacujemo, isto kao SA
             dodano, uklonjeno = promjene(trenutni, susjed)
-            zabranjen = False
+            zabranjen = susjed in nedavni
             for atribut in dodano:
                 if tabu.get(atribut, -1) >= iteracija:
                     zabranjen = True
@@ -83,6 +90,9 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=10, trajanje_t
             break  # budžet je potrošen prije nego što je nađen ijedan kandidat
 
         # U najboljeg kandidata idemo i kad je gori od trenutnog rješenja.
+        nedavni.append(trenutni)
+        if len(nedavni) > trajanje_tabu:
+            nedavni.pop(0)  # pamti se samo zadnjih trajanje_tabu rješenja
         trosak, trenutni, uklonjeno = izabran
         # Zabrani vraćanje: market ne smije nazad u staru rutu, ruta ne smije nazad na stari tip.
         for atribut in uklonjeno:
