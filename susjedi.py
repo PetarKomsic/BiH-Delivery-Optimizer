@@ -6,6 +6,22 @@ def kopija(rjesenje):
     return [{"tip": ruta["tip"], "marketi": ruta["marketi"][:]} for ruta in rjesenje]
 
 
+def neprazne_i_prazne(plan):
+    """Vraća (redni brojevi ruta s marketima, po jedna prazna ruta za svaki tip vozila).
+
+    Prazne rute istog tipa su iste, pa je dovoljna jedna. Inače na instancama s velikom
+    flotom (Liu-Shen) skoro svaki potez otvara novo vozilo umjesto da popravlja rute.
+    """
+    neprazne = []
+    prazne = {}  # tip -> redni broj prazne rute
+    for i in range(len(plan)):
+        if plan[i]["marketi"]:
+            neprazne.append(i)
+        else:
+            prazne[plan[i]["tip"]] = i
+    return neprazne, list(prazne.values())
+
+
 def zamjena(rjesenje, rng):
     plan = kopija(rjesenje)
     neprazne = [i for i in range(len(plan)) if plan[i]["marketi"]]
@@ -18,16 +34,33 @@ def zamjena(rjesenje, rng):
 
 def premjestanje(rjesenje, rng):
     plan = kopija(rjesenje)
-    neprazne = []
-    for i in range(len(plan)):
-        if plan[i]["marketi"]:
-            neprazne.append(i)
+    neprazne, prazne = neprazne_i_prazne(plan)
     r1 = rng.choice(neprazne)
     m1 = rng.randrange(len(plan[r1]["marketi"]))
     market = plan[r1]["marketi"].pop(m1)
-    r2 = rng.randrange(len(plan))
+    r2 = rng.choice(neprazne + prazne)
     m2 = rng.randrange(len(plan[r2]["marketi"]) + 1)
     plan[r2]["marketi"].insert(m2, market)
+    return plan
+
+def razmjena_repova(rjesenje, rng):
+    """Presiječe dvije rute i zamijeni im krajeve: A1+A2, B1+B2 -> A1+B2, B1+A2.
+
+    Pomjera više marketa odjednom, pa može spojiti dvije rute ili podijeliti jednu (s praznom).
+    Smjer vožnje se ne obrće, što je važno jer matrice nisu simetrične.
+    """
+    plan = kopija(rjesenje)
+    neprazne, prazne = neprazne_i_prazne(plan)
+    r1 = rng.choice(neprazne)
+    r2 = rng.choice(neprazne + prazne)
+    if r1 == r2:
+        return plan
+    a = plan[r1]["marketi"]
+    b = plan[r2]["marketi"]
+    i = rng.randrange(len(a) + 1)
+    j = rng.randrange(len(b) + 1)
+    plan[r1]["marketi"] = a[:i] + b[j:]
+    plan[r2]["marketi"] = b[:j] + a[i:]
     return plan
 
 def promjena_tipa(rjesenje, rng, tipovi):
@@ -50,4 +83,9 @@ if __name__ == "__main__":
         zamjena(s_praznom, rng)
         premjestanje(s_praznom, rng)
         promjena_tipa(s_praznom, rng, ["kombi", "kamion"])
+        novo = razmjena_repova(s_praznom, rng)
+        svi = []
+        for ruta in novo:
+            svi.extend(ruta["marketi"])
+        assert sorted(svi) == ["A", "B", "C"], novo  # nijedan market nije izgubljen ni dupliran
     print("susjedi: OK")

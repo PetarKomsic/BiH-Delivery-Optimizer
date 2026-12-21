@@ -3,7 +3,7 @@ import math
 import random
 from ocjena import ocijeni
 from ruta import ucitaj_instancu
-from susjedi import zamjena, premjestanje, promjena_tipa
+from susjedi import zamjena, premjestanje, promjena_tipa, razmjena_repova
 
 def dodaj_prazne_rute(inst, rjesenje):
     """Dodaje praznu rutu za svako vozilo koje rješenje ne koristi."""
@@ -17,7 +17,7 @@ def dodaj_prazne_rute(inst, rjesenje):
 
 def slucajni_susjed(rjesenje, rng, tipovi):
     """Bira jedan od poteza s jednakom vjerovatnoćom i vraća novog susjeda."""
-    potezi = ["zamjena", "premjestanje"]
+    potezi = ["zamjena", "premjestanje", "repovi"]
     if len(tipovi) > 1:  # Solomonove instance imaju samo jedan tip vozila, pa nema šta da se mijenja
         potezi.append("tip")
     potez = rng.choice(potezi)
@@ -25,6 +25,8 @@ def slucajni_susjed(rjesenje, rng, tipovi):
         return zamjena(rjesenje, rng)
     elif potez == "premjestanje":
         return premjestanje(rjesenje, rng)
+    elif potez == "repovi":
+        return razmjena_repova(rjesenje, rng)
     else:
         return promjena_tipa(rjesenje, rng, tipovi)
 
