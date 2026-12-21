@@ -27,10 +27,15 @@ SAT = 60 * MIN
 CETVRT = 15 * MIN  # prozori se zaokružuju na četvrt sata, kao ranije
 CENTAR = {"id": "DEPOT", "otvara_s": 6 * SAT, "zatvara_s": 18 * SAT}
 
-# Vozila: iste vrijednosti kao do sada. "broj" se dodaje tek kad je početno rješenje gotovo.
+# Vozač košta poslodavca oko 2.510 KM mjesečno (bruto s doprinosima); 2510 / 21 radni dan ≈ 120 BAM.
+VOZAC_PO_DANU = 120
+# Fiksni trošak = dnevni trošak vozila (amortizacija, osiguranje: 45 kombi, 90 kamion, kao ranije) + vozač.
+# Trošak po km ostaje: gorivo je oko pola (3,40 KM/l × 9,5 l/100 km ≈ 0,32 za kombi,
+# × 18 l/100 km ≈ 0,61 za kamion), ostatak su održavanje i gume.
+# "broj" se dodaje tek kad je početno rješenje gotovo.
 VOZILA = {
-    "kombi": {"kapacitet_kg": 1100, "fiksni_trosak_bam": 45, "trosak_po_km": 0.65},
-    "kamion": {"kapacitet_kg": 4500, "fiksni_trosak_bam": 90, "trosak_po_km": 1.2},
+    "kombi": {"kapacitet_kg": 1100, "fiksni_trosak_bam": 45 + VOZAC_PO_DANU, "trosak_po_km": 0.65},
+    "kamion": {"kapacitet_kg": 4500, "fiksni_trosak_bam": 90 + VOZAC_PO_DANU, "trosak_po_km": 1.2},
 }
 
 # OSM tipovi "ulica" koji su pješačka zona: pješačka ulica, zona s prednošću pješaka,

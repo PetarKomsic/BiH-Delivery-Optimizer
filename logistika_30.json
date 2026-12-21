@@ -14,13 +14,13 @@
   "flota": {
     "kombi": {
       "kapacitet_kg": 1100,
-      "fiksni_trosak_bam": 45,
+      "fiksni_trosak_bam": 165,
       "trosak_po_km": 0.65,
       "broj": 3
     },
     "kamion": {
       "kapacitet_kg": 4500,
-      "fiksni_trosak_bam": 90,
+      "fiksni_trosak_bam": 210,
       "trosak_po_km": 1.2,
       "broj": 10
     }
@@ -481,7 +481,7 @@
       "povratak_s": 38670,
       "teret_kg": 1000,
       "udaljenost_km": 206.29,
-      "trosak_bam": 179.09,
+      "trosak_bam": 299.09,
       "dostave": [
         {
           "id": "679782248",
@@ -512,7 +512,7 @@
       "povratak_s": 34199,
       "teret_kg": 1100,
       "udaljenost_km": 195.39,
-      "trosak_bam": 172.0,
+      "trosak_bam": 292.0,
       "dostave": [
         {
           "id": "1180981222",
@@ -533,7 +533,7 @@
       "povratak_s": 35710,
       "teret_kg": 4200,
       "udaljenost_km": 33.95,
-      "trosak_bam": 130.74,
+      "trosak_bam": 250.74,
       "dostave": [
         {
           "id": "1676579186",
@@ -569,7 +569,7 @@
       "povratak_s": 41337,
       "teret_kg": 4250,
       "udaljenost_km": 205.04,
-      "trosak_bam": 336.05,
+      "trosak_bam": 456.05,
       "dostave": [
         {
           "id": "1797758455",
@@ -600,7 +600,7 @@
       "povratak_s": 42366,
       "teret_kg": 4025,
       "udaljenost_km": 192.43,
-      "trosak_bam": 320.92,
+      "trosak_bam": 440.92,
       "dostave": [
         {
           "id": "791213126",
@@ -626,7 +626,7 @@
       "povratak_s": 52216,
       "teret_kg": 1800,
       "udaljenost_km": 376.84,
-      "trosak_bam": 542.21,
+      "trosak_bam": 662.21,
       "dostave": [
         {
           "id": "1735897993",
@@ -652,7 +652,7 @@
       "povratak_s": 46877,
       "teret_kg": 2275,
       "udaljenost_km": 311.96,
-      "trosak_bam": 464.35,
+      "trosak_bam": 584.35,
       "dostave": [
         {
           "id": "1784724779",
@@ -673,7 +673,7 @@
       "povratak_s": 47810,
       "teret_kg": 2000,
       "udaljenost_km": 397.89,
-      "trosak_bam": 567.47,
+      "trosak_bam": 687.47,
       "dostave": [
         {
           "id": "1846095377",
@@ -694,7 +694,7 @@
       "povratak_s": 36413,
       "teret_kg": 1300,
       "udaljenost_km": 111.2,
-      "trosak_bam": 223.44,
+      "trosak_bam": 343.44,
       "dostave": [
         {
           "id": "1233400747",
@@ -710,7 +710,7 @@
       "povratak_s": 56719,
       "teret_kg": 1900,
       "udaljenost_km": 643.09,
-      "trosak_bam": 861.71,
+      "trosak_bam": 981.71,
       "dostave": [
         {
           "id": "1387925577",
@@ -731,7 +731,7 @@
       "povratak_s": 54273,
       "teret_kg": 1150,
       "udaljenost_km": 475.84,
-      "trosak_bam": 661.01,
+      "trosak_bam": 781.01,
       "dostave": [
         {
           "id": "1619081538",
