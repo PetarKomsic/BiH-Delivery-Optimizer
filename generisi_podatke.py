@@ -103,8 +103,11 @@ def generisi_markete(rng, osm, vremena, indeks):
         pjesacka_zona = ulica["type"] in PJESACKE_ZONE
         samo_kombi = pjesacka_zona or oznake_ulice.get("hgv") == "no"
 
-        gustina = sum(1 for drugi_id, p in kandidati
-                      if drugi_id != market_id and haversine_km(polozaj, p) <= GUSTINA_RADIJUS_KM)
+        # Gustina: koliko drugih Konzuma (od 158 kandidata) ima u krugu od 1 km.
+        gustina = 0
+        for drugi_id, drugi_polozaj in kandidati:
+            if drugi_id != market_id and haversine_km(polozaj, drugi_polozaj) <= GUSTINA_RADIJUS_KM:
+                gustina += 1
         # Prozor zavisi od mjesta, ne od pristupa: zabrana za kamione sama ne znači centar grada.
         tip = tip_lokacije(pjesacka_zona, gustina, opis["address"])
 
@@ -238,12 +241,20 @@ def napravi_instancu(ime_fajla, ime_lokacija, marketi, udaljenosti, vremena, ind
     with open(KORIJEN / ime_fajla, "w", encoding="utf-8") as f:
         json.dump(podaci, f, ensure_ascii=False, indent=2)
 
-    trosak = sum(r["trosak_bam"] for r in pocetne_rute)
-    tipovi = {t: sum(1 for m in inst["marketi"] if m["tip_lokacije"] == t) for t in PROZORI}
-    samo_kombi = sum(1 for m in inst["marketi"] if m["dozvoljena_vozila"] == ["kombi"])
-    print(f"{ime_fajla}: {len(ids)} marketa {tipovi}, samo kombi {samo_kombi}; "
+    # Kratak sažetak, da se odmah vidi šta je generisano.
+    trosak = 0
+    for ruta in pocetne_rute:
+        trosak += ruta["trosak_bam"]
+    broj_po_tipu = {"centar": 0, "grad": 0, "van_grada": 0}
+    samo_kombi = 0
+    for market in inst["marketi"]:
+        broj_po_tipu[market["tip_lokacije"]] += 1
+        if market["dozvoljena_vozila"] == ["kombi"]:
+            samo_kombi += 1
+    print(f"{ime_fajla}: {len(ids)} marketa {broj_po_tipu}, samo kombi {samo_kombi}; "
           f"{len(rute)} ruta (kombi {redni_broj['kombi']}, kamion {redni_broj['kamion']}), "
-          f"trošak {trosak:.2f} BAM, flota {({t: v['broj'] for t, v in inst['flota'].items()})}")
+          f"trošak {trosak:.2f} BAM, flota: kombi {inst['flota']['kombi']['broj']}, "
+          f"kamion {inst['flota']['kamion']['broj']}")
 
 
 def main():
