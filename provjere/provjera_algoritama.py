@@ -13,7 +13,6 @@ Završava s kodom 1 ako ijedna provjera padne.
 """
 import copy
 import json
-import random
 import sys
 from itertools import permutations, product
 from pathlib import Path
@@ -29,26 +28,11 @@ from generisi_podatke import konstruisi_pocetno  # noqa: E402
 from ocjena import ocijeni  # noqa: E402
 from provjera_podataka import greske_rjesenja  # noqa: E402
 from ruta import ucitaj_instancu  # noqa: E402
-from sa import dodaj_prazne_rute, procijeni_T0, simulirano_kaljenje  # noqa: E402
+from sa import dodaj_prazne_rute, pocetno_iz_json, pokreni_sa  # noqa: E402
 from tabu import tabu_pretraga  # noqa: E402
 
 BROJ_POZIVA = 0  # koliko puta je pozvana brojeca_ocjena (provjera budžeta)
 MALI_MARKETI = ["679782249", "679782248", "1307550382", "1676579186", "1232188447"]
-
-
-def pokreni_sa(inst, pocetno, seed, budzet):
-    """SA kao u sa.py: T0 iz procjene, alfa tako da temperatura na kraju bude 1."""
-    T0 = procijeni_T0(inst, pocetno, random.Random(seed))
-    alfa = (1 / T0) ** (1 / budzet)
-    return simulirano_kaljenje(inst, pocetno, seed=seed, iteracije=budzet, T0=T0, alfa=alfa)
-
-
-def pocetno_iz_json(inst):
-    """Početno rješenje iz JSON-a plus prazne rute za neiskorištena vozila."""
-    rute = []
-    for r in inst["pocetne_rute"]:
-        rute.append({"tip": r["tip"], "marketi": [d["id"] for d in r["dostave"]]})
-    return dodaj_prazne_rute(inst, rute)
 
 
 def sva_rjesenja(market_ids, tipovi):
@@ -230,7 +214,7 @@ def provjeri_budzet():
     sa.ocijeni = brojeca_ocjena
     tabu.ocijeni = brojeca_ocjena
     BROJ_POZIVA = 0
-    simulirano_kaljenje(inst, pocetno, seed=1, iteracije=budzet, T0=100, alfa=0.999)
+    pokreni_sa(inst, pocetno, 1, budzet)  # broji i ocjene potrošene na procjenu T0
     broj_sa = BROJ_POZIVA
     BROJ_POZIVA = 0
     tabu_pretraga(inst, pocetno, 1, budzet)

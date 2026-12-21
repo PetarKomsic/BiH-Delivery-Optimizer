@@ -72,22 +72,28 @@ def simulirano_kaljenje(inst, pocetno, seed, iteracije, T0, alfa):
                 najbolji_trosak = trenutni_trosak
     return najbolji, najbolji_trosak
 
+
+def pokreni_sa(inst, pocetno, seed, budzet, p0=0.2, T_kraj=1):
+    """Cijeli SA uz najviše budzet ocjena susjeda, isto kao tabu: ocjene za procjenu T0 se odbijaju.
+    Alfa je izabrana tako da temperatura na kraju bude T_kraj. Vraća (rješenje, trošak)."""
+    uzoraka = 1000
+    T0 = procijeni_T0(inst, pocetno, random.Random(seed), p0, uzoraka)
+    iteracije = budzet - uzoraka - 1  # procijeni_T0 ocijeni i početno rješenje
+    alfa = (T_kraj / T0) ** (1 / iteracije)
+    return simulirano_kaljenje(inst, pocetno, seed, iteracije, T0, alfa)
+
+
+def pocetno_iz_json(inst):
+    """Početno rješenje iz JSON-a plus prazne rute za neiskorištena vozila."""
+    rute = []
+    for r in inst["pocetne_rute"]:
+        rute.append({"tip": r["tip"], "marketi": [d["id"] for d in r["dostave"]]})
+    return dodaj_prazne_rute(inst, rute)
+
+
 if __name__ == "__main__":
     inst = ucitaj_instancu("logistika_30.json")
-    pocetno = []
-    for r in inst["pocetne_rute"]:
-        market_ids = []
-        for dostava in r["dostave"]:
-            market_ids.append(dostava["id"])
-        pocetno.append({"tip": r["tip"], "marketi": market_ids})
-    pocetno = dodaj_prazne_rute(inst, pocetno)
-    print(len(pocetno), "ruta u planu")
-    iteracije = 200000
-    T0 = procijeni_T0(inst, pocetno, random.Random(1))
-    T_kraj = 1
-    alfa = (T_kraj / T0) ** (1 / iteracije)
-    print(f"T0 = {T0:.1f}, alfa = {alfa:.5f}")
-    najbolji, trosak = simulirano_kaljenje(inst, pocetno, seed=1, iteracije=iteracije, T0=T0, alfa=alfa)
+    najbolji, trosak = pokreni_sa(inst, pocetno_iz_json(inst), seed=1, budzet=200000)
     greske = ocijeni(inst, najbolji)["greske"]
     if greske:
         print("NEUSPJEH: konačno rješenje krši ograničenja:")
