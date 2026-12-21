@@ -50,6 +50,9 @@ def main():
     for m in marketi:
         ulice[m["@id"]] = pitaj("reverse", {"lat": m["@lat"], "lon": m["@lon"], "zoom": 17,
                                             "format": "jsonv2", "extratags": 1})
+        # Kad ne nađe ulicu, Nominatim ipak vrati uspjeh (HTTP 200), samo s poljem "error".
+        if "error" in ulice[m["@id"]]:
+            raise RuntimeError(f"Nominatim nema ulicu za market {m['@id']}: {ulice[m['@id']]['error']}")
 
     rezultat = {"izvor": NOMINATIM, "datum": date.today().isoformat(),
                 "lookup": opisi, "reverse": ulice}

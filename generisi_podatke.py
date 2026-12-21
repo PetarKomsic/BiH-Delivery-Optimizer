@@ -113,7 +113,9 @@ def generisi_markete(rng, osm, vremena, indeks):
 
         # Količina: mala prodavnica (convenience) prima manje od supermarketa.
         # Market do kojeg smije samo kombi ne smije tražiti više nego što kombi nosi.
-        format_prodavnice = "convenience" if opis["type"] == "convenience" else "supermarket"
+        # Nepoznat tip prodavnice (npr. "kiosk" poslije novog preuzimanja) zaustavlja generator
+        # s KeyError u KOLICINE, umjesto da tiho postane supermarket.
+        format_prodavnice = opis["type"]
         donja, gornja = KOLICINE[format_prodavnice]
         if samo_kombi:
             gornja = min(gornja, VOZILA["kombi"]["kapacitet_kg"])
