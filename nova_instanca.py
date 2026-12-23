@@ -21,7 +21,7 @@ from prikupi_osm import pitaj
 KORIJEN = Path(__file__).resolve().parent
 FOLDER = KORIJEN / "nove_instance"
 KLJUC = KORIJEN / "ors_kljuc.txt"
-# Stara adresa api.openrouteservice.org, s koje su matrice od 16.11.2026, ugašena je 24.11.2026.
+# Isti servis i profil s kojim su 16.11.2026 napravljene matrice za vlastite instance.
 ORS = "https://api.heigit.org/openrouteservice/v2/matrix/driving-car"
 BLOK = 50  # ORS dozvoljava najviše 3.500 parova po zahtjevu, a 50 × 50 = 2.500
 NAJVISE_MARKETA = 100
@@ -31,6 +31,7 @@ UDIO_SUPERMARKETA = 0.79  # u OSM podacima je 79 od 100 marketa supermarket, a 2
 # Dozvoljene granice za ono što korisnik upiše: polje -> (najmanje, najviše).
 GRANICE_MARKETA = {"kolicina_kg": (1, 40000), "istovar_s": (60, 4 * 3600),
                    "termin_od_s": (0, 24 * 3600), "termin_do_s": (0, 24 * 3600)}
+CIJELI = ("broj", "kapacitet_kg")
 GRANICE_VOZILA = {"broj": (0, 200), "kapacitet_kg": (1, 40000),
                   "fiksni_trosak_bam": (0, 10000), "trosak_po_km": (0, 100)}
 
@@ -46,6 +47,10 @@ def _brojevi(ulaz, granice, naziv):
             continue  # nije upisano, popunjava se po pravilu
         if type(vrijednost) not in (int, float) or not najmanje <= vrijednost <= najvise:
             raise ValueError(f"{naziv}: {polje} mora biti broj od {najmanje} do {najvise}.")
+        if polje in CIJELI:
+            if vrijednost != int(vrijednost):
+                raise ValueError(f"{naziv}: {polje} mora biti cijeli broj.")
+            vrijednost = int(vrijednost)
         izlaz[polje] = vrijednost
     return izlaz
 
@@ -126,6 +131,8 @@ def cestovne_matrice(tacke, kljuc):
         udaljenosti[k][k] = vremena[k][k] = 0.0
 
     # ORS vraća null za tačku koju ne može spojiti na put. Takav market ima null do svih ostalih.
+    if n > 2 and all(v is None for v in vremena[0][1:]):
+        raise ValueError("Od centra nema puta ni do jednog marketa. Pomjeri centar bliže cesti.")
     for k in range(1, n):
         if vremena[0][k] is None or vremena[k][0] is None:
             raise ValueError(f"Do marketa {k} nema puta od centra. Pomjeri ga bliže cesti.")

@@ -24,6 +24,7 @@ PARAMETRI = {
     "tabu": {**ZAJEDNICKI, "broj_kandidata": (1, 500, 20), "trajanje_tabu": (0, 500, 20)},
 }
 RAZMAK_S = 0.25  # napredak se šalje najviše četiri puta u sekundi
+KAZNA = 10000  # BAM po vozilu viška, mnogo više od bilo koje uštede, pa se pretrazi uvijek isplati da ga ukine
 
 
 def procitaj_parametre(algoritam, upisano):
@@ -37,13 +38,17 @@ def procitaj_parametre(algoritam, upisano):
     return parametri
 
 
+def ucitaj_bilo_koju(ime):
+    return ucitaj(ime)[0] if ime in VLASTITE + SVE_INSTANCE else ucitaj_novu(ime)
+
+
 def instanca_i_pocetno(ime):
     """Vraća (prava instanca, instanca za pretragu, početno rješenje).
 
     Pohlepna konstrukcija ne gleda broj vozila, pa kod male flote početno rješenje može tražiti vozila
     kojih nema, a SA i tabu primaju samo dopustiv početak. Zato pretraga smije koristiti onoliko vozila
-    koliko ih traži početno rješenje. Fiksni trošak je tjera da ih smanji, a konačno rješenje se uvijek
-    provjerava na pravoj floti: ako je vozila i dalje previše, to je neuspjeh.
+    koliko ih traži početno rješenje, ali se svako vozilo viška kažnjava (vidi Pracenje). Konačno rješenje
+    se uvijek provjerava na pravoj floti: ako je vozila i dalje previše, to je neuspjeh.
     """
     if ime in VLASTITE + SVE_INSTANCE:
         inst, pocetno = ucitaj(ime)
@@ -82,11 +87,21 @@ def za_prikaz(inst, rjesenje):
     return {"trosak": ocjena["trosak"], "km": ocjena["udaljenost"], "vozila": vozila, "greske": greske, "rute": rute}
 
 
-class Pracenje:
-    """Radi isto što i ocijeni, a usput javlja napredak."""
+def visak_vozila(flota, rjesenje):
+    """Koliko vozila rješenje koristi preko onoga što firma ima."""
+    visak = 0
+    for tip, vozilo in flota.items():
+        koristi = sum(1 for r in rjesenje if r["marketi"] and r["tip"] == tip)
+        visak += max(0, koristi - vozilo["broj"])
+    return visak
 
-    def __init__(self, red, preskoci):
+
+class Pracenje:
+    """Radi isto što i ocijeni, a usput javlja napredak i kažnjava vozila kojih u pravoj floti nema."""
+
+    def __init__(self, red, flota, preskoci):
         self.red = red
+        self.flota = flota
         self.preskoci = preskoci  # SA prvo ocijeni 1.001 rješenje samo za procjenu T0, ta se ne pamte
         self.broj = 0
         self.najbolji = None
@@ -96,11 +111,14 @@ class Pracenje:
     def __call__(self, inst, rjesenje):
         ocjena = ocijeni(inst, rjesenje)
         self.broj += 1
-        if self.broj > self.preskoci and not ocjena["greske"]:
+        visak = visak_vozila(self.flota, rjesenje)
+        ocjena["trosak"] += KAZNA * visak
+        if self.broj > self.preskoci and not ocjena["greske"] and not visak:
             if self.najbolji is None or ocjena["trosak"] < self.najbolji:
                 self.najbolji = ocjena["trosak"]
                 self.rute = rjesenje
-        if time.perf_counter() - self.zadnje > RAZMAK_S:
+        # Ako stranica ne čita (zatvoren tab), nova poruka se ne šalje, da se red ne napuni i proces ne ostane visiti.
+        if time.perf_counter() - self.zadnje > RAZMAK_S and self.red.empty():
             self.zadnje = time.perf_counter()
             rute = [r for r in self.rute or [] if r["marketi"]]
             self.red.put({"ocjena": self.broj, "trosak": self.najbolji, "rute": rute})
@@ -113,11 +131,11 @@ def _radnik(red, ime, algoritam, parametri):
         inst, za_pretragu, pocetno = instanca_i_pocetno(ime)
         start = time.perf_counter()
         if algoritam == "SA":
-            sa.ocijeni = Pracenje(red, preskoci=1001)
+            sa.ocijeni = Pracenje(red, inst["flota"], preskoci=1001)
             rjesenje, _ = sa.pokreni_sa(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
                                         parametri["p0"], parametri["T_kraj"])
         else:
-            tabu.ocijeni = Pracenje(red, preskoci=0)
+            tabu.ocijeni = Pracenje(red, inst["flota"], preskoci=0)
             rjesenje, _ = tabu.tabu_pretraga(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
                                              parametri["broj_kandidata"], parametri["trajanje_tabu"])
         rezultat = za_prikaz(inst, rjesenje)
