@@ -60,7 +60,7 @@ def simuliraj_rutu(inst, tip, market_ids):
         dolazak = vrijeme
         pocetak = max(dolazak, market["termin_od_s"])
         if pocetak > market["termin_do_s"]:
-            greske.append(f"Market {market_id}: istovar pocinje nakon kraja prozora.")
+            greske.append(f"Market {market_id}: istovar počinje nakon kraja prozora.")
         if tip not in market["dozvoljena_vozila"]:
             greske.append(f"Market {market_id}: vozilo tipa {tip} ne smije do marketa")
         vrijeme = market["istovar_s"] + pocetak
@@ -75,7 +75,7 @@ def simuliraj_rutu(inst, tip, market_ids):
     if vrijeme > centar["zatvara_s"]:
         greske.append("Povratak poslije zatvaranja centra")
     if teret > vozilo["kapacitet_kg"]:
-        greske.append("Teret je veci od kapaciteta.")
+        greske.append("Teret je veći od kapaciteta.")
     trosak = vozilo["fiksni_trosak_bam"] + vozilo["trosak_po_km"] * km
 
     return {
