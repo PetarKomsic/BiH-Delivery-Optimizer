@@ -1,0 +1,33 @@
+# Objavljuje aplikaciju na GitHub Pages poslije svakog pusha na main.
+name: Stranica
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: pages
+
+jobs:
+  objavi:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.objava.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # Python kod i podaci idu u projekat.zip, koji preglednik raspakuje (web/python_radnik.js).
+      - run: |
+          cp -r web stranica
+          cp data/putevi_bih.json stranica/
+          zip -qr stranica/projekat.zip src data provjere rezultati
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: stranica
+      - id: objava
+        uses: actions/deploy-pages@v5

@@ -2,6 +2,10 @@
 
 Projekat A iz predmeta KN210 Uvod u vještačku inteligenciju (PMF Sarajevo, 2026/2027): planiranje dostave robe iz distributivnog centra u Konzum markete po Bosni i Hercegovini. Problem je heterogeneous fleet vehicle routing problem with time windows, s ograničenjima pristupa vozila.
 
+**Aplikacija radi i bez instalacije: https://petarkomsic.github.io/BiH-Delivery-Optimizer/**
+
+GitHub Pages ne može pokretati server, pa tu isti Python kod radi u pregledniku, pomoću [Pyodidea](https://pyodide.org) (`src/u_pregledniku.py`, `web/python.js`). Isti seed daje isti rezultat kao i na računaru. Stranica se sama objavi poslije svakog pusha na `main` (`.github/workflows/stranica.yml`).
+
 ## Pokretanje
 
 Potreban je Python 3.11 ili noviji. Projekat ne koristi vanjske biblioteke.
@@ -37,7 +41,7 @@ python src/podesavanje_sa.py
 python src/eksperimenti.py
 ```
 
-Za pravljenje nove instance u aplikaciji treba internet i besplatan openrouteservice ključ (https://account.heigit.org), upisan u fajl `ors_kljuc.txt` u korijenu repozitorija. Sve ostalo radi bez ključa i bez interneta.
+Za pravljenje nove instance u aplikaciji treba internet i besplatan openrouteservice ključ (https://account.heigit.org), upisan u fajl `ors_kljuc.txt` u korijenu repozitorija. Na GitHub Pages ključ se upisuje u formu i ostaje u pregledniku. Sve ostalo radi bez ključa i bez interneta.
 
 ## Struktura
 
@@ -62,6 +66,7 @@ docs/       dnevnik odluka, opis podataka i trenutno stanje
 | `benchmark.py` | učitavanje Solomon i Liu–Shen instanci iz `data/benchmark/` |
 | `eksperimenti.py` | poređenje algoritama, pravi folder `rezultati/` |
 | `aplikacija.py` | server aplikacije s mapom |
+| `u_pregledniku.py` | aplikacija bez servera, za GitHub Pages |
 | `pokretanje.py` | pokreće algoritam u posebnom procesu i javlja napredak aplikaciji |
 | `nova_instanca.py` | nova instanca iz aplikacije: matrice iz openrouteservicea, ulice iz OSM-a, ostalo po pravilima generatora |
 | `prikupi_puteve.py`, `putevi.py` | mreža puteva iz OSM-a i Dijkstra, samo za crtanje ruta na mapi |
