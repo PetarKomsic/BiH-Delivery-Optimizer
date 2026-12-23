@@ -43,6 +43,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .sloj { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: opacity; }
 svg.sloj { pointer-events: none; }
 #nebo { background: var(--dan); }
+/* Podloga je veća od scene (RUB u maketa.js), da pri povlačenju karte ne ostane prazan rub. */
+#podloga { inset: -30%; width: 160%; height: 160%; transform-origin: 18.75% 18.75%; will-change: transform; }
 
 #sjena { opacity: .38; transition: opacity .4s .3s; }
 #scena:not([data-nacin=model]) #sjena { opacity: 0; transition: opacity .15s; }
@@ -73,9 +75,11 @@ svg.sloj { pointer-events: none; }
 .stubic circle { fill: #fff; stroke: #48605f; stroke-width: 2; transition: fill .25s, stroke .25s; }
 .stubic.gotov circle { fill: var(--c); stroke: color-mix(in oklab, var(--c), #000 28%); }
 .auto text { font-size: 13px; font-weight: 800; text-anchor: middle; fill: var(--tinta); stroke: #fff; stroke-width: 3.5px; paint-order: stroke; stroke-linejoin: round; }
-.strana1, .auto path:nth-child(1) { fill: var(--c); }
-.strana2, .auto path:nth-child(2) { fill: color-mix(in oklab, var(--c), #000 26%); }
-.strana3, .auto path:nth-child(3) { fill: color-mix(in oklab, var(--c), #fff 30%); }
+.strana1 { fill: var(--c); }                                /* bokovi */
+.strana2 { fill: color-mix(in oklab, var(--c), #000 26%); } /* prednja i zadnja strana */
+.strana3 { fill: color-mix(in oklab, var(--c), #fff 30%); } /* krov */
+.strana4 { fill: #17323a; }                                 /* prednje staklo */
+.tockovi { fill: #1b2a2e; }
 
 /* Ravna karta: vidi se samo izabrano vozilo. */
 #scena[data-nacin=ruta] [data-ruta]:not(.izabrana), #scena[data-nacin=ruta] :is(#sjene, .stubic) { display: none; }
@@ -194,6 +198,9 @@ summary::-webkit-details-marker { display: none; }
 .razlozi { max-height: 92px; overflow: auto; }
 .traka { height: 6px; margin: 6px 0 4px; border-radius: 3px; background: var(--rub); overflow: hidden; }
 .traka i { display: block; height: 100%; background: var(--tinta); transform-origin: left; transition: transform .25s linear; }
+
+/* Klik uvijek pogađa cijelo dugme, a ne tekst u njemu koji se osvježava. */
+#algoritmi button > :not(.razlozi) { pointer-events: none; }
 
 #vozila h2 { font-size: 1rem; font-stretch: 100%; font-weight: 650; letter-spacing: 0; margin-bottom: 9px; }
 #kocke { display: flex; flex-wrap: wrap; gap: 8px; max-height: 172px; overflow: auto; padding: 3px; margin: -3px; scrollbar-width: thin; }

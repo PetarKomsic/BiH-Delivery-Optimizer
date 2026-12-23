@@ -10,11 +10,12 @@
 
 import { $, $$, MIRNO, broj, cist, sat } from './pomoc.js';
 
-const MODEL = { ugao: 0.14, nagib: 0.56, visina: 1 };
+const MODEL = { ugao: 0, nagib: 0.56, visina: 1 };
 const RAVNO = { ugao: 0, nagib: 1, visina: 0 };
 const DEBLJINA = 26;          // debljina ploče u pikselima
 const NAJVECE_UVECANJE = 260;
 const KARTON = 392;           // širina kartona s rasporedom, zajedno s razmakom
+const RUB = 0.3;              // podloga je sa svake strane za ovoliki dio veća od scene (isto piše u stil.css)
 const VELIKI_GRADOVI = ['Sarajevo', 'Banja Luka', 'Mostar', 'Tuzla', 'Zenica', 'Bihać', 'Trebinje', 'Livno'];
 export const uzak = matchMedia('(max-width:860px)');
 
@@ -24,6 +25,8 @@ const uzivo = {};             // funkcije koje poziva stranica: naIzbor, naMapu,
 
 let podloga;                  // granica, rijeke, ceste i gradovi iz podloga.json
 let mreza = [];               // svi putevi, za uvećanu ravnu kartu
+let detaljno = false;         // da li su na podlozi nacrtani i sporedni putevi
+let nacrtana;                 // matrica kamere s kojom je podloga zadnji put nacrtana
 let inst;                     // instanca koja se prikazuje
 let obris = [];               // rub ploče u svijetu
 let rute = [];
@@ -54,11 +57,22 @@ const saEkrana = ([px, py]) => [kamera.cx + (px - kamera.ex) / kamera.s, kamera.
 /** Isto preslikavanje kao naEkran, ali zapisano kao SVG matrica, da pregledač sam pomjeri cijeli crtež. */
 function matrica(dolje = 0) {
   const c = Math.cos(kamera.ugao), s = Math.sin(kamera.ugao), [x0, y0] = naEkran([0, 0]);
-  return `matrix(${kamera.s * c} ${kamera.s * kamera.nagib * s} ${-kamera.s * s} ${kamera.s * kamera.nagib * c} ${x0} ${y0 + dolje})`;
+  return `matrix(${[kamera.s * c, kamera.s * kamera.nagib * s, -kamera.s * s, kamera.s * kamera.nagib * c, x0, y0 + dolje]})`;
 }
 
 const zapis = ([x, y], decimala = 1) => `${x.toFixed(decimala)} ${y.toFixed(decimala)}`;
 const linija = (tacke, decimala = 1) => 'M' + tacke.map(t => zapis(t, decimala)).join('L');
+
+/** Izbacuje tačke koje su bliže od razmak prethodnoj. Prva i zadnja uvijek ostaju. */
+function prorijedi(tacke, razmak) {
+  const ostaju = [tacke[0]];
+  for (const t of tacke.slice(1, -1)) {
+    const p = ostaju.at(-1);
+    if (Math.hypot(t[0] - p[0], t[1] - p[1]) >= razmak) ostaju.push(t);
+  }
+  ostaju.push(tacke.at(-1));
+  return ostaju;
+}
 
 /** Pravougaonik oko tačaka: [najmanje x, najmanje y, najveće x, najveće y]. */
 function okvir(tacke) {
@@ -135,6 +149,7 @@ function napraviPodlogu() {
       <g class="detaljno"><path class="lokalni"/><path class="regionalni"/><path class="magistrala"/><path class="autoput"/></g>`;
   }
   $('#podloga').innerHTML = `<g class="ravan">${crtez}</g><g class="ravan" id="planovi"></g>`;
+  detaljno = false;
 }
 
 /** Bok ploče: od svake ivice ruba četverougao nadolje. Svi idu u istom smjeru, da se u SVG-u ne ponište. */
@@ -171,31 +186,52 @@ function gradovi() {
   }).join('');
 }
 
-/** Regionalni i lokalni putevi za uvećanu kartu, samo oni koji su trenutno u vidnom polju. */
+/** Regionalni i lokalni putevi za uvećanu kartu, samo oni u vidnom polju i malo oko njega. */
+function crtajDetalje() {
+  const [x1, y1] = saEkrana([-RUB * sirina, -RUB * visina]), [x2, y2] = saEkrana([(1 + RUB) * sirina, (1 + RUB) * visina]);
+  const klase = ['', '', '', '']; // autoput, magistralni, regionalni, lokalni
+  detaljno = nacin !== 'model' && kamera.s > 7 && mreza.length > 0 && !(inst.ravan && nacin !== 'nova');
+  if (detaljno) {
+    for (const { klasa, okvir: o, d, grubo } of mreza) {
+      if (klasa === 3 && kamera.s < 14) continue;
+      if (o[0] < x2 && o[2] > x1 && o[1] < y2 && o[3] > y1) klase[klasa] += kamera.s < 25 ? grubo : d;
+    }
+  }
+  $$('.detaljno path').forEach((el, i) => el.setAttribute('d', klase[3 - i]));
+  if ($('.grubo')) $('.grubo').style.display = detaljno ? 'none' : '';
+}
+
 let cekaDetalje = 0;
 function detaljiKasnije() {
   clearTimeout(cekaDetalje);
-  if (inst.ravan && nacin !== 'nova') return;
-  cekaDetalje = setTimeout(() => {
-    const [x1, y1] = saEkrana([-150, -150]), [x2, y2] = saEkrana([sirina + 150, visina + 150]);
-    const klase = ['', '', '', '']; // autoput, magistralni, regionalni, lokalni
-    const detaljno = nacin !== 'model' && kamera.s > 7 && mreza.length > 0;
-    if (detaljno) {
-      for (const { klasa, okvir: o, d } of mreza) {
-        if (klasa === 3 && kamera.s < 14) continue;
-        if (o[0] < x2 && o[2] > x1 && o[1] < y2 && o[3] > y1) klase[klasa] += d;
-      }
-    }
-    $$('.detaljno path').forEach((el, i) => el.setAttribute('d', klase[3 - i]));
-    $('.grubo').style.display = detaljno ? 'none' : '';
-  }, 90);
+  cekaDetalje = setTimeout(() => { crtajDetalje(); nacrtajPodlogu(); }, 120);
+}
+
+function nacrtajPodlogu() {
+  const m = matrica();
+  nacrtana = new DOMMatrix(m);
+  $$('#podloga .ravan').forEach(g => g.setAttribute('transform', m));
+  $('#podloga').style.transform = '';
+}
+
+/** Sa sporednim putevima na podlozi ima i pola megabajta linija, pa bi crtanje na svakom pomaku štekalo.
+ *  Zato se dok se karta vuče ili zumira samo pomjera već nacrtana slika, a oštro se nacrta kad stane. */
+function pomjeriPodlogu() {
+  if (!detaljno) return nacrtajPodlogu();
+  const m = new DOMMatrix(matrica()).multiply(nacrtana.inverse());
+  const a = m.transformPoint({ x: -RUB * sirina, y: -RUB * visina });
+  const b = m.transformPoint({ x: (1 + RUB) * sirina, y: (1 + RUB) * visina });
+  const pokriva = a.x <= 0 && a.y <= 0 && b.x >= sirina && b.y >= visina;
+  if (pokriva && m.a < 2.5) { $('#podloga').style.transform = m; return; }
+  crtajDetalje(); // slika je premala ili previše uvećana
+  nacrtajPodlogu();
 }
 
 async function ucitajMrezu() {
   const { cvorovi, dionice } = await (await fetch('putevi_bih.json')).json();
   mreza = dionice.map(([a, b, klasa, , tacke]) => {
     const t = [cvorovi[a], ...tacke, cvorovi[b]].map(uSvijet);
-    return { klasa, okvir: okvir(t), d: linija(t, 3) };
+    return { klasa, okvir: okvir(t), d: linija(t, 3), grubo: linija(prorijedi(t, 0.15), 2) };
   });
   if (inst) detaljiKasnije();
 }
@@ -214,7 +250,8 @@ function crtajKameru() {
     $('.lice', $(id)).setAttribute('transform', m);
     $('.bok', $(id)).setAttribute('d', bok);
   }
-  $$('.ravan').forEach(g => g.setAttribute('transform', m));
+  pomjeriPodlogu();
+  $('#predjeno')?.setAttribute('transform', m);
   detaljiKasnije();
   if (nacin === 'nova') crtajMarkere(); else crtajStanice();
   if ($('#gradovi')) $('#gradovi').innerHTML = gradovi();
@@ -236,12 +273,7 @@ export function bojeRuta(n) {
 /** Jedna vožnja od mjesta do mjesta: tačke puta, pređena dužina do svake tačke i gotov SVG zapis.
  *  kraj[k] je broj znakova zapisa do tačke k, pa se pređeni dio puta dobije običnim sječenjem teksta. */
 function dionica(put, od, kraj, razmak) {
-  const tacke = [];
-  for (const t of put.map(mjesto)) {
-    const p = tacke.at(-1);
-    if (!p || Math.hypot(t[0] - p[0], t[1] - p[1]) >= razmak) tacke.push(t);
-  }
-  tacke.push(mjesto(put.at(-1)));
+  const tacke = prorijedi(put.map(mjesto), razmak);
   const duzine = [0], kraj_zapisa = [];
   let d = '';
   tacke.forEach((t, k) => {
@@ -289,6 +321,8 @@ function crtajPlanove() {
   }).join('');
 }
 
+const STRANE = [1, 2, 3, 4].map(i => `<path class="strana${i}"/>`).join('');
+
 function napraviZivo() {
   if (nacin === 'nova') {
     zivo.innerHTML = '<g id="gradovi"></g><g id="markeri"></g>';
@@ -308,9 +342,9 @@ function napraviZivo() {
 
   zivo.innerHTML = `<g class="ravan" id="predjeno">${rute.map((ruta, i) => `<path data-ruta="${i}" style="--c:${ruta.boja}"/>`).join('')}</g>
     <g id="gradovi">${gradovi()}</g><path id="sjene"/><g id="stubici">${lista.join('')}</g><g id="zgrada" style="--c:#36525a"></g>
-    <g id="auta">${rute.map((ruta, i) => `<g class="auto" data-ruta="${i}" style="--c:${ruta.boja}"><path/><path/><path/><text>${i + 1}</text></g>`).join('')}</g>
+    <g id="auta">${rute.map((ruta, i) => `<g class="auto" data-ruta="${i}" style="--c:${ruta.boja}"><path class="tockovi"/>${STRANE.repeat(dijelovi(ruta).length)}<text>${i + 1}</text></g>`).join('')}</g>
     <g id="stanice"></g><g id="luk"></g>`;
-  $('.ravan', zivo).setAttribute('transform', matrica());
+  $('#predjeno').setAttribute('transform', matrica());
   stubici = $$('.stubic').map(el => ({
     el, linija: $('line', el), krug: $('circle', el), h: +el.dataset.h, k: +el.dataset.k,
     ruta: el.dataset.ruta === '' ? null : +el.dataset.ruta, svijet: mjesto(inst.marketi[el.dataset.id].tacka),
@@ -338,19 +372,41 @@ function crtajStubice() {
 
 const znakCentra = tacka => `<g class="centar" transform="translate(${zapis(tacka)})"><circle r="15"/><path transform="translate(-9 -10) scale(.75)" d="M3 21V9l9-6 9 6v12h-5v-8H8v8z"/></g>`;
 
-/** Kutija na ploči: osnova je u svijetu, a visina u pikselima. Vraća tri vidljive strane. */
-function kutija([x, y], smjer, duzina, sirinaKutije, h) {
-  const c = Math.cos(smjer), s = Math.sin(smjer);
-  const uglovi = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => {
-    const u = a * duzina / kamera.s, v = b * sirinaKutije / kamera.s;
-    return naEkran([x + u * c - v * s, y + u * s + v * c]);
+/** Tijelo koje cijelom širinom ima isti profil gledan sa strane: sanduk, kabina, zgrada.
+ *  profil: tačke [naprijed, gore] u pikselima, od zadnjeg donjeg ugla prema naprijed. Prednje staklo je ivica
+ *  s rednim brojem staklo. Vraća SVG zapise vidljivih strana: [bokovi, prednja i zadnja, krov, staklo]. */
+function tijelo([x, y], smjer, { profil, pola, staklo }, k) {
+  const c = Math.cos(smjer), s = Math.sin(smjer), strane = ['', '', '', ''];
+  const ekran = v => profil.map(([u, h]) => naEkran([x + (u * c - v * s) * k / kamera.s, y + (u * s + v * c) * k / kamera.s], h * k * kamera.visina));
+  const lijevo = ekran(-pola), desno = ekran(pola);
+  const dodaj = (t, vrsta) => {
+    // Površina s predznakom: strana okrenuta od nas ima tačke u obrnutom smjeru, pa se ne crta.
+    const povrsina = t.reduce((zbir, [x1, y1], i) => { const [x2, y2] = t[(i + 1) % t.length]; return zbir + x1 * y2 - x2 * y1; }, 0);
+    if (povrsina < -1) strane[vrsta] += linija(t) + 'Z';
+  };
+  dodaj(desno, 0);
+  dodaj([...lijevo].reverse(), 0);
+  profil.forEach(([u], i) => {
+    const j = (i + 1) % profil.length;
+    dodaj([desno[j], desno[i], lijevo[i], lijevo[j]], i === staklo ? 3 : profil[j][0] < u ? 2 : 1);
   });
-  const gore = uglovi.map(([px, py]) => [px, py - h]);
-  const strane = uglovi.map((p, i) => {
-    const j = (i + 1) % 4;
-    return { dno: p[1] + uglovi[j][1], d: linija([p, uglovi[j], gore[j], gore[i]]) + 'Z' };
-  }).sort((a, b) => a.dno - b.dno);
-  return [strane[2].d, strane[3].d, linija(gore) + 'Z'];
+  return strane;
+}
+
+const ZGRADA = { profil: [[-14, 0], [14, 0], [14, 13], [0, 20], [-14, 13]], pola: 11 };
+const KAMION = [
+  { profil: [[-16, 3], [5, 3], [5, 17], [-16, 17]], pola: 6.5 },                               // sanduk
+  { profil: [[7, 3], [16, 3], [16, 8], [13.5, 14], [7, 14]], pola: 6, staklo: 2 },             // kabina
+];
+const KOMBI = [{ profil: [[-12, 3], [12, 3], [12, 7], [6, 13], [-12, 13]], pola: 5.5, staklo: 2 }];
+const tockovi = duzina => ({ profil: [[-duzina, 0], [duzina, 0], [duzina, 3], [-duzina, 3]], pola: 5 });
+const dijelovi = r => (r.tip === 'kombi' ? KOMBI : KAMION);
+
+/** SVG zapisi svih strana vozila, redom kojim se crtaju: točkovi, pa dalji dio, pa bliži. */
+function vozilo(r, tacka, k) {
+  const nizeNaEkranu = d => Math.sin(r.smjer + kamera.ugao) * d.profil[0][0];
+  const redom = [...dijelovi(r)].sort((a, b) => nizeNaEkranu(a) - nizeNaEkranu(b));
+  return [tijelo(tacka, r.smjer, tockovi(r.tip === 'kombi' ? 10.5 : 14.5), k).join(''), ...redom.flatMap(d => tijelo(tacka, r.smjer, d, k))];
 }
 
 // ---------- vrijeme: jedino ovo se crta na svakoj slici dok teče dan ----------
@@ -372,7 +428,7 @@ function crtajVrijeme(t) {
   }
   const mala = uzak.matches ? 0.75 : 1;
   if (nacin === 'ruta') $('#zgrada').innerHTML = znakCentra(naEkran(mjesto(inst.centar.tacka)));
-  else $('#zgrada').innerHTML = kutija(mjesto(inst.centar.tacka), 0, 13, 10, 20 * kamera.visina).map((d, i) => `<path class="strana${i + 1}" d="${d}"/>`).join('');
+  else $('#zgrada').innerHTML = tijelo(mjesto(inst.centar.tacka), 0, ZGRADA, mala).map((d, i) => `<path class="strana${i + 1}" d="${d}"/>`).join('');
 
   rute.forEach((r, i) => {
     if (samo !== null && i !== samo) return;
@@ -391,11 +447,11 @@ function crtajVrijeme(t) {
     const ispred = polozaj(r.dionice, t + (kraj - od) / 180).tacka; // kuda gleda prednji kraj vozila
     const dx = ispred[0] - p.tacka[0], dy = ispred[1] - p.tacka[1];
     if (Math.hypot(dx, dy) > 0.02) r.smjer = Math.atan2(dy, dx);
-    const strane = kutija(p.tacka, r.smjer ?? 0, 12 * mala, 6 * mala, 11 * mala * kamera.visina);
-    strane.forEach((s, j) => r.auto.children[j].setAttribute('d', s));
+    r.smjer ??= 0;
+    vozilo(r, p.tacka, mala * (1.5 - 0.5 * kamera.visina)).forEach((s, j) => r.auto.children[j].setAttribute('d', s));
     const [x, y] = naEkran(p.tacka), natpis = r.auto.lastChild;
     natpis.setAttribute('x', x.toFixed(1));
-    natpis.setAttribute('y', (y + 4.5 - 24.5 * mala * kamera.visina).toFixed(1));
+    natpis.setAttribute('y', (y - 17 - 7 * kamera.visina).toFixed(1));
   });
   const obavljeno = rute.map(r => r.stanice.filter(([, , pocetak]) => pocetak <= t).length);
   for (const p of stubici) if (p.ruta !== null) p.el.classList.toggle('gotov', p.k < obavljeno[p.ruta]);
@@ -587,6 +643,7 @@ function izmjeri() {
   sirina = scena.clientWidth;
   visina = scena.clientHeight;
   $$('svg.sloj').forEach(svg => svg.setAttribute('viewBox', `0 0 ${sirina} ${visina}`));
+  $('#podloga').setAttribute('viewBox', `${-RUB * sirina} ${-RUB * visina} ${(1 + 2 * RUB) * sirina} ${(1 + 2 * RUB) * visina}`);
 }
 
 function promijeniVelicinu() {
@@ -599,6 +656,7 @@ function promijeniVelicinu() {
 function postaviNacin(novi) {
   nacin = novi;
   scena.dataset.nacin = novi;
+  if (inst && detaljno) crtajDetalje(); // na maketi nema sporednih puteva, pa i povratak u 3D ide glatko
 }
 
 export function prikaziInstancu(nova) {
@@ -616,14 +674,15 @@ export function prikaziInstancu(nova) {
 
 /** lista: rute sa servera, putevi: "od>do" -> tačke. */
 export function prikaziRute(lista, putevi) {
-  const boje = bojeRuta(lista.length);
-  rute = lista.map((r, i) => ({ ...r, boja: boje[i], putevi, dionice: pripremi(r, putevi, 1.1 / kameraModela().s) }));
-  if (nacin === 'ruta') { postaviNacin('model'); idi(kameraModela()); }
+  const boje = bojeRuta(lista.length), iz2D = nacin === 'ruta';
   scena.classList.remove('vraca', 'vraceno');
   izabrana = samo = null;
+  if (iz2D) postaviNacin('model');
+  rute = lista.map((r, i) => ({ ...r, boja: boje[i], putevi, dionice: pripremi(r, putevi, 1.1 / kameraModela().s) }));
   crtajPlanove();
   napraviZivo();
   crtajVrijeme(sada);
+  if (iz2D) idi(kameraModela()); // tek kad su nova vozila nacrtana, jer ih kamera odmah pomjera
 }
 
 export const prikaziVrijeme = crtajVrijeme;
@@ -663,6 +722,7 @@ export function prikaziStanicu(k) {
 
 export function postavljanje(da) {
   postaviNacin(da ? 'nova' : 'model');
+  scena.classList.remove('vraca', 'vraceno');
   if (da) { rute = []; stubici = []; izabrana = samo = null; }
   napraviPodlogu();
   napraviZivo();
