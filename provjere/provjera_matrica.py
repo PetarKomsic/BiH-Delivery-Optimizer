@@ -1,24 +1,27 @@
 """Provjera cestovnih matrica za instancu sa 100 marketa.
 
 Ispisuje:
-  - da li matrice imaju nedostajuće ili negativne vrijednosti,
+  - da li matrice imaju nedostajuće ili negativne vrijednosti i da li je dijagonala 0,
   - da li se matrica za 30 marketa (ORS JSON) poklapa s odgovarajućim dijelom matrice za 100,
   - omjer cestovne i vazdušne udaljenosti (haversine) za sve parove udaljenije od 1 km,
   - koliko parova ima različitu udaljenost A->B i B->A,
   - najbliže parove lokacija (mogući duplikati).
+Prve dvije provjere završavaju s kodom 1 ako nešto nije u redu.
 
 Pokretanje iz korijena repozitorija:  python provjere/provjera_matrica.py
 """
 import csv
 import json
 import math
+import statistics
+import sys
 from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent.parent
 
 
 def ucitaj_matricu(putanja):
-    """Vraća rječnik {(od_id, do_id): vrijednost} iz CSV matrice s ID-jevima u prvom redu i koloni."""
+    """Vraća (ID-jevi, rječnik {(od_id, do_id): vrijednost}) iz CSV matrice s ID-jevima u prvom redu i koloni."""
     with open(putanja, encoding="utf-8") as f:
         redovi = list(csv.reader(f))
     kolone = redovi[0][1:]
@@ -40,8 +43,10 @@ def main():
     ids, udaljenosti = ucitaj_matricu(KORIJEN / "udaljenosti_100_km.csv")
     _, vremena = ucitaj_matricu(KORIJEN / "vremena_100_s.csv")
 
-    lose = [k for k, v in {**udaljenosti, **vremena}.items() if not v >= 0]
-    print(f"Lokacija: {len(ids)}, nedostajućih ili negativnih vrijednosti: {len(lose)}")
+    # "not v >= 0" umjesto "v < 0" hvata i NaN.
+    lose = [k for matrica in (udaljenosti, vremena) for k, v in matrica.items()
+            if not v >= 0 or (k[0] == k[1] and v != 0)]
+    print(f"Lokacija: {len(ids)}, nedostajućih, negativnih ili pogrešnih vrijednosti na dijagonali: {len(lose)}")
 
     # Matrica za 30 marketa nema ID-jeve; redoslijed je isti kao u lokacije_30.csv (depot je prvi u ORS zahtjevu).
     with open(KORIJEN / "lokacije_30.csv", encoding="utf-8") as f:
@@ -53,6 +58,9 @@ def main():
         for j, b in enumerate(ids_30):
             razlika = max(razlika, abs(odgovor["distances"][i][j] - udaljenosti[(a, b)]))
     print(f"Najveća razlika matrice za 30 i dijela matrice za 100: {razlika} km")
+    if lose or razlika > 0:
+        print("PALO: matrice nisu ispravne", lose[:5])
+        sys.exit(1)
 
     with open(KORIJEN / "lokacije_100.csv", encoding="utf-8") as f:
         koordinate = {r["@id"]: (float(r["@lat"]), float(r["@lon"])) for r in csv.DictReader(f)}
@@ -68,9 +76,8 @@ def main():
                 kraca_od_vazdusne += 1
             if vazdusna > 1:
                 omjeri.append(udaljenosti[(a, b)] / vazdusna)
-    omjeri.sort()
     print(f"Omjer cestovna/vazdušna (parovi > 1 km, n={len(omjeri)}): "
-          f"min {omjeri[0]:.2f}, medijan {omjeri[len(omjeri) // 2]:.2f}, max {omjeri[-1]:.2f}")
+          f"min {min(omjeri):.2f}, medijan {statistics.median(omjeri):.2f}, max {max(omjeri):.2f}")
     print(f"Parova gdje je cestovna kraća od vazdušne: {kraca_od_vazdusne}")
 
     asimetricni = sum(1 for i, a in enumerate(ids) for b in ids[i + 1:]
