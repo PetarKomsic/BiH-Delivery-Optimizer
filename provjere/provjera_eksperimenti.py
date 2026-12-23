@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import eksperimenti  # noqa: E402
 from eksperimenti import (  # noqa: E402
     permutacijski_test, pokreni, tabela_benchmark, tabela_razlika, tabela_troskova)
 from ocjena import ocijeni  # noqa: E402
@@ -25,6 +26,14 @@ def zaboravi_kupca(inst, pocetno, seed, budzet):
 
 def slazi_trosak(inst, pocetno, seed, budzet):
     return pocetno, 1.0
+
+
+def izmisli_kupca(inst, pocetno, seed, budzet):
+    return [{"tip": pocetno[0]["tip"], "marketi": ["nema me"]}], 1.0
+
+
+def vrati_nista(inst, pocetno, seed, budzet):
+    return None
 
 
 def main():
@@ -48,6 +57,13 @@ def main():
             greske.append(f"{tabela.__name__} ne prikazuje neuspjeh")
     if "10 / 10" not in tabela_benchmark([dobar], ["C101"]) or "6.2 %" not in tabela_benchmark([dobar], ["C101"]):
         greske.append("tabela_benchmark: pogrešna vozila ili odstupanje za C101")
+
+    # Algoritam koji padne ne smije prekinuti ostala pokretanja, nego se vidi kao neuspjeh.
+    for algoritam in (izmisli_kupca, vrati_nista):
+        eksperimenti.ALGORITMI["tabu"] = algoritam
+        pao = eksperimenti.jedan_posao(("C101", "tabu", 1))
+        if pao["dopustivo"] or not pao["greske"] or "NEUSPJEH" not in tabela_troskova([dobar, pao], ["C101"]):
+            greske.append(f"{algoritam.__name__} nije prikazan kao neuspjeh")
 
     if permutacijski_test([1, 2, 3, 4, 5, 6], [11, 12, 13, 14, 15, 16]) > 0.01:
         greske.append("permutacijski test ne vidi očiglednu razliku")

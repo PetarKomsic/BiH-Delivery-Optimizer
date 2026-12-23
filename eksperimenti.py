@@ -72,7 +72,11 @@ def pokreni(ime, ime_algoritma, algoritam, seed, budzet):
 
 def jedan_posao(posao):
     ime, ime_algoritma, seed = posao
-    return pokreni(ime, ime_algoritma, ALGORITMI[ime_algoritma], seed, BUDZET)
+    try:
+        return pokreni(ime, ime_algoritma, ALGORITMI[ime_algoritma], seed, BUDZET)
+    except Exception as e:  # pad jednog pokretanja je neuspjeh, a ne razlog da propadnu rezultati ostalih
+        return {**dict.fromkeys(KOLONE), "instanca": ime, "algoritam": ime_algoritma, "seed": seed, "budzet": BUDZET,
+                "dopustivo": False, "trosak": float("nan"), "greske": [f"{type(e).__name__}: {e}"]}
 
 
 def izaberi(rezultati, ime, ime_algoritma):
