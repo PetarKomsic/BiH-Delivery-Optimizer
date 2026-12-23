@@ -1,7 +1,7 @@
 """Podešavanje parametara SA: p0 (vjerovatnoća prihvatanja na početku) i temperatura na kraju.
 
 Isti postupak kao u podesavanje_tabu.py (instance, seedovi, budžet i broj kombinacija),
-da nijedan algoritam nema prednost. Pokretanje: python podesavanje_sa.py (oko 1 minut)
+da nijedan algoritam nema prednost. Pokretanje: python src/podesavanje_sa.py (oko 1 minut)
 """
 from multiprocessing import Pool
 

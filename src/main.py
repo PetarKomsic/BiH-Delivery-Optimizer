@@ -10,9 +10,9 @@ from validator import (
 )
 
 # Putanja je relativna u odnosu na ovaj fajl, pa program radi iz bilo kojeg foldera.
-KORIJEN = Path(__file__).resolve().parent
+PODACI = Path(__file__).resolve().parent.parent / "data"
 
-with open(KORIJEN / "logistika_30.json", "r", encoding="utf-8") as fajl:
+with open(PODACI / "logistika_30.json", "r", encoding="utf-8") as fajl:
     podaci = json.load(fajl)
 marketi = podaci["marketi"]
 rute = podaci["pocetne_rute"]

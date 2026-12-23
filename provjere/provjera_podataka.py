@@ -14,14 +14,14 @@ import sys
 from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(KORIJEN))  # da Python nađe generisi_podatke.py u korijenu
+sys.path.insert(0, str(KORIJEN / "src"))  # da Python nađe generisi_podatke.py
 
 from generisi_podatke import CETVRT, KOLICINE, PJESACKE_ZONE, VOZILA  # noqa: E402
 
 
 def ucitaj_matricu(ime_fajla):
     """CSV matrica -> (lista ID-jeva, matrica[od][do]). Namjerno ne koristi ruta.py."""
-    with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
+    with open(KORIJEN / "data" / ime_fajla, encoding="utf-8") as f:
         redovi = list(csv.reader(f))
     ids = redovi[0][1:]
     matrica = []
@@ -98,7 +98,7 @@ def greske_rjesenja(podaci, mat, rute):
 
 def provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
     """Vraća listu grešaka za jednu instancu."""
-    with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
+    with open(KORIJEN / "data" / ime_fajla, encoding="utf-8") as f:
         podaci = json.load(f)
     indeks, _, vremena = mat
     centar = podaci["centar"]
@@ -193,7 +193,7 @@ def main():
     _, vremena = ucitaj_matricu("vremena_100_s.csv")
     indeks = {lokacija_id: i for i, lokacija_id in enumerate(ids)}
     mat = (indeks, udaljenosti, vremena)
-    with open(KORIJEN / "osm_marketi_100.json", encoding="utf-8") as f:
+    with open(KORIJEN / "data" / "osm_marketi_100.json", encoding="utf-8") as f:
         osm = json.load(f)
 
     greske = []
@@ -202,9 +202,9 @@ def main():
             greske.append(f"{ime_fajla}: {g}")
 
     # Isti market mora imati iste podatke u obje instance.
-    with open(KORIJEN / "logistika_30.json", encoding="utf-8") as f:
+    with open(KORIJEN / "data" / "logistika_30.json", encoding="utf-8") as f:
         mali = json.load(f)["marketi"]
-    with open(KORIJEN / "logistika_100.json", encoding="utf-8") as f:
+    with open(KORIJEN / "data" / "logistika_100.json", encoding="utf-8") as f:
         veliki = {m["id"]: m for m in json.load(f)["marketi"]}
     for m in mali:
         if m != veliki[m["id"]]:

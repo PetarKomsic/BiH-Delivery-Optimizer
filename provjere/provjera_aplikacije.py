@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(KORIJEN))
+sys.path.insert(0, str(KORIJEN / "src"))
 
 import aplikacija  # noqa: E402
 import nova_instanca  # noqa: E402
@@ -35,7 +35,7 @@ from sa import pokreni_sa  # noqa: E402
 
 IDS, KM = ucitaj_matricu("udaljenosti_100_km.csv")
 _, SEKUNDE = ucitaj_matricu("vremena_100_s.csv")
-with open(KORIJEN / "osm_marketi_100.json", encoding="utf-8") as f:
+with open(KORIJEN / "data" / "osm_marketi_100.json", encoding="utf-8") as f:
     ULICE = json.load(f)["reverse"]
 TACKE = {red["@id"]: [round(float(red["@lat"]), 6), round(float(red["@lon"]), 6)] for red in ucitaj_csv("lokacije_100.csv")}
 TACKE["DEPOT"] = [round(x, 6) for x in aplikacija.centar_konzuma()]

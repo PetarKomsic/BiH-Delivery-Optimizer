@@ -2,7 +2,7 @@
 
 Koristi seedove 101-110, a ne one za konačno poređenje, da parametri ne budu
 "naštimani" baš na seedove na kojima se algoritmi porede.
-Budžet je 30.000 ocjena po pokretanju. Pokretanje: python podesavanje_tabu.py (nekoliko minuta)
+Budžet je 30.000 ocjena po pokretanju. Pokretanje: python src/podesavanje_tabu.py (nekoliko minuta)
 """
 from ruta import ucitaj_instancu
 from sa import dodaj_prazne_rute

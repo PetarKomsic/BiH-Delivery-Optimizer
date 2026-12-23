@@ -9,7 +9,7 @@ import math
 import random
 from pathlib import Path
 
-KORIJEN = Path(__file__).resolve().parent
+PODACI = Path(__file__).resolve().parent.parent / "data"
 BRZINA = {0: 110, 1: 65, 2: 50, 3: 35}  # km/h po klasi puta, da se bira magistrala umjesto prečice
 
 
@@ -20,7 +20,7 @@ def _udaljenost(a, b):
 
 class Mreza:
     def __init__(self):
-        with open(KORIJEN / "putevi_bih.json", encoding="utf-8") as f:
+        with open(PODACI / "putevi_bih.json", encoding="utf-8") as f:
             podaci = json.load(f)
         self.cvorovi = podaci["cvorovi"]
         self.susjedi = [[] for _ in self.cvorovi]  # čvor -> lista (susjed, sati vožnje, međutačke)

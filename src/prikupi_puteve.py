@@ -3,9 +3,9 @@
 Graf služi SAMO za crtanje: aplikacija po njemu traži kojim putem ide linija između dva marketa.
 Kilometri i vremena u algoritmima uvijek dolaze iz ORS matrica, nikad odavde.
 
-Pokreće se jednom. Rezultat je u putevi_bih.json, pa aplikacija crta rute bez interneta.
-Pokretanje: python prikupi_puteve.py            (preuzima s interneta, oko minute)
-            python prikupi_puteve.py odgovor.json  (koristi već preuzet Overpass odgovor)
+Pokreće se jednom. Rezultat je u data/putevi_bih.json, pa aplikacija crta rute bez interneta.
+Pokretanje: python src/prikupi_puteve.py            (preuzima s interneta, oko minute)
+            python src/prikupi_puteve.py odgovor.json  (koristi već preuzet Overpass odgovor)
 """
 import json
 import sys
@@ -13,9 +13,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from provjere.provjera_matrica import haversine_km
+from ruta import haversine_km
 
-KORIJEN = Path(__file__).resolve().parent
+PODACI = Path(__file__).resolve().parent.parent / "data"
 OVERPASS = "https://overpass-api.de/api/interpreter"
 ZAGLAVLJE = {"User-Agent": "bih-delivery-optimizer-student-project"}
 UPIT = """[out:json][timeout:90];
@@ -118,7 +118,7 @@ def main():
         # [čvor, čvor, klasa, km, [međutačke]]
         "dionice": [(novi_broj[a], novi_broj[b], klasa, km, t) for a, b, klasa, km, t in dionice if a in novi_broj],
     }
-    with open(KORIJEN / "putevi_bih.json", "w", encoding="utf-8") as f:
+    with open(PODACI / "putevi_bih.json", "w", encoding="utf-8") as f:
         json.dump(rezultat, f, ensure_ascii=False, separators=(",", ":"))
     print(f"putevi_bih.json: {len(ostaju)} od {len(cvorovi)} čvorova, {len(rezultat['dionice'])} dionica")
 

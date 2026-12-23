@@ -1,4 +1,4 @@
-"""Aplikacija s mapom. Pokretanje: python aplikacija.py, pa otvoriti http://localhost:8000
+"""Aplikacija s mapom. Pokretanje: python src/aplikacija.py, pa otvoriti http://localhost:8000
 
 Server koristi samo standardnu biblioteku. Stranica (web/) traži podatke preko adresa koje počinju
 s /api/, a server zove iste funkcije kao eksperimenti.py i vraća JSON.
@@ -23,7 +23,7 @@ from nova_instanca import NAJVISE_MARKETA, napravi, naziv_mjesta, sacuvane, ucit
 from pokretanje import PARAMETRI, Pokretanje, procitaj_parametre, ucitaj_bilo_koju, za_prikaz
 from putevi import Mreza
 
-KORIJEN = Path(__file__).resolve().parent
+KORIJEN = Path(__file__).resolve().parent.parent
 PORT = 8000
 SACUVANI_SEED = "1"  # iz rezultati/pokretanja.csv se na početku prikazuje pokretanje s ovim seedom
 
@@ -48,7 +48,7 @@ def nazivi_instanci():
 @lru_cache(maxsize=None)
 def konzumi():
     """ID -> tačka, mjesto i ulica za markete i centar vlastitih instanci."""
-    with open(KORIJEN / "osm_marketi_100.json", encoding="utf-8") as f:
+    with open(KORIJEN / "data" / "osm_marketi_100.json", encoding="utf-8") as f:
         adrese = {str(o["osm_id"]): o["address"] for o in json.load(f)["lookup"]}
     opisi = {}
     for red in ucitaj_csv("lokacije_100.csv"):
@@ -59,7 +59,7 @@ def konzumi():
 
 @lru_cache(maxsize=None)
 def centar_konzuma():
-    with open(KORIJEN / "lokacije_100.csv", encoding="utf-8") as f:
+    with open(KORIJEN / "data" / "lokacije_100.csv", encoding="utf-8") as f:
         for red in csv.DictReader(f):
             if red["@id"] == "DEPOT":
                 return [float(red["@lat"]), float(red["@lon"])]
@@ -209,7 +209,7 @@ class Zahtjev(SimpleHTTPRequestHandler):
             return
         adresa = urllib.parse.urlsplit(self.path)
         if adresa.path == "/putevi_bih.json":
-            self.posalji(200, (KORIJEN / "putevi_bih.json").read_bytes())
+            self.posalji(200, (KORIJEN / "data" / "putevi_bih.json").read_bytes())
         elif adresa.path.startswith("/api/"):
             self.odgovori(odgovori_get, adresa.path, dict(urllib.parse.parse_qsl(adresa.query)))
         else:

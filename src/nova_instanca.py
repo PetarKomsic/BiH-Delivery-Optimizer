@@ -5,8 +5,8 @@
   - sve što korisnik nije upisao: ista pravila kao u generisi_podatke.py.
 
 ORS traži besplatan ključ (https://account.heigit.org). Ključ se upiše u fajl ors_kljuc.txt
-u ovom folderu. Fajl je u .gitignore, pa ključ ne ide na GitHub.
-Napravljena instanca se čuva u nove_instance/, s matricama, pa se kasnije otvara i bez interneta.
+u korijenu repozitorija. Fajl je u .gitignore, pa ključ ne ide na GitHub.
+Napravljena instanca se čuva u data/nove_instance/, s matricama, pa se kasnije otvara i bez interneta.
 """
 import json
 import random
@@ -18,8 +18,8 @@ from pathlib import Path
 from generisi_podatke import (CENTAR, VOZILA, broj_u_krugu, konstruisi_pocetno, podaci_marketa, ucitaj_csv)
 from prikupi_osm import pitaj
 
-KORIJEN = Path(__file__).resolve().parent
-FOLDER = KORIJEN / "nove_instance"
+KORIJEN = Path(__file__).resolve().parent.parent
+FOLDER = KORIJEN / "data" / "nove_instance"
 KLJUC = KORIJEN / "ors_kljuc.txt"
 # Isti servis i profil s kojim su 16.11.2026 napravljene matrice za vlastite instance.
 ORS = "https://api.heigit.org/openrouteservice/v2/matrix/driving-car"

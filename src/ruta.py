@@ -4,12 +4,19 @@ import json
 import math
 from pathlib import Path
 
-KORIJEN = Path(__file__).resolve().parent
+PODACI = Path(__file__).resolve().parent.parent / "data"
+
+
+def haversine_km(a, b):
+    """Vazdušna udaljenost u km između dvije tačke (lat, lon)."""
+    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371 * math.asin(math.sqrt(h))
 
 
 def ucitaj_matricu(ime_fajla):
     """Čita CSV matricu i vraća (lista_id, matrica), gdje je matrica[od][do]."""
-    with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
+    with open(PODACI / ime_fajla, encoding="utf-8") as f:
         redovi = list(csv.reader(f))
     lista_id = redovi[0][1:]
     matrica = []
@@ -20,7 +27,7 @@ def ucitaj_matricu(ime_fajla):
 
 def ucitaj_instancu(ime_json):
     """Učitava JSON instancu i dodaje joj matrice i rječnike za traženje po ID-ju."""
-    with open(KORIJEN / ime_json, encoding="utf-8") as f:
+    with open(PODACI / ime_json, encoding="utf-8") as f:
         inst = json.load(f)
 
     lista_id, udaljenosti = ucitaj_matricu("udaljenosti_100_km.csv")

@@ -13,7 +13,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
-KORIJEN = Path(__file__).resolve().parent
+PODACI = Path(__file__).resolve().parent.parent / "data"
 NOMINATIM = "https://nominatim.openstreetmap.org"
 # Servis odbija zahtjeve bez imena aplikacije.
 ZAGLAVLJE = {"User-Agent": "bih-delivery-optimizer-student-project"}
@@ -31,7 +31,7 @@ def pitaj(putanja, parametri):
 
 
 def main():
-    with open(KORIJEN / "lokacije_100.csv", encoding="utf-8") as f:
+    with open(PODACI / "lokacije_100.csv", encoding="utf-8") as f:
         marketi = [red for red in csv.DictReader(f) if red["@id"] != "DEPOT"]
 
     # 1) Opis marketa: tip prodavnice (supermarket ili mala prodavnica), radno vrijeme, adresa.
@@ -56,7 +56,7 @@ def main():
 
     rezultat = {"izvor": NOMINATIM, "datum": date.today().isoformat(),
                 "lookup": opisi, "reverse": ulice}
-    with open(KORIJEN / "osm_marketi_100.json", "w", encoding="utf-8") as f:
+    with open(PODACI / "osm_marketi_100.json", "w", encoding="utf-8") as f:
         json.dump(rezultat, f, ensure_ascii=False, indent=1)
     print(f"Sačuvano: {len(opisi)} opisa marketa i {len(ulice)} ulica.")
 

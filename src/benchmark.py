@@ -12,8 +12,7 @@ import json
 import math
 from pathlib import Path
 
-KORIJEN = Path(__file__).resolve().parent
-FOLDER = KORIJEN / "benchmark"
+FOLDER = Path(__file__).resolve().parent.parent / "data" / "benchmark"
 
 # Fiksni trošak vozila za Solomonove instance. Izvor traži hijerarhijski cilj:
 # prvo što manje vozila, pa što kraća udaljenost. Ukupna udaljenost na ovim
@@ -128,7 +127,7 @@ def ucitaj_benchmark(ime):
 
 
 def najbolje_objavljeno(ime):
-    """Vraća zapis iz benchmark/najbolja_rjesenja.json za datu instancu."""
+    """Vraća zapis iz data/benchmark/najbolja_rjesenja.json za datu instancu."""
     with open(FOLDER / "najbolja_rjesenja.json", "r", encoding="utf-8") as fajl:
         tabela = json.load(fajl)
     kljuc = "liu_shen_fd" if ime[-1] in "abc" else "solomon"

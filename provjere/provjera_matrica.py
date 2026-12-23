@@ -12,12 +12,15 @@ Pokretanje iz korijena repozitorija:  python provjere/provjera_matrica.py
 """
 import csv
 import json
-import math
 import statistics
 import sys
 from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(KORIJEN / "src"))
+from ruta import haversine_km  # noqa: E402
+
+PODACI = KORIJEN / "data"
 
 
 def ucitaj_matricu(putanja):
@@ -32,16 +35,9 @@ def ucitaj_matricu(putanja):
     return kolone, matrica
 
 
-def haversine_km(a, b):
-    """Vazdušna udaljenost u km između dvije tačke (lat, lon)."""
-    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
-    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    return 2 * 6371 * math.asin(math.sqrt(h))
-
-
 def main():
-    ids, udaljenosti = ucitaj_matricu(KORIJEN / "udaljenosti_100_km.csv")
-    _, vremena = ucitaj_matricu(KORIJEN / "vremena_100_s.csv")
+    ids, udaljenosti = ucitaj_matricu(PODACI / "udaljenosti_100_km.csv")
+    _, vremena = ucitaj_matricu(PODACI / "vremena_100_s.csv")
 
     # "not v >= 0" umjesto "v < 0" hvata i NaN.
     lose = [k for matrica in (udaljenosti, vremena) for k, v in matrica.items()
@@ -49,9 +45,9 @@ def main():
     print(f"Lokacija: {len(ids)}, nedostajućih, negativnih ili pogrešnih vrijednosti na dijagonali: {len(lose)}")
 
     # Matrica za 30 marketa nema ID-jeve; redoslijed je isti kao u lokacije_30.csv (depot je prvi u ORS zahtjevu).
-    with open(KORIJEN / "lokacije_30.csv", encoding="utf-8") as f:
+    with open(PODACI / "lokacije_30.csv", encoding="utf-8") as f:
         ids_30 = ["DEPOT"] + [r["@id"] for r in csv.DictReader(f) if r["@type"] != "depot"]
-    with open(KORIJEN / "matrix_30_response.json", encoding="utf-8") as f:
+    with open(PODACI / "matrix_30_response.json", encoding="utf-8") as f:
         odgovor = json.load(f)
     razlika = 0.0
     for i, a in enumerate(ids_30):
@@ -62,7 +58,7 @@ def main():
         print("PALO: matrice nisu ispravne", lose[:5])
         sys.exit(1)
 
-    with open(KORIJEN / "lokacije_100.csv", encoding="utf-8") as f:
+    with open(PODACI / "lokacije_100.csv", encoding="utf-8") as f:
         koordinate = {r["@id"]: (float(r["@lat"]), float(r["@lon"])) for r in csv.DictReader(f)}
 
     omjeri = []

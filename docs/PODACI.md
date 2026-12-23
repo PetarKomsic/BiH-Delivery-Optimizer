@@ -1,6 +1,6 @@
 # Podaci
 
-Opis svih datoteka s podacima, njihovog izvora, formata i provjera.
+Opis svih datoteka s podacima, njihovog izvora, formata i provjera. Datoteke su u folderu `data/`, osim ako piše drugačije.
 
 ## 1. Lokacije
 
@@ -101,7 +101,7 @@ Pravi ih isti generator, pohlepno, rutu po rutu. U rutu se uvijek dodaje market 
 | 30 marketa | 11 | 2 | 9 | 3 / 10 | 5.778,98 BAM | 15:45:19 |
 | 100 marketa | 28 | 7 | 21 | 8 / 22 | 14.726,17 BAM | 17:24:23 |
 
-`python ruta.py` ponavlja oba troška iz matrica bez razlika, a `python main.py` (stari validator) prijavljuje da je početno rješenje dopustivo.
+`python src/ruta.py` ponavlja oba troška iz matrica bez razlika, a `python src/main.py` (stari validator) prijavljuje da je početno rješenje dopustivo.
 
 **Ograničenja:**
 - Najbliža ulica ne mora biti ulica s koje se stvarno dostavlja, a OSM rijetko ima oznake širine i nosivosti (širinu ima samo jedna od 100 ulica).
@@ -141,7 +141,7 @@ Rute bez datuma provjerene su 11.12.2026.
 - **679782248 i 679782249** (Sarajevo, 78 m, oba u instanci s 30 marketa): dva odvojena OSM node-a, oba `shop=convenience`. Prvi nije mijenjan od 2010, a drugi je ažuriran 2021. Moguće je da je prvi zastario zapis iste poslovnice. Treba provjeriti na terenu ili na službenom popisu.
 - **4684817291 i 4684952990** (Mostar, 92 m): vjerovatno dvije različite poslovnice. Prvi je `convenience` s oznakom „Konzum 136", a drugi `supermarket` s radnim vremenom.
 
-## 5. Nove instance iz aplikacije (`nove_instance/`)
+## 5. Nove instance iz aplikacije (`data/nove_instance/`)
 
 Pravi ih `nova_instanca.py`. Svaka je jedan JSON fajl `nova_<datum>_<vrijeme>.json`, pa se kasnije otvara bez interneta. Najviše je 100 marketa.
 

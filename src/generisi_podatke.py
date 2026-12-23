@@ -7,7 +7,7 @@ Lokacije i matrice se ne mijenjaju. Ulazi:
   - udaljenosti_100_km.csv, vremena_100_s.csv: cestovne matrice.
 Obrazloženje svakog pravila je u PODACI.md. Isti SEED uvijek daje iste podatke.
 
-Pokretanje: python generisi_podatke.py
+Pokretanje: python src/generisi_podatke.py
 """
 import csv
 import json
@@ -16,10 +16,9 @@ import random
 from pathlib import Path
 
 from ocjena import ocijeni
-from provjere.provjera_matrica import haversine_km
-from ruta import simuliraj_rutu, ucitaj_matricu
+from ruta import haversine_km, simuliraj_rutu, ucitaj_matricu
 
-KORIJEN = Path(__file__).resolve().parent
+PODACI = Path(__file__).resolve().parent.parent / "data"
 SEED = 21122026  # datum generisanja, kao što je i stari seed 16112026 bio datum
 
 MIN = 60          # sekundi u minuti; vremena se pišu kao 6 * SAT umjesto 21600
@@ -60,7 +59,7 @@ KORAK_KG = 25
 
 def ucitaj_csv(ime_fajla):
     """Vraća redove CSV-a s lokacijama, bez reda za distributivni centar."""
-    with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
+    with open(PODACI / ime_fajla, encoding="utf-8") as f:
         return [red for red in csv.DictReader(f) if red["@id"] != "DEPOT"]
 
 
@@ -272,7 +271,7 @@ def napravi_instancu(ime_fajla, ime_lokacija, marketi, udaljenosti, vremena, ind
         "marketi": inst["marketi"],
         "pocetne_rute": pocetne_rute,
     }
-    with open(KORIJEN / ime_fajla, "w", encoding="utf-8") as f:
+    with open(PODACI / ime_fajla, "w", encoding="utf-8") as f:
         json.dump(podaci, f, ensure_ascii=False, indent=2)
 
     # Kratak sažetak, da se odmah vidi šta je generisano.
@@ -292,7 +291,7 @@ def napravi_instancu(ime_fajla, ime_lokacija, marketi, udaljenosti, vremena, ind
 
 
 def main():
-    with open(KORIJEN / "osm_marketi_100.json", encoding="utf-8") as f:
+    with open(PODACI / "osm_marketi_100.json", encoding="utf-8") as f:
         osm = json.load(f)
     lista_id, udaljenosti = ucitaj_matricu("udaljenosti_100_km.csv")
     _, vremena = ucitaj_matricu("vremena_100_s.csv")

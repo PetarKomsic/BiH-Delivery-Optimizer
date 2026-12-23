@@ -18,7 +18,7 @@ from itertools import permutations, product
 from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(KORIJEN))  # moduli projekta su u korijenu
+sys.path.insert(0, str(KORIJEN / "src"))  # moduli projekta
 sys.path.insert(0, str(KORIJEN / "provjere"))
 
 import sa  # noqa: E402  (cijeli modul, da provjera budžeta može zamijeniti sa.ocijeni)
@@ -100,7 +100,7 @@ def provjeri_prave_instance():
     greske = []
     for ime_fajla in ("logistika_30.json", "logistika_100.json"):
         inst = ucitaj_instancu(ime_fajla)
-        with open(KORIJEN / ime_fajla, encoding="utf-8") as f:
+        with open(KORIJEN / "data" / ime_fajla, encoding="utf-8") as f:
             podaci = json.load(f)
         mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
         pocetno = pocetno_iz_json(inst)
@@ -141,7 +141,7 @@ def provjeri_pokvarena_rjesenja():
     pokvareno rješenje često krši više pravila, pa bi test prošao i bez provjere koju testira."""
     greske = []
     inst = ucitaj_instancu("logistika_30.json")
-    with open(KORIJEN / "logistika_30.json", encoding="utf-8") as f:
+    with open(KORIJEN / "data" / "logistika_30.json", encoding="utf-8") as f:
         podaci = json.load(f)
     mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
     dobro = pocetno_iz_json(inst)

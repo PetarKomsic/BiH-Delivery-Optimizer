@@ -1,6 +1,6 @@
 # Rezultati poređenja
 
-Napravljeno komandom `python eksperimenti.py`. Budžet 100000 ocjena, seedovi 1–20.
+Napravljeno komandom `python src/eksperimenti.py`. Budžet 100000 ocjena, seedovi 1–20.
 
 ## Trošak po pokretanjima
 

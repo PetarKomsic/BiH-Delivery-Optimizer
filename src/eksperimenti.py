@@ -1,6 +1,6 @@
 """Poređenje SA i tabu pretrage na vlastitim i benchmark instancama.
 
-Pokretanje: python eksperimenti.py
+Pokretanje: python src/eksperimenti.py
 Pravi rezultati/pokretanja.csv (svako pokretanje, s rutama) i rezultati/tabele.md (tabele za rad).
 
 Pošteno poređenje: isto početno rješenje, isti potezi, isti budžet (broj ocjena) i isti seedovi.
@@ -22,7 +22,7 @@ from ruta import ucitaj_instancu
 from sa import dodaj_prazne_rute, pocetno_iz_json, pokreni_sa
 from tabu import tabu_pretraga
 
-KORIJEN = Path(__file__).resolve().parent
+KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "provjere"))
 from provjera_podataka import greske_rjesenja  # noqa: E402
 
@@ -176,7 +176,7 @@ def spremi(rezultati):
                 red[kolona] = json.dumps(r[kolona], ensure_ascii=False)
             pisac.writerow(red)
     imena = VLASTITE + SVE_INSTANCE
-    tekst = (f"# Rezultati poređenja\n\nNapravljeno komandom `python eksperimenti.py`. "
+    tekst = (f"# Rezultati poređenja\n\nNapravljeno komandom `python src/eksperimenti.py`. "
              f"Budžet {BUDZET} ocjena, seedovi {SEEDOVI[0]}–{SEEDOVI[-1]}.\n\n"
              f"## Trošak po pokretanjima\n\n{tabela_troskova(rezultati, imena)}\n\n"
              f"Kod Solomonovih instanci trošak = 10.000 × broj vozila + udaljenost.\n\n"
