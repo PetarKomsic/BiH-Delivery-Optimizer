@@ -1,0 +1,190 @@
+"""Provjera serverskog dijela aplikacije, bez interneta i bez ORS ključa.
+
+Umjesto openrouteservice i Nominatima koriste se zamjene koje odgovaraju iz sačuvanih matrica i
+sačuvanih OSM podataka. Provjerava:
+  1. matrice sastavljene iz blokova su iste kao udaljenosti_100_km.csv i vremena_100_s.csv,
+  2. nova instanca poštuje upisane podatke, a ostalo popunjava po pravilima,
+  3. premala flota i nemoguć prozor se prikazuju kao neuspjeh, a ne kao rješenje,
+  4. aplikacija sa seedom 1 daje isti trošak kao eksperimenti.py,
+  5. server odbija nepoznatu instancu, loše parametre i zahtjev koji nije JSON.
+
+Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
+"""
+import csv
+import json
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+KORIJEN = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(KORIJEN))
+
+import aplikacija  # noqa: E402
+import nova_instanca  # noqa: E402
+import pokretanje  # noqa: E402
+from generisi_podatke import KOLICINE, ucitaj_csv  # noqa: E402
+from ruta import ucitaj_matricu  # noqa: E402
+from sa import pokreni_sa  # noqa: E402
+
+IDS, KM = ucitaj_matricu("udaljenosti_100_km.csv")
+_, SEKUNDE = ucitaj_matricu("vremena_100_s.csv")
+with open(KORIJEN / "osm_marketi_100.json", encoding="utf-8") as f:
+    ULICE = json.load(f)["reverse"]
+TACKE = {red["@id"]: [round(float(red["@lat"]), 6), round(float(red["@lon"]), 6)] for red in ucitaj_csv("lokacije_100.csv")}
+TACKE["DEPOT"] = [round(x, 6) for x in aplikacija.centar_konzuma()]
+PO_TACKI = {tuple(tacka): id_ for id_, tacka in TACKE.items()}
+
+
+def lazni_ors(tijelo, kljuc):
+    """Odgovara kao ORS, ali iz sačuvanih matrica. Odbija prevelik zahtjev, kao i pravi servis."""
+    assert len(tijelo["sources"]) * len(tijelo["destinations"]) <= 3500
+    mjesta = [IDS.index(PO_TACKI[(lat, lon)]) for lon, lat in tijelo["locations"]]
+    izlaz = {}
+    for ime, matrica in (("distances", KM), ("durations", SEKUNDE)):
+        izlaz[ime] = [[matrica[mjesta[a]][mjesta[b]] for b in tijelo["destinations"]] for a in tijelo["sources"]]
+    return izlaz
+
+
+def lazni_nominatim(putanja, parametri):
+    return ULICE[PO_TACKI[(parametri["lat"], parametri["lon"])]]
+
+
+def zahtjev(broj, **flota):
+    marketi = [{"ll": TACKE[id_]} for id_ in IDS[1:broj + 1]]
+    return {"centar": TACKE["DEPOT"], "marketi": marketi, "flota": flota}
+
+
+def ocekuj_gresku(tekst, funkcija, *argumenti):
+    try:
+        funkcija(*argumenti)
+    except ValueError as e:
+        assert tekst in str(e), e
+        return
+    raise AssertionError(f"Nema greške sa tekstom: {tekst}")
+
+
+def sacekaj(p):
+    while True:
+        stanje = p.stanje()
+        if "rezultat" in stanje or "neuspjeh" in stanje:
+            return stanje
+        time.sleep(0.1)
+
+
+def provjeri_matrice():
+    tacke = [TACKE[id_] for id_ in IDS]
+    km, sekunde = nova_instanca.cestovne_matrice(tacke, "")
+    assert km == KM and sekunde == SEKUNDE
+
+    def bez_puta(tijelo, kljuc):
+        odgovor = lazni_ors(tijelo, kljuc)
+        for red in odgovor["durations"]:
+            red[2] = None
+        return odgovor
+    nova_instanca.ors_zahtjev = bez_puta
+    ocekuj_gresku("Do marketa 2 nema puta", nova_instanca.cestovne_matrice, tacke[:5], "")
+    nova_instanca.ors_zahtjev = lazni_ors
+    print("matrice iz blokova: OK")
+
+
+def provjeri_novu():
+    z = zahtjev(12)
+    z["marketi"][0].update(kolicina_kg=777, istovar_s=1200, termin_od_s=36000, termin_do_s=43200, samo_kombi=True)
+    ime = nova_instanca.napravi(z, lambda tekst: None, seed=5)
+    inst, _, pocetno = pokretanje.instanca_i_pocetno(ime)
+    prvi = inst["marketi"][0]
+    assert (prvi["kolicina_kg"], prvi["istovar_s"], prvi["termin_od_s"], prvi["termin_do_s"]) == (777, 1200, 36000, 43200)
+    assert prvi["dozvoljena_vozila"] == ["kombi"]
+    for m in inst["marketi"][1:]:
+        assert KOLICINE[m["format"]][0] <= m["kolicina_kg"] <= KOLICINE[m["format"]][1]
+        assert m["istovar_s"] == (8 + -(-m["kolicina_kg"] // 75)) * 60
+        assert m["termin_od_s"] <= m["termin_do_s"]
+        # Pristup zavisi samo od ulice, pa mora biti isti kao za taj market u vlastitim podacima.
+        ulica = ULICE[IDS[int(m["id"])]]
+        assert m["osm_ulica"] == ulica["type"]
+    rjesenje, _ = pokreni_sa(inst, pocetno, seed=1, budzet=3000)
+    assert not pokretanje.za_prikaz(inst, rjesenje)["greske"]
+    isto = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=5))
+    assert isto["marketi"] == inst["marketi"], "isti seed mora dati iste podatke"
+    print("nova instanca: OK")
+
+
+def provjeri_neuspjehe():
+    ime = nova_instanca.napravi(zahtjev(12, kombi={"broj": 0}, kamion={"broj": 1}), lambda tekst: None, seed=5)
+    inst, za_pretragu, pocetno = pokretanje.instanca_i_pocetno(ime)
+    rjesenje, _ = pokreni_sa(za_pretragu, pocetno, seed=1, budzet=3000)
+    greske = pokretanje.za_prikaz(inst, rjesenje)["greske"]
+    assert any("raspoloživo je 1" in g for g in greske), greske
+
+    z = zahtjev(3)
+    z["marketi"][1].update(termin_od_s=1000, termin_do_s=2000)  # prije otvaranja centra
+    ocekuj_gresku("Nijedan od marketa", nova_instanca.napravi, z, lambda tekst: None)
+    ocekuj_gresku("nije u BiH", nova_instanca.procitaj_zahtjev, {"centar": [45.8, 15.9], "marketi": [{"ll": [44, 18]}]})
+    ocekuj_gresku("kolicina_kg", nova_instanca.procitaj_zahtjev,
+                  {"centar": TACKE["DEPOT"], "marketi": [{"ll": [44, 18], "kolicina_kg": -5}]})
+    print("neuspjesi: OK")
+
+
+def provjeri_ponovljivost():
+    with open(KORIJEN / "rezultati" / "pokretanja.csv", encoding="utf-8", newline="") as f:
+        ocekivano = {r["algoritam"]: float(r["trosak"]) for r in csv.DictReader(f)
+                     if r["instanca"] == "logistika_30.json" and r["seed"] == "1"}
+    poslovi = {}
+    for algoritam in pokretanje.PARAMETRI:
+        parametri = pokretanje.procitaj_parametre(algoritam, {})
+        poslovi[algoritam] = pokretanje.Pokretanje("logistika_30.json", algoritam, parametri)
+    for algoritam, p in poslovi.items():
+        rezultat = sacekaj(p)["rezultat"]
+        assert abs(rezultat["trosak"] - ocekivano[algoritam]) < 0.01, (algoritam, rezultat["trosak"])
+        assert not rezultat["greske"]
+    print("isti rezultat kao eksperimenti.py: OK")
+
+
+def provjeri_server():
+    server = aplikacija.ThreadingHTTPServer(("127.0.0.1", 0), aplikacija.Zahtjev)  # 0 = bilo koji slobodan port
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def pitaj(putanja, tijelo=None, vrsta="application/json"):
+        podaci = None if tijelo is None else json.dumps(tijelo).encode()
+        z = urllib.request.Request(f"http://127.0.0.1:{server.server_port}{putanja}", data=podaci, headers={"Content-Type": vrsta})
+        try:
+            with urllib.request.urlopen(z, timeout=30) as odgovor:
+                return odgovor.status, json.load(odgovor)
+        except urllib.error.HTTPError as e:
+            return e.code, None
+
+    kod, pocetak = pitaj("/api/pocetak")
+    assert kod == 200
+    for ime, _ in pocetak["instance"]:
+        kod, inst = pitaj(f"/api/instanca?ime={ime}")
+        assert kod == 200 and inst["marketi"], ime
+        for rezultat in inst["rezultati"].values():
+            assert not rezultat["greske"], ime
+    assert pitaj("/api/instanca?ime=../aplikacija.py")[0] == 400
+    assert pitaj("/api/pokreni", {"ime": "R101", "algoritam": "SA", "parametri": {"budzet": 5}})[0] == 400
+    assert pitaj("/api/stani", {}, "text/plain")[0] == 415
+    kod, putevi = pitaj("/api/putevi", {"ime": "logistika_30.json", "parovi": [["DEPOT", IDS[1]]]})
+    assert kod == 200 and len(putevi[0]) > 100  # od centra do Neuma nije prava linija
+    server.shutdown()
+    print("server: OK")
+
+
+def main():
+    nova_instanca.ors_zahtjev = lazni_ors
+    nova_instanca.pitaj = lazni_nominatim
+    nova_instanca.ucitaj_kljuc = lambda: "nije potreban"
+    provjeri_matrice()
+    provjeri_server()
+    with tempfile.TemporaryDirectory() as folder:  # probne instance ne ostaju u nove_instance/
+        nova_instanca.FOLDER = Path(folder)
+        provjeri_novu()
+        provjeri_neuspjehe()
+    provjeri_ponovljivost()
+
+
+if __name__ == "__main__":
+    main()
