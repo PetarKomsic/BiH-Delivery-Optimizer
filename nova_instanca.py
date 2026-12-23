@@ -137,12 +137,29 @@ def cestovne_matrice(tacke, kljuc):
 
 # ---------- pravljenje i čuvanje instance ----------
 
+CIRILICA = str.maketrans({
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ђ": "đ", "е": "e", "ж": "ž", "з": "z", "и": "i", "ј": "j",
+    "к": "k", "л": "l", "љ": "lj", "м": "m", "н": "n", "њ": "nj", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t",
+    "ћ": "ć", "у": "u", "ф": "f", "х": "h", "ц": "c", "ч": "č", "џ": "dž", "ш": "š",
+    "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Ђ": "Đ", "Е": "E", "Ж": "Ž", "З": "Z", "И": "I", "Ј": "J",
+    "К": "K", "Л": "L", "Љ": "Lj", "М": "M", "Н": "N", "Њ": "Nj", "О": "O", "П": "P", "Р": "R", "С": "S", "Т": "T",
+    "Ћ": "Ć", "У": "U", "Ф": "F", "Х": "H", "Ц": "C", "Ч": "Č", "Џ": "Dž", "Ш": "Š"})
+
+
+def uredi(naziv):
+    """OSM nazivi su nekad na ćirilici, u dva pisma ("Лопаре / Lopare") ili s riječju "MZ" ispred."""
+    naziv = naziv.split(" / ")[-1].translate(CIRILICA)
+    for ispred in ("MZ ", "Mjesna zajednica ", "Općina ", "Opština ", "Grad "):
+        naziv = naziv.removeprefix(ispred)
+    return naziv
+
+
 def naziv_mjesta(adresa):
     """(mjesto, ulica) iz Nominatimove adrese."""
     for vrsta in ("city", "town", "village", "hamlet", "municipality"):
         if vrsta in adresa:
-            return adresa[vrsta], adresa.get("road", "")
-    return "Bez naziva", adresa.get("road", "")
+            return uredi(adresa[vrsta]), uredi(adresa.get("road", ""))
+    return "Bez naziva", uredi(adresa.get("road", ""))
 
 
 def najbliza_ulica(i, tacka):

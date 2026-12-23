@@ -189,7 +189,17 @@ class Zahtjev(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(KORIJEN / "web"), **kwargs)
 
+    def domaci(self):
+        """Prima samo zahtjeve upućene na localhost, da tuđa stranica ne može preko svoje domene čitati server."""
+        port = self.server.server_port
+        if self.headers.get("Host") in (f"localhost:{port}", f"127.0.0.1:{port}"):
+            return True
+        self.posalji(403, b'{"greska": "Aplikacija radi samo na localhost."}')
+        return False
+
     def do_GET(self):
+        if not self.domaci():
+            return
         adresa = urllib.parse.urlsplit(self.path)
         if adresa.path == "/putevi_bih.json":
             self.posalji(200, (KORIJEN / "putevi_bih.json").read_bytes())
@@ -199,6 +209,8 @@ class Zahtjev(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        if not self.domaci():
+            return
         # Druge stranice u pregledniku ne mogu poslati JSON na ovaj server bez dozvole, pa se samo on prima.
         if self.headers.get("Content-Type") != "application/json":
             return self.posalji(415, b'{"greska": "Ocekujem JSON."}')

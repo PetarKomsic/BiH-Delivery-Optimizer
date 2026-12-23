@@ -6,7 +6,7 @@ sačuvanih OSM podataka. Provjerava:
   2. nova instanca poštuje upisane podatke, a ostalo popunjava po pravilima,
   3. premala flota i nemoguć prozor se prikazuju kao neuspjeh, a ne kao rješenje,
   4. aplikacija sa seedom 1 daje isti trošak kao eksperimenti.py,
-  5. server odbija nepoznatu instancu, loše parametre i zahtjev koji nije JSON.
+  5. server odbija nepoznatu instancu, loše parametre, tuđu domenu i zahtjev koji nije JSON.
 
 Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
 """
@@ -148,9 +148,9 @@ def provjeri_server():
     server = aplikacija.ThreadingHTTPServer(("127.0.0.1", 0), aplikacija.Zahtjev)  # 0 = bilo koji slobodan port
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
-    def pitaj(putanja, tijelo=None, vrsta="application/json"):
+    def pitaj(putanja, tijelo=None, vrsta="application/json", **zaglavlja):
         podaci = None if tijelo is None else json.dumps(tijelo).encode()
-        z = urllib.request.Request(f"http://127.0.0.1:{server.server_port}{putanja}", data=podaci, headers={"Content-Type": vrsta})
+        z = urllib.request.Request(f"http://127.0.0.1:{server.server_port}{putanja}", data=podaci, headers={"Content-Type": vrsta, **zaglavlja})
         try:
             with urllib.request.urlopen(z, timeout=30) as odgovor:
                 return odgovor.status, json.load(odgovor)
@@ -167,6 +167,7 @@ def provjeri_server():
     assert pitaj("/api/instanca?ime=../aplikacija.py")[0] == 400
     assert pitaj("/api/pokreni", {"ime": "R101", "algoritam": "SA", "parametri": {"budzet": 5}})[0] == 400
     assert pitaj("/api/stani", {}, "text/plain")[0] == 415
+    assert pitaj("/api/pocetak", Host="tudja-stranica.com")[0] == 403
     kod, putevi = pitaj("/api/putevi", {"ime": "logistika_30.json", "parovi": [["DEPOT", IDS[1]]]})
     assert kod == 200 and len(putevi[0]) > 100  # od centra do Neuma nije prava linija
     server.shutdown()
