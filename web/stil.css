@@ -41,10 +41,10 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 #scena[data-nacin=nova] { cursor: crosshair; }
 /* will-change daje svakom sloju vlastitu sliku u grafičkoj kartici, pa se mirni slojevi ne crtaju ponovo. */
 .sloj { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: opacity; }
-svg.sloj { pointer-events: none; }
+svg.sloj, canvas.sloj { pointer-events: none; }
 #nebo { background: var(--dan); }
-/* Podloga je veća od scene (RUB u maketa.js), da pri povlačenju karte ne ostane prazan rub. */
-#podloga { inset: -30%; width: 160%; height: 160%; transform-origin: 18.75% 18.75%; will-change: transform; }
+/* Slika puteva je veća od scene (RUB u maketa.js), da pri povlačenju karte ne ostane prazan rub. */
+#putevi { inset: -30%; width: 160%; height: 160%; transform-origin: 18.75% 18.75%; will-change: transform; }
 
 #sjena { opacity: .38; transition: opacity .4s .3s; }
 #scena:not([data-nacin=model]) #sjena { opacity: 0; transition: opacity .15s; }
@@ -56,13 +56,6 @@ svg.sloj { pointer-events: none; }
 
 /* Debljina linije ostaje ista bez obzira na uvećanje. */
 .ravan path { vector-effect: non-scaling-stroke; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.magistrala { stroke: #c9d3cd; stroke-width: 1.3; }
-.autoput { stroke: #a9b8b1; stroke-width: 2.4; }
-.rijeka { stroke: #8fc7d8; stroke-width: 2; }
-.lokalni { stroke: #e0e7e2; stroke-width: 1.2; }
-.regionalni { stroke: #d3dcd7; stroke-width: 1.8; }
-.detaljno .magistrala { stroke-width: 2.8; }
-.detaljno .autoput { stroke-width: 3.6; }
 #gradovi text { font-size: 13px; font-weight: 600; fill: #40565b; stroke: #fbf6ee; stroke-width: 3.5px; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; }
 
 /* ---------- rute, stubići i vozila ---------- */

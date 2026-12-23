@@ -6,16 +6,17 @@
 // postepena promjena tih brojeva.
 //
 // Da radi glatko i na slabijem uređaju, ploča, sjena i ceste su u posebnim slojevima koji se ponovo
-// crtaju samo kad se pomjeri kamera. Dok teče dan mijenja se samo sloj #zivo.
+// crtaju samo kad se pomjeri kamera. Ceste crta crtac.js u pozadini. Dok teče dan mijenja se samo sloj #zivo.
 
 import { $, $$, MIRNO, broj, cist, sat } from './pomoc.js';
+import { izSvijeta, okvir, uSvijet } from './svijet.js';
 
 const MODEL = { ugao: 0, nagib: 0.56, visina: 1 };
 const RAVNO = { ugao: 0, nagib: 1, visina: 0 };
 const DEBLJINA = 26;          // debljina ploče u pikselima
 const NAJVECE_UVECANJE = 260;
 const KARTON = 392;           // širina kartona s rasporedom, zajedno s razmakom
-const RUB = 0.3;              // podloga je sa svake strane za ovoliki dio veća od scene (isto piše u stil.css)
+const RUB = 0.3;              // slika puteva je sa svake strane za ovoliki dio veća od scene (isto piše u stil.css)
 const VELIKI_GRADOVI = ['Sarajevo', 'Banja Luka', 'Mostar', 'Tuzla', 'Zenica', 'Bihać', 'Trebinje', 'Livno'];
 export const uzak = matchMedia('(max-width:860px)');
 
@@ -23,12 +24,11 @@ const scena = $('#scena');
 const zivo = $('#zivo');
 const uzivo = {};             // funkcije koje poziva stranica: naIzbor, naMapu, naMarker, naVrijeme
 
-let podloga;                  // granica, rijeke, ceste i gradovi iz podloga.json
-let mreza = [];               // svi putevi, za uvećanu ravnu kartu
-let detaljno = false;         // da li su na podlozi nacrtani i sporedni putevi
-let nacrtana;                 // matrica kamere s kojom je podloga zadnji put nacrtana
+let podloga;                  // granica i gradovi iz podloga.json
 let inst;                     // instanca koja se prikazuje
 let obris = [];               // rub ploče u svijetu
+let sredina = [50, 50];       // sredina benchmark ploče u koordinatama instance
+let mrezaPloce = null;        // linije na benchmark ploči; null na karti BiH
 let rute = [];
 let stubici = [];
 let kamera = { cx: 0, cy: 0, ex: 0, ey: 0, s: 1, ...MODEL };
@@ -40,9 +40,7 @@ let sada = 0;
 
 // ---------- svijet i ekran ----------
 
-const uSvijet = ([sir, duz]) => [(duz - 17.72) * 72, (43.93 - sir) * 100];
-const izSvijeta = ([x, y]) => [43.93 - y / 100, 17.72 + x / 72];
-const uRavni = ([x, y]) => [(x - 50) * 1.6, (50 - y) * 1.6];   // benchmark tačke su od 0 do 100
+const uRavni = ([x, y]) => [(x - sredina[0]) * 1.6, (sredina[1] - y) * 1.6];
 const mjesto = tacka => (inst.ravan ? uRavni(tacka) : uSvijet(tacka));
 
 /** Tačka svijeta -> piksel na ekranu. z je visina iznad ploče u pikselima. */
@@ -54,11 +52,12 @@ function naEkran([x, y], z = 0) {
 /** Obrnuto od naEkran, samo za ravnu kartu (bez okretanja i nagiba). */
 const saEkrana = ([px, py]) => [kamera.cx + (px - kamera.ex) / kamera.s, kamera.cy + (py - kamera.ey) / kamera.s];
 
-/** Isto preslikavanje kao naEkran, ali zapisano kao SVG matrica, da pregledač sam pomjeri cijeli crtež. */
-function matrica(dolje = 0) {
+/** Isto preslikavanje kao naEkran, ali kao šest brojeva matrice, da preglednik sam pomjeri cijeli crtež. */
+function brojeviMatrice(dolje = 0) {
   const c = Math.cos(kamera.ugao), s = Math.sin(kamera.ugao), [x0, y0] = naEkran([0, 0]);
-  return `matrix(${[kamera.s * c, kamera.s * kamera.nagib * s, -kamera.s * s, kamera.s * kamera.nagib * c, x0, y0 + dolje]})`;
+  return [kamera.s * c, kamera.s * kamera.nagib * s, -kamera.s * s, kamera.s * kamera.nagib * c, x0, y0 + dolje];
 }
+const matrica = dolje => `matrix(${brojeviMatrice(dolje)})`;
 
 const zapis = ([x, y], decimala = 1) => `${x.toFixed(decimala)} ${y.toFixed(decimala)}`;
 const linija = (tacke, decimala = 1) => 'M' + tacke.map(t => zapis(t, decimala)).join('L');
@@ -72,18 +71,6 @@ function prorijedi(tacke, razmak) {
   }
   ostaju.push(tacke.at(-1));
   return ostaju;
-}
-
-/** Pravougaonik oko tačaka: [najmanje x, najmanje y, najveće x, najveće y]. */
-function okvir(tacke) {
-  const o = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [x, y] of tacke) {
-    if (x < o[0]) o[0] = x;
-    if (y < o[1]) o[1] = y;
-    if (x > o[2]) o[2] = x;
-    if (y > o[3]) o[3] = y;
-  }
-  return o;
 }
 
 // ---------- kamera ----------
@@ -110,8 +97,14 @@ function ciljKamere() {
 }
 
 let animacija = 0;
-function idi(cilj, trajanje = 700, naKraju = () => {}) {
+let zumOstalo = 0; // koliko još treba uvećati poslije okretanja točkića (kao logaritam)
+function zaustaviKameru() {
   cancelAnimationFrame(animacija);
+  zumOstalo = 0;
+}
+
+function idi(cilj, trajanje = 700, naKraju = () => {}) {
+  zaustaviKameru();
   const od = { ...kamera }, pocetak = performance.now();
   const korak = sad => {
     const q = MIRNO || !trajanje ? 1 : Math.min(1, (sad - pocetak) / trajanje);
@@ -131,25 +124,28 @@ function idi(cilj, trajanje = 700, naKraju = () => {}) {
 // ---------- podloga: miruje dok se kamera ne pomjeri ----------
 
 function napraviPodlogu() {
-  if (inst.ravan && nacin !== 'nova') obris = [[-88, -88], [88, -88], [88, 88], [-88, 88]];
-  else obris = podloga.granica.map(uSvijet);
+  if (inst.ravan && nacin !== 'nova') {
+    // Ploča je velika koliko i instanca, zaokruženo na 10: kod Solomonovih R instanci kupci su od 2 do 67, a kod C do 95.
+    const [x1, y1, x2, y2] = okvir([inst.centar, ...Object.values(inst.marketi)].map(m => m.tacka))
+      .map((v, i) => (i < 2 ? Math.floor(v / 10) : Math.ceil(v / 10)) * 10);
+    sredina = [(x1 + x2) / 2, (y1 + y2) / 2];
+    const [a, b] = uRavni([x2, y1]), r = 8; // pola širine i visine mreže, i rub ploče oko nje
+    obris = [[-a - r, -b - r], [a + r, -b - r], [a + r, b + r], [-a - r, b + r]];
+    mrezaPloce = [];
+    for (let x = -a; x <= a; x += 16) mrezaPloce.push([[x, -b], [x, b]]);
+    for (let y = -b; y <= b; y += 16) mrezaPloce.push([[-a, y], [a, y]]);
+  } else {
+    obris = podloga.granica.map(uSvijet);
+    mrezaPloce = null;
+  }
   const rub = linija(obris, 2) + 'Z';
-  const sve = lista => lista.map(l => linija(l.map(uSvijet), 2)).join('');
-
   $('#sjena').innerHTML = `<defs><filter id="meko" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="16"/></filter></defs>
     <g filter="url(#meko)"><path d="${rub}" fill="#041a1f"/></g>`;
   for (const id of ['#ploca-vece', '#ploca-dan']) $(id).innerHTML = `<path class="bok"/><path class="lice" d="${rub}"/>`;
-
-  let crtez;
-  if (inst.ravan && nacin !== 'nova') {
-    const podjela = Array.from({ length: 11 }, (_, i) => -80 + i * 16);
-    crtez = `<path class="magistrala" d="${podjela.map(p => `M${p} -80V80M-80 ${p}H80`).join('')}"/>`;
-  } else {
-    crtez = `<path class="rijeka" d="${sve(podloga.rijeke)}"/><g class="grubo"><path class="magistrala" d="${sve(podloga.magistrale)}"/><path class="autoput" d="${sve(podloga.autoputevi)}"/></g>
-      <g class="detaljno"><path class="lokalni"/><path class="regionalni"/><path class="magistrala"/><path class="autoput"/></g>`;
-  }
-  $('#podloga').innerHTML = `<g class="ravan">${crtez}</g><g class="ravan" id="planovi"></g>`;
-  detaljno = false;
+  $('#podloga').innerHTML = '<g class="ravan" id="planovi"></g>';
+  verzija++;
+  slikaPuteva = null;
+  $('#putevi').style.visibility = 'hidden'; // slika je za prethodnu podlogu
 }
 
 /** Bok ploče: od svake ivice ruba četverougao nadolje. Svi idu u istom smjeru, da se u SVG-u ne ponište. */
@@ -186,54 +182,49 @@ function gradovi() {
   }).join('');
 }
 
-/** Regionalni i lokalni putevi za uvećanu kartu, samo oni u vidnom polju i malo oko njega. */
-function crtajDetalje() {
-  const [x1, y1] = saEkrana([-RUB * sirina, -RUB * visina]), [x2, y2] = saEkrana([(1 + RUB) * sirina, (1 + RUB) * visina]);
-  const klase = ['', '', '', '']; // autoput, magistralni, regionalni, lokalni
-  detaljno = nacin !== 'model' && kamera.s > 7 && mreza.length > 0 && !(inst.ravan && nacin !== 'nova');
-  if (detaljno) {
-    for (const { klasa, okvir: o, d, grubo } of mreza) {
-      if (klasa === 3 && kamera.s < 14) continue;
-      if (o[0] < x2 && o[2] > x1 && o[1] < y2 && o[3] > y1) klase[klasa] += kamera.s < 25 ? grubo : d;
+// ---------- putevi: crta ih crtac.js u pozadini, a ovdje se pomjera zadnja gotova slika ----------
+
+const crtac = new Worker('crtac.js', { type: 'module' });
+let crta = false;             // da li crtac upravo radi
+let slikaPuteva = null;       // { kljuc, m }: za koju kameru je zadnja slika nacrtana
+let verzija = 0;              // raste s novom podlogom, da slika stare instance ne dođe na novu
+let mirovanje = 0;
+
+const uvecano = () => nacin !== 'model'; // na maketi nema sporednih puteva
+const kljucPuteva = () => `${matrica()} ${uvecano()} ${sirina} ${visina}`;
+
+function traziPuteve() {
+  if (crta) return; // kad završi, pomjeriPuteve provjeri treba li nova slika
+  crta = true;
+  crtac.postMessage({ kljuc: kljucPuteva(), verzija, m: brojeviMatrice(), rub: RUB, sirina, visina, gustoca: devicePixelRatio, uvecano: uvecano(), ploca: mrezaPloce });
+}
+
+crtac.onmessage = ({ data }) => {
+  if (data.stiglaMreza) {
+    if (slikaPuteva) slikaPuteva.kljuc = ''; // nacrtaj ponovo, sad i sa sporednim putevima
+  } else {
+    crta = false;
+    if (data.verzija === verzija) {
+      $('#putevi').getContext('bitmaprenderer').transferFromImageBitmap(data.slika);
+      $('#putevi').style.visibility = '';
+      slikaPuteva = { kljuc: data.kljuc, m: new DOMMatrix(data.m) };
     }
   }
-  $$('.detaljno path').forEach((el, i) => el.setAttribute('d', klase[3 - i]));
-  if ($('.grubo')) $('.grubo').style.display = detaljno ? 'none' : '';
-}
+  if (inst) pomjeriPuteve();
+};
 
-let cekaDetalje = 0;
-function detaljiKasnije() {
-  clearTimeout(cekaDetalje);
-  cekaDetalje = setTimeout(() => { crtajDetalje(); nacrtajPodlogu(); }, 120);
-}
-
-function nacrtajPodlogu() {
-  const m = matrica();
-  nacrtana = new DOMMatrix(m);
-  $$('#podloga .ravan').forEach(g => g.setAttribute('transform', m));
-  $('#podloga').style.transform = '';
-}
-
-/** Sa sporednim putevima na podlozi ima i pola megabajta linija, pa bi crtanje na svakom pomaku štekalo.
- *  Zato se dok se karta vuče ili zumira samo pomjera već nacrtana slika, a oštro se nacrta kad stane. */
-function pomjeriPodlogu() {
-  if (!detaljno) return nacrtajPodlogu();
-  const m = new DOMMatrix(matrica()).multiply(nacrtana.inverse());
+/** Namjesti zadnju sliku puteva prema kameri. Nova se traži kad se karta smiri, a prije toga samo ako stara
+ *  više ne pokriva scenu ili je previše razvučena. */
+function pomjeriPuteve() {
+  clearTimeout(mirovanje);
+  if (!slikaPuteva) return traziPuteve();
+  const m = new DOMMatrix(brojeviMatrice()).multiply(slikaPuteva.m.inverse());
+  $('#putevi').style.transform = m;
+  if (slikaPuteva.kljuc === kljucPuteva()) return;
   const a = m.transformPoint({ x: -RUB * sirina, y: -RUB * visina });
   const b = m.transformPoint({ x: (1 + RUB) * sirina, y: (1 + RUB) * visina });
   const pokriva = a.x <= 0 && a.y <= 0 && b.x >= sirina && b.y >= visina;
-  if (pokriva && m.a < 2.5) { $('#podloga').style.transform = m; return; }
-  crtajDetalje(); // slika je premala ili previše uvećana
-  nacrtajPodlogu();
-}
-
-async function ucitajMrezu() {
-  const { cvorovi, dionice } = await (await fetch('putevi_bih.json')).json();
-  mreza = dionice.map(([a, b, klasa, , tacke]) => {
-    const t = [cvorovi[a], ...tacke, cvorovi[b]].map(uSvijet);
-    return { klasa, okvir: okvir(t), d: linija(t, 3), grubo: linija(prorijedi(t, 0.15), 2) };
-  });
-  if (inst) detaljiKasnije();
+  if (!pokriva || m.a > 1.6) traziPuteve(); else mirovanje = setTimeout(traziPuteve, 80);
 }
 
 function crtajSjenu() {
@@ -250,9 +241,9 @@ function crtajKameru() {
     $('.lice', $(id)).setAttribute('transform', m);
     $('.bok', $(id)).setAttribute('d', bok);
   }
-  pomjeriPodlogu();
+  pomjeriPuteve();
+  $('#planovi').setAttribute('transform', m);
   $('#predjeno')?.setAttribute('transform', m);
-  detaljiKasnije();
   if (nacin === 'nova') crtajMarkere(); else crtajStanice();
   if ($('#gradovi')) $('#gradovi').innerHTML = gradovi();
   if (nacin === 'nova') return;
@@ -560,7 +551,7 @@ function ogranici() {
 
 /** Uvećaj ravnu kartu tako da tačka pod mišem ostane na istom mjestu. */
 function zumiraj(puta, [x, y]) {
-  cancelAnimationFrame(animacija);
+  zaustaviKameru();
   const [sx, sy] = saEkrana([x, y]);
   kamera.s = Math.max(1.2, Math.min(NAJVECE_UVECANJE, kamera.s * puta));
   kamera.cx = sx - (x - kamera.ex) / kamera.s;
@@ -595,7 +586,7 @@ addEventListener('pointermove', e => {
     const razmak = p => Math.hypot(p[0] - drugi[0], p[1] - drugi[1]);
     return zumiraj(razmak(poslije) / (razmak(prije) || 1), [(poslije[0] + drugi[0]) / 2, (poslije[1] + drugi[1]) / 2]);
   }
-  cancelAnimationFrame(animacija);
+  zaustaviKameru();
   kamera.cx -= (poslije[0] - prije[0]) / kamera.s;
   kamera.cy -= (poslije[1] - prije[1]) / kamera.s;
   ogranici();
@@ -606,8 +597,23 @@ for (const kraj of ['pointerup', 'pointercancel']) addEventListener(kraj, e => {
 scena.addEventListener('wheel', e => {
   if (nacin === 'model') return;
   e.preventDefault();
-  zumiraj(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), naSceni(e));
+  const zumira = zumOstalo !== 0, dodaj = -e.deltaY * (e.deltaMode ? 0.05 : 0.0016);
+  mis = naSceni(e);
+  if (MIRNO) return zumiraj(Math.exp(dodaj), mis);
+  if (!zumira) zaustaviKameru();
+  zumOstalo += dodaj;
+  if (!zumira) animacija = requestAnimationFrame(t => zumirajGlatko(t, t - 16));
 }, { passive: false });
+
+/** Točkić daje zum u skokovima. Zato se na svakoj slici uradi samo dio onoga što je ostalo, pa zum teče. */
+let mis;
+function zumirajGlatko(sad, prije) {
+  const dio = Math.abs(zumOstalo) < 0.003 ? 1 : 1 - Math.exp((prije - sad) / 70);
+  const ostaje = zumOstalo * (1 - dio);
+  zumiraj(Math.exp(zumOstalo * dio), mis);
+  zumOstalo = ostaje;
+  if (zumOstalo) animacija = requestAnimationFrame(t => zumirajGlatko(t, sad));
+}
 
 $('#zum').addEventListener('click', e => {
   const puta = +e.target.closest('button')?.dataset.zum;
@@ -636,14 +642,12 @@ export async function pokreniMaketu(funkcije) {
   Object.assign(uzivo, funkcije);
   podloga = await (await fetch('podloga.json')).json();
   new ResizeObserver(() => { if (inst) promijeniVelicinu(); }).observe(scena);
-  setTimeout(ucitajMrezu, 600); // treba tek na uvećanoj karti, pa ne usporava otvaranje
 }
 
 function izmjeri() {
   sirina = scena.clientWidth;
   visina = scena.clientHeight;
   $$('svg.sloj').forEach(svg => svg.setAttribute('viewBox', `0 0 ${sirina} ${visina}`));
-  $('#podloga').setAttribute('viewBox', `${-RUB * sirina} ${-RUB * visina} ${(1 + 2 * RUB) * sirina} ${(1 + 2 * RUB) * visina}`);
 }
 
 function promijeniVelicinu() {
@@ -656,7 +660,6 @@ function promijeniVelicinu() {
 function postaviNacin(novi) {
   nacin = novi;
   scena.dataset.nacin = novi;
-  if (inst && detaljno) crtajDetalje(); // na maketi nema sporednih puteva, pa i povratak u 3D ide glatko
 }
 
 export function prikaziInstancu(nova) {
