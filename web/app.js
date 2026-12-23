@@ -75,12 +75,15 @@ async function osvjeziListu() {
 async function ucitaj(ime) {
   const moje = ++ucitavanje;
   $('#pokreni').disabled = true; // dok nova instanca ne stigne, pokrenula bi se stara
-  await zaustavi();
   pustiDan(false);
   let nova_instanca;
   try {
+    await zaustavi();
     nova_instanca = await server(`api/instanca?ime=${encodeURIComponent(ime)}`);
   } catch (e) {
+    if (moje !== ucitavanje) return;
+    if (inst) $('#instanca').value = inst.ime; // na mapi ostaje stara instanca
+    $('#pokreni').disabled = !inst;
     return javi(e.message);
   }
   if (moje !== ucitavanje) return;
