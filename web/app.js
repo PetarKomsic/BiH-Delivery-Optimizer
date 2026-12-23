@@ -17,6 +17,7 @@ let algoritam = 'SA';        // čije se rješenje gleda na mapi
 let rezultati = {};          // algoritam -> rezultat, ili {neuspjeh: "razlog"}
 let napredak = {};           // algoritam -> stanje pokretanja koje je u toku
 let izbor = null;            // redni broj izabranog vozila
+let nacrtano = false;        // da li su na mapi rute koje se vide na dugmadima vozila
 let putevi = {};             // "od>do" -> tačke puta, da se isti put ne traži dvaput
 let ucitavanje = 0;          // raste sa svakom novom instancom, da zakašnjeli odgovori ne prepišu novi prikaz
 
@@ -122,6 +123,7 @@ async function dopuniPuteve(lista) {
 async function prikazi() {
   const moje = ucitavanje, moja = inst, zaKoga = algoritam;
   izbor = null;
+  nacrtano = false;
   crtajKartice();
   crtajVozila();
   crtajKarton();
@@ -133,7 +135,11 @@ async function prikazi() {
   } catch (e) {
     javi(e.message);
   }
-  if (moje === ucitavanje && moja === inst && zaKoga === algoritam && !napredak[algoritam]) maketa.prikaziRute(lista, putevi);
+  if (moje === ucitavanje && moja === inst && zaKoga === algoritam && !napredak[algoritam]) {
+    maketa.prikaziRute(lista, putevi);
+    nacrtano = true;
+    if (izbor !== null) maketa.izaberiRutu(izbor); // vozilo je kliknuto dok su se putevi još tražili
+  }
 }
 
 // ---------- kartice algoritama ----------
@@ -234,7 +240,7 @@ function izaberi(i) {
   crtajKarton();
   $('#kocke').classList.toggle('ima', i !== null);
   $$('#kocke button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-  maketa.izaberiRutu(i);
+  if (nacrtano) maketa.izaberiRutu(i);
 }
 
 $('#kocke').onclick = e => {
@@ -348,7 +354,8 @@ async function prikaziNapredak(lista, vazi) {
   postaviVrijeme(dan.t);
 }
 
-function javi(tekst) {
+function javi(tekst, greska = true) {
+  $('#poruka').classList.toggle('obicna', !greska);
   $('#poruka').textContent = tekst;
   $('#poruka').hidden = !tekst;
 }
@@ -368,7 +375,7 @@ $('#nova-otvori').onclick = async () => {
 };
 
 async function pocetak() {
-  if (!LOKALNO) javi('Učitavam Python u preglednik. Prvi put to traje nekoliko sekundi.');
+  if (!LOKALNO) javi('Učitavam Python u preglednik. Prvi put to traje nekoliko sekundi.', false);
   const podaci = await server('api/pocetak');
   javi('');
   parametri = podaci.parametri;

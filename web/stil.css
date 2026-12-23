@@ -124,6 +124,7 @@ svg.sloj, canvas.sloj { pointer-events: none; }
 #dan::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--sunce); border: 2px solid var(--tinta); }
 #dan::-moz-range-thumb { width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; background: var(--sunce); border: 2px solid var(--tinta); }
 #poruka { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); max-width: min(560px, 90%); padding: 12px 18px; border-radius: 9px; background: #fff; color: var(--lose); font-weight: 600; }
+#poruka.obicna { color: var(--tinta); }
 
 /* ---------- kartoni: raspored vozila i forma ---------- */
 .karton { position: absolute; right: 20px; top: 20px; width: 372px; max-height: calc(100% - 40px); overflow: auto; background: var(--gips); border-radius: 10px; padding: 18px 20px; scrollbar-width: thin; overscroll-behavior: contain; animation: udji .24s cubic-bezier(.23, 1, .32, 1); }
