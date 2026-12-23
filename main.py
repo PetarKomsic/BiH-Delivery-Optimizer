@@ -18,14 +18,11 @@ marketi = podaci["marketi"]
 rute = podaci["pocetne_rute"]
 flota = podaci["flota"]
 
-greske_posjeta = provjera(marketi, rute)
-greske = greske_posjeta + provjeri_flotu(rute, flota)
-
-# Ove provjere traže market po ID-ju, pa se pokreću samo ako u rutama nema nepoznatih marketa.
-if not greske_posjeta:
-    greske.extend(provjeri_pristup(marketi, rute))
-    greske.extend(provjeri_vrijeme(marketi, rute, podaci["centar"]))
-    greske.extend(provjeri_kapacitet(marketi, rute, flota))
+greske = provjera(marketi, rute)
+greske.extend(provjeri_flotu(rute, flota))
+greske.extend(provjeri_pristup(marketi, rute))
+greske.extend(provjeri_vrijeme(marketi, rute, podaci["centar"]))
+greske.extend(provjeri_kapacitet(marketi, rute, flota))
 
 if greske:
     print(f"Rješenje NIJE dopustivo, broj kršenja: {len(greske)}")

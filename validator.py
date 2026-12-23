@@ -30,7 +30,7 @@ def provjeri_kapacitet(marketi, rute, flota):
     for ruta in rute:
         teret = 0
         for dostava in ruta["dostave"]:
-            teret += kolicine[dostava["id"]]
+            teret += kolicine.get(dostava["id"], 0)  # nepoznat market već prijavljuje provjera
 
         tip = ruta["tip"]
         if tip not in flota:
@@ -55,6 +55,8 @@ def provjeri_pristup(marketi, rute):
 
         for dostava in ruta["dostave"]:
             market_id = dostava["id"]
+            if market_id not in dozvoljeni_tipovi:
+                continue
 
             if tip not in dozvoljeni_tipovi[market_id]:
                 greske.append(
@@ -115,6 +117,8 @@ def provjeri_vrijeme(marketi, rute, centar):
 
         for dostava in ruta["dostave"]:
             market_id = dostava["id"]
+            if market_id not in market_po_id:
+                continue
             market = market_po_id[market_id]
             pocetak = dostava["pocetak_istovara_s"]
 
