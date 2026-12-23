@@ -152,6 +152,18 @@ def provjeri_flotu():
                 poruka = red.get()  # zadnja poruka je rezultat
             assert "rezultat" in poruka and not poruka["rezultat"]["greske"], (flota, algoritam, poruka)
 
+    # Nekoliko marketa samo za kombi: početno rješenje nema dopustivog goreg susjeda za procjenu T0.
+    for broj in (1, 3):
+        z = zahtjev(broj)
+        for m in z["marketi"]:
+            m["samo_kombi"] = True
+        red = queue.Queue()
+        pokretanje._radnik(red, nova_instanca.napravi(z, lambda tekst: None, seed=5), "SA",
+                           pokretanje.procitaj_parametre("SA", {"budzet": 5000}))
+        while not red.empty():
+            poruka = red.get()
+        assert "rezultat" in poruka and not poruka["rezultat"]["greske"], (broj, poruka)
+
     # Kad nema kamiona, slučajna količina mora stati u kombi.
     inst = nova_instanca.ucitaj_novu(nova_instanca.napravi(zahtjev(30, kamion={"broj": 0}), lambda tekst: None, seed=5))
     assert max(m["kolicina_kg"] for m in inst["marketi"]) <= inst["flota"]["kombi"]["kapacitet_kg"]

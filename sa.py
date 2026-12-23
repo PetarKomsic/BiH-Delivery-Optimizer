@@ -41,7 +41,7 @@ def procijeni_T0(inst, pocetno, rng, p0=0.5, uzoraka=1000):
         if not ocjena["greske"] and ocjena["trosak"] > trosak_pocetnog:
             pogorsanja.append(ocjena["trosak"] - trosak_pocetnog)
     if not pogorsanja:
-        raise ValueError("Nijedan dopustiv gori susjed, ne mogu procijeniti T0.")
+        return 1  # nema dopustivog goreg susjeda (npr. nekoliko marketa samo za kombi), pa nema iz čega procijeniti
     prosjek = sum(pogorsanja) / len(pogorsanja)
     return -prosjek / math.log(p0)
 
