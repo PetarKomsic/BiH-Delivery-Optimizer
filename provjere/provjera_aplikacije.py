@@ -5,13 +5,16 @@ sačuvanih OSM podataka. Provjerava:
   1. matrice sastavljene iz blokova su iste kao udaljenosti_100_km.csv i vremena_100_s.csv,
   2. nova instanca poštuje upisane podatke, a ostalo popunjava po pravilima,
   3. premala flota i nemoguć prozor se prikazuju kao neuspjeh, a ne kao rješenje,
-  4. aplikacija sa seedom 1 daje isti trošak kao eksperimenti.py,
-  5. server odbija nepoznatu instancu, loše parametre, tuđu domenu i zahtjev koji nije JSON.
+  4. zadani broj vozila i nosivost se poštuju kad god rješenje postoji,
+  5. aplikacija sa seedom 1 daje isti trošak kao eksperimenti.py,
+  6. server odbija nepoznatu instancu, loše parametre, tuđu domenu i zahtjev koji nije JSON,
+     a rezultat jednog pokretanja se ne može dobiti pod brojem drugog.
 
 Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
 """
 import csv
 import json
+import queue
 import sys
 import tempfile
 import threading
@@ -114,7 +117,7 @@ def provjeri_novu():
 
 
 def provjeri_neuspjehe():
-    ime = nova_instanca.napravi(zahtjev(12, kombi={"broj": 0}, kamion={"broj": 1}), lambda tekst: None, seed=5)
+    ime = nova_instanca.napravi(zahtjev(12, kombi={"broj": 1}, kamion={"broj": 1}), lambda tekst: None, seed=5)
     inst, za_pretragu, pocetno = pokretanje.instanca_i_pocetno(ime)
     rjesenje, _ = pokreni_sa(za_pretragu, pocetno, seed=1, budzet=3000)
     greske = pokretanje.za_prikaz(inst, rjesenje)["greske"]
@@ -129,6 +132,48 @@ def provjeri_neuspjehe():
     print("neuspjesi: OK")
 
 
+def provjeri_flotu():
+    """Rješenje za 12 marketa po 500 kg postoji za svaku od ovih flota, pa ga oba algoritma moraju naći."""
+    flote = [
+        {"kombi": {"broj": 12}, "kamion": {"broj": 0}},
+        {"kombi": {"broj": 12}, "kamion": {"broj": 1}},
+        {"kombi": {"broj": 0}},                              # broj kamiona nije zadan
+        {"kombi": {"kapacitet_kg": 5000}},                   # kombi nosi više od kamiona
+    ]
+    for flota in flote:
+        z = zahtjev(12, **flota)
+        for m in z["marketi"]:
+            m.update(kolicina_kg=500, samo_kombi=False)
+        ime = nova_instanca.napravi(z, lambda tekst: None, seed=5)
+        for algoritam in pokretanje.PARAMETRI:
+            red = queue.Queue()
+            pokretanje._radnik(red, ime, algoritam, pokretanje.procitaj_parametre(algoritam, {"budzet": 20000}))
+            while not red.empty():
+                poruka = red.get()  # zadnja poruka je rezultat
+            assert "rezultat" in poruka and not poruka["rezultat"]["greske"], (flota, algoritam, poruka)
+
+    # Kad nema kamiona, slučajna količina mora stati u kombi.
+    inst = nova_instanca.ucitaj_novu(nova_instanca.napravi(zahtjev(30, kamion={"broj": 0}), lambda tekst: None, seed=5))
+    assert max(m["kolicina_kg"] for m in inst["marketi"]) <= inst["flota"]["kombi"]["kapacitet_kg"]
+
+    z = zahtjev(3, kombi={"broj": 0})
+    z["marketi"][0]["samo_kombi"] = True
+    ocekuj_gresku("takvog vozila nema u floti", nova_instanca.napravi, z, lambda tekst: None)
+    for lose in ({"broj": 2.5}, {"kapacitet_kg": 999.5}):
+        ocekuj_gresku("mora biti cijeli broj", nova_instanca.napravi, zahtjev(3, kombi=lose), lambda tekst: None)
+
+    # Upisan samo jedan kraj prozora: drugi se popuni tako da se market može poslužiti.
+    for upisano in ({"termin_do_s": 13 * 3600}, {"termin_od_s": 6 * 3600}):
+        for seed in range(1, 11):
+            z = zahtjev(10)
+            for m in z["marketi"]:
+                m.update(upisano)
+            inst = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=seed))
+            for m in inst["marketi"]:
+                assert m["termin_od_s"] <= m["termin_do_s"] and upisano.items() <= m.items()
+    print("zadana flota i prozori: OK")
+
+
 def provjeri_ponovljivost():
     with open(KORIJEN / "rezultati" / "pokretanja.csv", encoding="utf-8", newline="") as f:
         ocekivano = {r["algoritam"]: float(r["trosak"]) for r in csv.DictReader(f)
@@ -141,6 +186,11 @@ def provjeri_ponovljivost():
         rezultat = sacekaj(p)["rezultat"]
         assert abs(rezultat["trosak"] - ocekivano[algoritam]) < 0.01, (algoritam, rezultat["trosak"])
         assert not rezultat["greske"]
+
+    # Zatvoren tab: niko ne čita napredak, a proces ipak mora završiti.
+    p = pokretanje.Pokretanje("logistika_30.json", "SA", pokretanje.procitaj_parametre("SA", {}))
+    p.proces.join(timeout=60)
+    assert not p.proces.is_alive(), "proces je ostao visiti"
     print("isti rezultat kao eksperimenti.py: OK")
 
 
@@ -168,6 +218,16 @@ def provjeri_server():
     assert pitaj("/api/pokreni", {"ime": "R101", "algoritam": "SA", "parametri": {"budzet": 5}})[0] == 400
     assert pitaj("/api/stani", {}, "text/plain")[0] == 415
     assert pitaj("/api/pocetak", Host="tudja-stranica.com")[0] == 403
+
+    # Dva taba: drugi pokrene isti algoritam na drugoj instanci. Prvi ne smije dobiti njegov rezultat.
+    prvi = pitaj("/api/pokreni", {"ime": "R101", "algoritam": "SA"})[1]["broj"]
+    drugi = pitaj("/api/pokreni", {"ime": "C101", "algoritam": "SA"})[1]["broj"]
+    assert pitaj(f"/api/stanje?broj={prvi}")[0] == 400
+    assert pitaj("/api/stani", {"brojevi": [prvi]})[0] == 200
+    assert pitaj(f"/api/stanje?broj={drugi}")[0] == 200  # prvi tab ne može zaustaviti drugi
+    assert pitaj("/api/stani", {"brojevi": [drugi]})[0] == 200
+    assert pitaj(f"/api/stanje?broj={drugi}")[0] == 400
+
     kod, putevi = pitaj("/api/putevi", {"ime": "logistika_30.json", "parovi": [["DEPOT", IDS[1]]]})
     assert kod == 200 and len(putevi[0]) > 100  # od centra do Neuma nije prava linija
     server.shutdown()
@@ -184,6 +244,7 @@ def main():
         nova_instanca.FOLDER = Path(folder)
         provjeri_novu()
         provjeri_neuspjehe()
+        provjeri_flotu()
     provjeri_ponovljivost()
 
 
