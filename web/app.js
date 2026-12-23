@@ -1,6 +1,6 @@
 // Stranica: učitava instancu, pokreće algoritme na serveru i prikazuje rezultate. Mapu crta maketa.js.
 
-import { $, $$, broj, cekaj, cist, koliko, sat, server } from './pomoc.js';
+import { $, $$, LOKALNO, broj, cekaj, cist, koliko, sat, server } from './pomoc.js';
 import * as maketa from './maketa.js';
 import * as nova from './nova.js';
 
@@ -276,7 +276,7 @@ async function zaustavi() {
 }
 // Kad se tab zatvori ili osvježi, zaustavi i algoritme koje je pokrenuo.
 addEventListener('pagehide', () => {
-  if (brojevi().length) fetch('api/stani', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brojevi: brojevi() }) });
+  if (LOKALNO && brojevi().length) fetch('api/stani', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brojevi: brojevi() }) });
 });
 
 $('#pokreni').onclick = async () => {
@@ -368,7 +368,9 @@ $('#nova-otvori').onclick = async () => {
 };
 
 async function pocetak() {
+  if (!LOKALNO) javi('Učitavam Python u preglednik. Prvi put to traje nekoliko sekundi.');
   const podaci = await server('api/pocetak');
+  javi('');
   parametri = podaci.parametri;
   await osvjeziListu();
   await maketa.pokreniMaketu({
@@ -385,6 +387,7 @@ async function pocetak() {
     gotova: async ime => { await osvjeziListu(); ucitaj(ime); },
     zatvorena: () => ucitaj($('#instanca').value),
   });
+  $('#nova-otvori').disabled = false; // tek sad forma ima gradove i vozila
 }
 
 pocetak().catch(e => javi(e.message));

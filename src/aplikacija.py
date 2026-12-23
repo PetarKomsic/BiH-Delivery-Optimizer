@@ -185,6 +185,19 @@ def odgovori_post(putanja, tijelo):
     raise KeyError(putanja)
 
 
+def odgovor(funkcija, *argumenti):
+    """Poziva funkciju i vraća (HTTP kod, podaci). Grešku pretvara u poruku za stranicu."""
+    try:
+        return 200, funkcija(*argumenti)
+    except ValueError as e:
+        return 400, {"greska": str(e)}
+    except KeyError as e:
+        return 404, {"greska": f"Nema: {e}"}
+    except Exception:
+        traceback.print_exc()
+        return 500, {"greska": "Greška na serveru, ispisana je u terminalu."}
+
+
 def poznata(ime):
     """Ime instance dolazi iz preglednika, pa mora biti s liste, da se ne može otvoriti bilo koji fajl."""
     if ime not in [i for i, _ in nazivi_instanci()]:
@@ -228,15 +241,7 @@ class Zahtjev(SimpleHTTPRequestHandler):
         self.odgovori(odgovori_post, self.path, tijelo)
 
     def odgovori(self, funkcija, *argumenti):
-        try:
-            kod, podaci = 200, funkcija(*argumenti)
-        except ValueError as e:
-            kod, podaci = 400, {"greska": str(e)}
-        except KeyError as e:
-            kod, podaci = 404, {"greska": f"Nema: {e}"}
-        except Exception:
-            traceback.print_exc()
-            kod, podaci = 500, {"greska": "Greška na serveru, ispisana je u terminalu."}
+        kod, podaci = odgovor(funkcija, *argumenti)
         self.posalji(kod, json.dumps(podaci, ensure_ascii=False).encode())
 
     def posalji(self, kod, bajtovi):

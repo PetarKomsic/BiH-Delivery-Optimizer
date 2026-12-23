@@ -99,7 +99,7 @@ def ors_zahtjev(tijelo, kljuc):
             return json.load(odgovor)
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
-            raise ValueError("openrouteservice ne prihvata ključ iz ors_kljuc.txt.") from e
+            raise ValueError("openrouteservice ne prihvata upisani ključ.") from e
         if e.code == 429:
             raise ValueError("Potrošen je broj besplatnih openrouteservice zahtjeva. Probaj kasnije.") from e
         opis = e.read().decode("utf-8", "replace")[:300]

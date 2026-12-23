@@ -61,6 +61,11 @@
     <tbody></tbody>
   </table>
 
+  <div class="polja" id="ors" hidden>
+    <label class="siroko">openrouteservice ključ<input type="password" name="kljuc" autocomplete="off"></label>
+    <p class="siroko">Besplatan ključ je na <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a>. Čuva se samo u ovom pregledniku.</p>
+  </div>
+
   <div class="dno">
     <p id="nova-poruka" role="status"></p>
     <div class="par"><button type="button" class="dugme" id="odustani">Odustani</button><button class="dugme glavno" id="izracunaj" disabled>Izračunaj rute</button></div>
@@ -73,7 +78,7 @@
     <h1>BiH Delivery Optimizer</h1>
     <div class="red">
       <select id="instanca" aria-label="Instanca"></select>
-      <button class="dugme" id="nova-otvori">Nova instanca</button>
+      <button class="dugme" id="nova-otvori" disabled>Nova instanca</button>
       <details id="postavke"><summary class="dugme">Postavke</summary><form id="parametri"></form></details>
       <button class="dugme glavno" id="pokreni">Pokreni</button>
     </div>

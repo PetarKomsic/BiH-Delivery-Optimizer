@@ -29,8 +29,12 @@ export function cist(tekst) {
   return String(tekst).replace(/[&<>"]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[z]));
 }
 
+/** Na računaru odgovara aplikacija.py. Na GitHub Pages nema servera, pa isti Python radi u pregledniku (python.js). */
+export const LOKALNO = ['localhost', '127.0.0.1'].includes(location.hostname);
+
 /** GET kad nema tijela, POST kad ga ima. Grešku sa servera pretvara u Error s njenom porukom. */
 export async function server(putanja, tijelo) {
+  if (!LOKALNO) return (await import('./python.js')).server(putanja, tijelo);
   const opcije = tijelo && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tijelo) };
   let odgovor;
   try {
