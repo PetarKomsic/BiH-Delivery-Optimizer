@@ -1,25 +1,24 @@
 Početak rada: 13.11.2026.
-Zadnje ažuriranje: 11.12.2026.
-Trenutna faza: Validator i priprema za algoritme
+Zadnje ažuriranje: 23.12.2026.
+Trenutna faza: Testiranje aplikacije, zatim seminarski rad
 Odbrana: Nepoznat datum
 
 Završeno:
-	- Odabran projekt, napravljen GitHub repozitorij, postavljeno virtuelno okruženje
-	- README, STATUS, DNEVNIK i PODACI (dokumentacija podataka)
-	- 158 kandidata iz OpenStreetMapa, centar na adresi Kamenolom 10, Blažuj, Ilidža
-	- Cestovne matrice za 30 i 100 marketa (openrouteservice), provjerene: omjer s vazdušnom udaljenošću, asimetrija, šest ruta ručno u Google Maps
-	- logistika_30.json i logistika_100.json s početnim dopustivim rješenjima (9 i 28 ruta), nezavisno ponovo izračunati iz matrica
-	- Prvi validator (posjete, flota, pristup, vrijeme, kapacitet), spojen u main
-	- Izbor algoritama: simulirano kaljenje i tabu pretraga
+	- Podaci: 158 kandidata iz OpenStreetMapa, instance s 30 i 100 marketa, cestovne matrice (openrouteservice) i njihova provjera
+	- Logistički podaci po pravilima iz OSM-a (generisi_podatke.py) s početnim dopustivim rješenjima (11 i 28 ruta)
+	- Simulacija rute i ocjena rješenja koja imenuje svako prekršeno ograničenje
+	- Simulirano kaljenje i tabu pretraga, s podešenim parametrima
+	- Osam benchmark instanci (četiri Solomonove i četiri Liu–Shen) s izvorima i najboljim objavljenim rješenjima
+	- Poređenje: 10 instanci, 20 seedova, 100.000 ocjena po pokretanju (rezultati/tabele.md)
+	- Nezavisne provjere podataka, algoritama, benchmarka, eksperimenata i aplikacije (folder provjere/)
+	- Aplikacija s mapom: pokretanje algoritama, raspored vozila, poređenje i nova instanca
 
 Sljedeće:
-	1. Učitavanje instance s matricama (ID -> indeks, generička flota)
-	2. Validator koji sam simulira rutu iz matrica, računa trošak i imenuje svako prekršeno ograničenje
-	3. Simulirano kaljenje, pa tabu pretraga
-	4. Najmanje šest benchmark instanci (Solomon, Liu i Shen) s izvorima i najboljim objavljenim rješenjima
-	5. Pošteno poređenje (isti budžet, više seedova), demo aplikacija s mapom, seminarski rad
+	1. Isprobati novu instancu s pravim openrouteservice ključem
+	2. Seminarski rad (rok 31.12.2026)
+	3. Priprema za odbranu: proći kroz kod, prvo susjedi.py i tabu.py
 
 Otvoreno:
-	- Obrazložiti vremenske prozore i ograničenja pristupa ili ih izvesti iz pravila
-	- Dodati u repozitorij Overpass upit, skriptu za ORS i generator logističkih podataka
+	- Dodati u repozitorij Overpass upit za lokacije i skriptu za ORS matrice vlastitih instanci
 	- Provjeriti par 679782248 / 679782249 i uparivanje sa službenim popisom Konzuma
+	- validator.py i main.py su stara provjera, koju je zamijenila ocjena.py: odlučiti da li ostaju

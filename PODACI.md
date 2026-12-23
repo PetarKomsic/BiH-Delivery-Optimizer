@@ -6,11 +6,9 @@ Opis svih datoteka s podacima, njihovog izvora, formata i provjera.
 
 **Izvor:** OpenStreetMap, izvoz preko Overpass Turba, 16.11.2026. Traženi su objekti s nazivom ili brendom Konzum unutar Bosne i Hercegovine. Izvoz bez limita dao je 159 zapisa.
 
-**Duplikat:** točka Maxi Konzuma u Ilijašu (node 2038703361) i obris zgrade (way 194066758) označavaju isti objekt. Zadržana je točka s adresom, pa je ostalo 158 kandidata.
+**Duplikat:** tačka Maxi Konzuma u Ilijašu (node 2038703361) i obris zgrade (way 194066758) označavaju isti objekat. Zadržana je tačka s adresom, pa je ostalo 158 kandidata.
 
 **Distributivni centar:** Kamenolom 10, Blažuj, Ilidža (43.83524860448132, 18.264567158809943). Na toj adresi Konzum navodi sjedište i poslovnicu 0292. Centar se koristi samo kao polazište simulacije i nije stvarno skladište.
-
-Datoteke su do 11.12.2026 bile `konzum1.csv`, `konzum.csv` i `konzum2.csv`.
 
 | Datoteka | Sadržaj |
 |---|---|
@@ -20,15 +18,15 @@ Datoteke su do 11.12.2026 bile `konzum1.csv`, `konzum.csv` i `konzum2.csv`.
 
 Kolone: `@type` (node, way ili depot), `@id` (OSM ID), `name`, `brand`, `addr:city`, `addr:street`, `addr:housenumber`, `@lat`, `@lon`. Centar je zadnji red, s ID-jem `DEPOT`.
 
-**Izbor marketa za instance:** instanca sa 100 marketa sadrži prvih 100 OSM node-ova sortiranih po OSM ID-ju. Instanca s 30 marketa sadrži prvih 30 od njih, pa je podskup instance sa 100. Way objekti (obrisi zgrada, 31 zapis) nisu uključeni. Među njima su i neki veći marketi (Super Konzum), što treba imati na umu kao ograničenje uzorka.
+**Izbor marketa za instance:** prvih 100, odnosno 30 OSM node-ova po OSM ID-ju, pa je mala instanca podskup velike. Way objekti (obrisi zgrada, 31 zapis) nisu uključeni, a među njima su i neki veći marketi (Super Konzum).
 
 **Ograničenja:**
-- Kod dijela zapisa nedostaje adresa (u instanci sa 100 marketa ulicu ima 23 od 100), pa uparivanje sa službenim popisom Konzuma još nije završeno.
+- Ulicu u adresi ima samo 23 od 100 marketa, pa uparivanje sa službenim popisom Konzuma nije završeno.
 - Dva para lokacija su vrlo blizu (vidi tačku 4.4).
 
 ## 2. Udaljenosti i vremena vožnje
 
-**Servis:** openrouteservice Matrix API, profil `driving-car`, jedinice km. Verzija servisa je 10.1.0, OSM graf je od 08.11.2026 (podaci iz `metadata` u `matrix_30_response.json`).
+**Servis:** openrouteservice Matrix API, profil `driving-car`, jedinice km. Verzija servisa je 10.1.0, OSM podaci su od 08.11.2026 (podaci iz `metadata` u `matrix_30_response.json`).
 
 Svaka tačka se spaja na najbliži put. Udaljenost spajanja je u `snapped_distance` i za instancu s 30 marketa iznosi od 6 do 41 m.
 
@@ -41,54 +39,80 @@ Svaka tačka se spaja na najbliži put. Udaljenost spajanja je u `snapped_distan
 
 U CSV matricama prvi red i prva kolona su ID-jevi. Red je polazište, a kolona odredište. Za 100 marketa upit je podijeljen u četiri bloka.
 
-Matrica za 30 marketa nema ID-jeve. Indeks 0 je centar, a indeksi 1–30 idu redom kao marketi u `lokacije_30.csv`. Matrica je identična odgovarajućem dijelu matrice za 100 (najveća razlika 0,0 km), pa se za obje instance mogu koristiti CSV matrice.
+Matrica za 30 marketa nema ID-jeve. Indeks 0 je centar, a indeksi 1–30 idu redom kao marketi u `lokacije_30.csv`. Identična je odgovarajućem dijelu matrice za 100, pa se za obje instance koriste CSV matrice.
 
 Udaljenost i vrijeme od A do B ne moraju biti isti kao od B do A. Ista matrica `driving-car` koristi se za kombi i kamion.
 
+**Adresa servisa:** `https://api.heigit.org/openrouteservice/v2/matrix/driving-car`. Stara adresa `api.openrouteservice.org` ugašena je 24.11.2026. Nove instance iz aplikacije koriste isti servis i profil, ali noviji OSM graf, pa se vrijednosti mogu malo razlikovati od sačuvanih.
+
 ## 3. Logistički podaci (`logistika_30.json`, `logistika_100.json`)
 
-Generirani 16.11.2026 uz pomoć ChatGPT-a, sa seedom 16112026. Kod generatora nije u repozitoriju. Količine nisu javno dostupne, pa su određene pretpostavkama ispod.
+Od 21.12.2026 ih pravi skripta `generisi_podatke.py` (seed 21122026) po pravilima ispod. Isti seed uvijek daje iste datoteke. Zašto je zamijenjena prethodna verzija (16.11.2026), piše u DNEVNIK.md.
 
-**Jedinice:** vrijeme u sekundama od ponoći, roba u kg, udaljenost u km, novac u BAM. Polja s novcem završavaju na `_bam`, a `trosak_po_km` je cijena u BAM po pređenom kilometru. Do 11.12.2026 polja `fiksni_trosak_bam` i `trosak_bam` zvala su se `fiksni_trosak_km` i `trosak_km`, što se lako miješalo s kilometrima.
+**Jedinice:** vrijeme u sekundama od ponoći, roba u kg, udaljenost u km, novac u BAM. Polja s novcem završavaju na `_bam`, a `trosak_po_km` je cijena u BAM po pređenom kilometru.
 
-**Struktura:**
-- `centar`: `otvara_s` i `zatvara_s`, radno vrijeme 06:00–18:00 (21600–64800 s).
-- `flota`: za svaki tip `kapacitet_kg`, `fiksni_trosak_bam`, `trosak_po_km` i `broj`.
-- `marketi[]`: `id`, `kolicina_kg`, `istovar_s`, `dozvoljena_vozila`, `termin_od_s` i `termin_do_s`.
-- `pocetne_rute[]`: početno dopustivo rješenje. Za svaku rutu `vozilo_id`, `tip`, `polazak_s`, `povratak_s`, `teret_kg`, `udaljenost_km` i `trosak_bam`. Za svaku dostavu `dolazak_s` i `pocetak_istovara_s`.
+### 3.1 Podaci iz OpenStreetMapa (`osm_marketi_100.json`)
 
-**Pretpostavke:**
+Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor je sačuvan, pa generator radi bez interneta.
 
-| | Kombi | Kamion |
+- **Format prodavnice** (OSM oznaka `shop`): 79 `supermarket` i 21 `convenience` (mala prodavnica).
+- **Najbliža ulica** (OSM `highway`): residential 49, tertiary 16, primary 13, secondary 8, service 7, pedestrian 4, trg (`place=square`) 2, unclassified 1. Jedna ulica ima zabranu za teretna vozila (`hgv=no`, market 2849505901).
+- **Naselje iz adrese:** city 49, town 43, village 7, bez oznake 1.
+- **Radno vrijeme** (`opening_hours`) ima 33 od 100 marketa. Gotovo svi otvaraju u 07:00, a neki u 08:00. Generator ga ne koristi, ali opravdava ranu dostavu.
+
+### 3.2 Pravila
+
+| Podatak | Pravilo | Obrazloženje |
 |---|---|---|
-| Kapacitet | 1.100 kg | 4.500 kg |
-| Fiksni trošak | 45 BAM | 90 BAM |
-| Trošak po km | 0,65 BAM | 1,20 BAM |
-| Broj (30 / 100 marketa) | 4 / 10 | 7 / 20 |
+| Pristup | Samo kombi ako je najbliža ulica pješačka zona (pješačka ulica, zona s prednošću pješaka, pješačka staza ili trg) ili ako ima `hgv=no`. | Kamion ne može ući u pješačku zonu ni na trg, a `hgv=no` je izričita zabrana za teretna vozila. Servisni prilaz (`service`) nije dovoljan znak, jer neki vode kroz parking, gdje kamion može. |
+| Tip lokacije | **centar**: pješačka zona, ili bar 4 druga Konzuma (od 158 kandidata) u krugu od 1 km. **van grada**: OSM adresa ima selo ili zaselak (`village`, `hamlet`), a u krugu od 1 km nema drugog Konzuma. **grad**: sve ostalo. | Mnogo prodavnica u krugu od 1 km znači gust centar. OSM u adresu zaseoka upisuje i općinski grad, pa se za „van grada“ traži i da je market osamljen. |
+| Početak prozora | centar 06:00–07:00, grad 07:00–10:00, van grada 09:00–12:00, slučajno na četvrt sata | U centru se dostavlja prije gužve i prije otvaranja (07:00). Na Baščaršiji su potopni stubići spušteni samo od 06:00 do 09:00 [1]. Van grada vozilo ionako stiže kasnije. |
+| Trajanje prozora | centar 1,5–2 h, grad 1,5–2,5 h, van grada 2–3 h | Prozor je vrijeme početka istovara, pa istovar u centru počinje najkasnije u 09:00, osim kad se prozor zbog dostižnosti pomjeri. Van grada je širi, jer nema gužve. |
+| Dostižnost | Prozor ne počinje prije najranijeg mogućeg dolaska (06:00 + vožnja iz centra) i ne završava kasnije nego što dopušta povratak do 18:00 poslije istovara. | Do Bihaća se iz Blažuja vozi više od 5 h, pa ni market u centru Bihaća ne može primiti robu u 06:00. Tako se svaki market može poslužiti bar sam, ali neki prozori traju kraće nego u tabeli. |
+| Količina | convenience 150–600 kg, supermarket 400–1.500 kg, u koracima od 25 kg. Za market do kojeg smije samo kombi gornja granica je kapacitet kombija (1.100 kg). | Mala prodavnica ima manje skladište i promet [4]. Zadatak traži da roba svakog marketa stane u bar jedno vozilo koje smije doći do njega. |
+| Istovar | 8 min plus 1 min na svakih započetih 75 kg | Fiksni dio je parkiranje, papiri i otvaranje vozila. Primjer: 725 kg → 8 + ⌈725/75⌉ = 18 min. |
+| Flota | Kombi 1.100 kg, 165 BAM fiksno, 0,65 BAM/km. Kamion 4.500 kg, 210 BAM, 1,20 BAM/km. Broj vozila jednak je broju u početnom rješenju plus jedno rezervno vozilo po tipu. | Fiksni trošak = vozilo (45 i 90 BAM po danu) + vozač 120 BAM (oko 2.510 KM mjesečno bruto s doprinosima / 21 radni dan; procjena iz Google AI pregleda, nije provjerena u zvaničnom izvoru). Po km: gorivo je oko pola troška (dizel 3,40 KM/l [2]; kombi 9,5 l/100 km [3], kamion 18 l/100 km, procjena), a ostatak su održavanje i gume. |
 
-- Flota ima jedno rezervno vozilo po tipu iznad broja korištenog u početnom rješenju.
-- Količine: 150–600 kg za markete do kojih smije samo kombi, 250–1.500 kg za ostale, u koracima od 25 kg.
-- Istovar traje 8 minuta plus 1 minutu na svakih započetih 75 kg. Primjer: 725 kg → 8 + ⌈725/75⌉ = 18 min.
-- Ograničenje „samo kombi" simulira skučen prilaz i ima ga 6 od 30, odnosno 22 od 100 marketa. Dodijeljeno je slučajno, a ne prema stvarnoj uličnoj situaciji.
-- Vremenski prozori traju 1,5–2,5 h i razlikuju se između marketa. Postavljeni su oko planiranog početka istovara u početnom rješenju i zaokruženi na četvrt sata. Zato u početnom rješenju istovar uvijek počinje 1–30 min nakon otvaranja prozora i nijedno vozilo ne čeka.
-- Isti market ima iste količine i pristup u obje instance, ali prozori se razlikuju (23 od 30), jer su prozori izvedeni iz početnog rješenja svake instance.
-- Vrijeme vožnje po dionici zaokružuje se naviše na cijelu sekundu.
-- Pauze vozača nisu u modelu.
+Isti market ima iste podatke u obje instance, jer se marketi generišu jednom za svih 100, a instanca s 30 je njihov podskup. Vrijeme vožnje po dionici zaokružuje se naviše na cijelu sekundu. Pauze vozača nisu u modelu.
 
-**Početna rješenja:**
+[1] Općina Stari Grad Sarajevo, *Starogradski haberi*, juni 2016, str. 4: „Na lokacijama sa potopnim stubićima prolaz je moguć samo u terminima od 06,00 do 09,00 sati i od 23,00 do 01,00 sat". https://starigrad.ba/userfiles/file/haberi/haberi_30.pdf (pravilo je iz 2016. i možda je od tada mijenjano).
 
-| Instanca | Rute | Kombi | Kamion | Ukupni trošak | Zadnji povratak |
+[2] nafta.hr, prosječna cijena dizela u Sarajevu 14.12.2026 (neslužbeno), https://nafta.hr/cijene-goriva-bih/
+
+[3] Spritmonitor, korisnički podaci za Mercedes Sprinter 313 CDI (oko 9,5 l/100 km), https://www.spritmonitor.de/en/detail/516762.html?cdetail=1
+
+[4] D. Novak, *Problem raspoređivanja dostava u prodavaonice Konzuma*, završni rad, FSB Zagreb, 2019: „u prodavaonicu s malim skladištem, a velikim prometom dostava [se vrši] 5 umjesto 4 puta tjedno“. Rad ne navodi vremenske prozore ni kapacitete vozila.
+
+**Raspodjela u instancama:**
+
+| Instanca | centar | grad | van grada | samo kombi | ukupno robe |
 |---|---|---|---|---|---|
-| 30 marketa | 9 | 3 | 6 | 4.009,96 BAM | 17:15:03 |
-| 100 marketa | 28 | 9 | 19 | 12.125,24 BAM | 17:18:37 |
+| 30 marketa | 9 | 17 | 4 | 4 | 25.000 kg |
+| 100 marketa | 26 | 56 | 18 | 7 | 84.775 kg |
 
-Rute su konstruirane dodavanjem najbliže dostupne poslovnice po vremenu vožnje, uz kapacitet i povratak do 17:30. Dolasci, teret, kilometraža i trošak ponovo su izračunati iz matrica 11.12.2026. Sve se slaže i nijedno ograničenje nije prekršeno.
+**Struktura:** `centar`, `flota`, `marketi[]` i `pocetne_rute[]`. Polja marketa `tip_lokacije`, `format`, `osm_ulica` i `gustina_1km` samo pokazuju odakle dolazi pravilo, a algoritmi ih ne koriste.
+
+### 3.3 Početna rješenja
+
+Pravi ih isti generator, pohlepno, rutu po rutu. U rutu se uvijek dodaje market kod kojeg istovar može najranije početi (vožnja plus čekanje na prozor), dok god to ne krši nijedno ograničenje. Dok ima neposjećenih marketa do kojih smije samo kombi, nova ruta je kombi i počinje jednim od njih. Na kraju se svaka kamionska ruta koja nosi najviše 1.100 kg prebacuje na kombi (isti put, manji trošak). Generator provjerava rješenje funkcijom `ocijeni` i prekida rad ako nije dopustivo.
+
+| Instanca | Rute | Kombi | Kamion | Flota (kombi / kamion) | Ukupni trošak | Zadnji povratak |
+|---|---|---|---|---|---|---|
+| 30 marketa | 11 | 2 | 9 | 3 / 10 | 5.778,98 BAM | 15:45:19 |
+| 100 marketa | 28 | 7 | 21 | 8 / 22 | 14.726,17 BAM | 17:24:23 |
+
+`python ruta.py` ponavlja oba troška iz matrica bez razlika, a `python main.py` (stari validator) prijavljuje da je početno rješenje dopustivo.
+
+**Ograničenja:**
+- Najbliža ulica ne mora biti ulica s koje se stvarno dostavlja, a OSM rijetko ima oznake širine i nosivosti (širinu ima samo jedna od 100 ulica).
+- OSM ne razvrstava naselja savršeno: Hrasnica je u OSM-u selo, iako je gradsko naselje.
+- Trošak vozača, potrošnja kamiona, dnevni trošak vozila i pravilo istovara su procjene. Stvarni podaci Konzuma o floti nisu javni.
 
 ## 4. Provjere
 
 ### 4.1 Ispravnost matrica
 Skripta `provjere/provjera_matrica.py` (pokretanje: `python provjere/provjera_matrica.py`):
-- nema nedostajućih ni negativnih vrijednosti, dijagonala je 0,
+- u obje matrice nema nedostajućih ni negativnih vrijednosti, a dijagonala je 0,
 - matrica za 30 marketa je jednaka dijelu matrice za 100.
 
 ### 4.2 Cestovna i vazdušna udaljenost
@@ -107,12 +131,44 @@ Za 1.791 od 5.050 parova udaljenost A→B i B→A razlikuje se za više od 0,5 k
 | 1619084112 (Sanski Most) → Centar | 237,47 | 251 | 254,6 | 221 |
 | 674049028 → 1404335446 (Sarajevo, centar grada) | 3,14 | 2,2 | 5,7 | 5 |
 
-Provjera ruta od 11.12.2026 urađena je s koordinatama iz `lokacije_100.csv`.
+Rute bez datuma provjerene su 11.12.2026.
 
 - Udaljenosti se na dugim rutama razlikuju do oko 6 %. Google za Sanski Most bira brži put preko autoputa (252 km), a ima i alternativu od 234 km.
-- ORS daje 0–20 % duža vremena od Googleovih vremena bez saobraćaja. Za dostavna vozila to je konzervativna, a ne optimistična procjena.
+- ORS vremena su duža od Googleovih za oko 8–21 %. Za dostavna vozila to je konzervativna, a ne optimistična procjena.
 - Na kratkoj ruti u centru Sarajeva ORS je oko 0,9 km duži. Vjerovatni razlozi su jednosmjerne ulice i tačka na koju je servis spojio lokaciju.
 
 ### 4.4 Bliske lokacije (provjereno u OSM-u 11.12.2026)
 - **679782248 i 679782249** (Sarajevo, 78 m, oba u instanci s 30 marketa): dva odvojena OSM node-a, oba `shop=convenience`. Prvi nije mijenjan od 2010, a drugi je ažuriran 2021. Moguće je da je prvi zastario zapis iste poslovnice. Treba provjeriti na terenu ili na službenom popisu.
 - **4684817291 i 4684952990** (Mostar, 92 m): vjerovatno dvije različite poslovnice. Prvi je `convenience` s oznakom „Konzum 136", a drugi `supermarket` s radnim vremenom.
+
+## 5. Nove instance iz aplikacije (`nove_instance/`)
+
+Pravi ih `nova_instanca.py`. Svaka je jedan JSON fajl `nova_<datum>_<vrijeme>.json`, pa se kasnije otvara bez interneta. Najviše je 100 marketa.
+
+| Podatak | Odakle dolazi |
+|---|---|
+| Centar i marketi | klik na mapu, ili broj marketa i područje, a aplikacija ih razmjesti |
+| Udaljenosti i vremena | openrouteservice Matrix API, profil `driving-car`, u blokovima 50 × 50 (servis prima najviše 3.500 parova po zahtjevu) |
+| Najbliža ulica i naselje | Nominatim, isto kao u tački 3.1 |
+| Format prodavnice | slučajno: 79 % `supermarket`, 21 % `convenience`, koliko ih ima među 100 marketa iz OSM-a |
+| Količina, istovar, prozor i pristup | ono što korisnik upiše, a ostalo po pravilima iz tačke 3.2 (ista funkcija `podaci_marketa`). Ako upiše samo kraj prozora, početak se pomjeri tako da prozor ostane dug koliko i po pravilu |
+| Flota | ono što korisnik upiše, a ostalo iz tačke 3.2. Broj vozila koji nije upisan je broj iz početnog rješenja plus jedno rezervno po tipu, a 0 znači da firma nema taj tip |
+
+Seed za slučajne vrijednosti upisan je u fajl. Uz polja iz tačke 3 fajl ima i `ime`, `naziv`, `izvor`, matrice `udaljenosti` (km) i `vremena` (s), a svaki market koordinate `ll`, `ime` mjesta i `ulica`. U matricama je indeks 0 centar, a dalje idu marketi redom iz `marketi[]`.
+
+Za openrouteservice treba besplatan ključ u fajlu `ors_kljuc.txt`, koji nije u repozitoriju.
+
+## 6. Podaci samo za crtanje mape
+
+Ovi podaci ne ulaze ni u jedan izračun. Kilometri, vremena i trošak uvijek su iz ORS matrica.
+
+| Datoteka | Sadržaj | Izvor |
+|---|---|---|
+| `putevi_bih.json` | mreža puteva: 18.771 čvor i 21.970 dionica, od autoputa do lokalnog puta (`tertiary`) | OpenStreetMap preko Overpassa, 23.12.2026, skripta `prikupi_puteve.py` |
+| `web/podloga.json` | granica, rijeke, glavne ceste i 112 naselja za podlogu | granica: Natural Earth (javno vlasništvo); ostalo: OpenStreetMap, 22.12.2026 |
+
+Podaci iz OpenStreetMapa su © OpenStreetMap contributors, licenca ODbL.
+
+**Format `putevi_bih.json`:** `cvorovi[]` su `[širina, dužina]`, a `dionice[]` su `[čvor, čvor, klasa, km, međutačke]`. Klase su 0 autoput, 1 magistralni, 2 regionalni i 3 lokalni put. Zadržan je samo najveći povezan dio mreže, a međutačke su prorijeđene na najmanje 80 m.
+
+**Provjera:** `putevi.py` traži oblik puta Dijkstrinim algoritmom. Omjer nacrtane dužine i ORS kilometara ima medijan 0,99, a 90 % dionica je između oko 0,92 i 1,18. Razlike nastaju jer se jednosmjerne ulice ne gledaju i jer je brzina procijenjena po klasi puta.
