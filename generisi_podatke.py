@@ -114,7 +114,9 @@ def podaci_marketa(rng, market_id, ulica, adresa, gustina, format_prodavnice, vo
     # Nepoznat tip prodavnice (npr. "kiosk" poslije novog preuzimanja) zaustavlja generator
     # s KeyError u KOLICINE, umjesto da tiho postane supermarket.
     donja, gornja = KOLICINE[format_prodavnice]
-    gornja = min(gornja, max(flota[t]["kapacitet_kg"] for t in dozvoljena))
+    nosivosti = [flota[t]["kapacitet_kg"] for t in dozvoljena if flota[t].get("broj") != 0]
+    if nosivosti:
+        gornja = min(gornja, max(nosivosti))
     donja = min(donja, gornja)
     kolicina = rng.randrange(donja, gornja + 1, KORAK_KG)  # +1 da i gornja granica može ispasti
     kolicina = zadano.get("kolicina_kg", kolicina)
@@ -131,8 +133,10 @@ def podaci_marketa(rng, market_id, ulica, adresa, gustina, format_prodavnice, vo
     najraniji = CENTAR["otvara_s"] + math.ceil(voznja_od)
     najkasniji = CENTAR["zatvara_s"] - istovar - math.ceil(voznja_do)
     pocetak = max(pocetak, na_cetvrt_gore(najraniji))
+    if "termin_do_s" in zadano:  # upisan je samo kraj, pa se početak pomjera da prozor ostane dug koliko i po pravilu
+        pocetak = max(na_cetvrt_gore(najraniji), min(pocetak, zadano["termin_do_s"] - trajanje))
     pocetak = zadano.get("termin_od_s", pocetak)
-    kraj = min(pocetak + trajanje, na_cetvrt_dolje(najkasniji))
+    kraj = min(max(pocetak, na_cetvrt_gore(najraniji)) + trajanje, na_cetvrt_dolje(najkasniji))
     kraj = zadano.get("termin_do_s", kraj)
     if pocetak > kraj:
         raise ValueError(f"Market {market_id} se ne može poslužiti ni sam: prozor je prazan.")
@@ -178,7 +182,10 @@ def konstruisi_pocetno(inst):
     do kojih smije samo kombi, nova ruta je kombi i počinje jednim od njih. Ostale rute
     počinju najvećim vozilom (kod nas kamion). Koristi se i za benchmark instance.
     """
-    flota = inst["flota"]
+    flota = {tip: v for tip, v in inst["flota"].items() if v.get("broj") != 0}  # 0 = firma nema taj tip
+    for m in inst["marketi"]:
+        if not any(tip in flota for tip in m["dozvoljena_vozila"]):
+            raise ValueError(f"Market {m['id']} prima samo {' ili '.join(m['dozvoljena_vozila'])}, a takvog vozila nema u floti.")
     najveci = max(flota, key=lambda t: flota[t]["kapacitet_kg"])
     neposjeceni = [m["id"] for m in inst["marketi"]]
     rute = []
@@ -187,7 +194,7 @@ def konstruisi_pocetno(inst):
         tip = "kombi" if samo_kombi else najveci
         ruta = []
         while True:
-            kandidati = samo_kombi if tip == "kombi" and not ruta else neposjeceni
+            kandidati = samo_kombi if samo_kombi and not ruta else neposjeceni
             najbolji = None  # (početak istovara, ID marketa)
             for market_id in kandidati:
                 rezultat = simuliraj_rutu(inst, tip, ruta + [market_id])
