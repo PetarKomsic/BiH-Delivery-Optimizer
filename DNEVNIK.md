@@ -10,23 +10,18 @@ Algoritmi:
 		Potencijalne kasnije izmjene u slučaju prevelike kompleksnosti implementacije kvalitetnog ALNS algoritma
 
 16.11.2026. - Lokacije i cestovne matrice
-	- Poslovnice su izvezene iz OpenStreetMapa preko Overpass Turba. Izvoz bez limita dao je 159 zapisa. Na karti je potvrđeno da točka Maxi Konzuma u Ilijašu (node 2038703361) i obris zgrade (way 194066758) označavaju isti objekt, pa je zadržana točka s adresom. Ostalo je 158 kandidata. Kod dijela zapisa adresa nedostaje, pa uparivanje s Konzumovim službenim popisom ostaje za provjeru.
-	- Za obje instance odabrana je stvarna adresa Kamenolom 10, Blažuj, Ilidža, kao polazište simulacije. Koordinate centra su 43.83524860448132, 18.264567158809943 (lat, lon). Konzum na adresi navodi sjedište i poslovnicu 0292.
-	- openrouteservice Matrix API (profil driving-car) korišten je za cestovne udaljenosti u kilometrima i vremena u sekundama. Najprije je isproban zahtjev za tri točke. Prvi test prošao je na staroj adresi API-ja, a za daljnje zahtjeve korišten je api.heigit.org. Za 100 marketa i centar upit je podijeljen u četiri bloka.
-	- Mala instanca spremljena je kao JSON odgovor, a velika kao dvije CSV matrice s ID-jevima polazišta i odredišta. Obje su provjerene. Svih 30 marketa i centar podudaraju se, a vrijednosti male instance jednake su odgovarajućim vrijednostima velike.
-	- Ručna kontrola od centra do prvog marketa (42.9264605, 17.6152522): openrouteservice 186,29 km, Google Maps 196 km. Razlika je 9,71 km (oko 5 % u odnosu na Google Maps). Trase nisu uspoređene.
+	- Poslovnice su izvezene iz OpenStreetMapa preko Overpass Turba: 159 zapisa, a bez jednog duplikata (Maxi Konzum u Ilijašu) 158 kandidata.
+	- Polazište je stvarna adresa Kamenolom 10, Blažuj, na kojoj Konzum navodi sjedište i poslovnicu 0292.
+	- Cestovne udaljenosti (km) i vremena (s) su iz openrouteservice Matrix API-ja, profil driving-car. Za 100 marketa upit je podijeljen u četiri bloka. Vrijednosti male instance jednake su odgovarajućem dijelu velike.
+	- Ručna kontrola od centra do Neuma: openrouteservice 186,29 km, Google Maps 196 km (razlika oko 5 %).
 
 16.11.2026. - Logističke pretpostavke i početni rasporedi
-	- Generirani su logistika_30.json i logistika_100.json sa seedom 16112026. ID-jevi povezuju datoteke s cestovnim matricama. Količine su u kg, vremena u sekundama, udaljenosti u kilometrima i valuta je BAM. Vrijeme vožnje po dionici za raspored zaokruženo je naviše na cijelu sekundu.
-	- Radno vrijeme centra u simulaciji je 06:00–18:00. Kombi ima kapacitet 1.100 kg, fiksni trošak 45 BAM i 0,65 BAM/km. Kamion ima 4.500 kg, 90 BAM i 1,20 BAM/km. Flota uključuje jedno rezervno vozilo po tipu iznad broja vozila u početnom rasporedu.
-	- Pristup samo kombijem simulira skučen prilaz i dodijeljen je dijelu marketa. Raspon je 150–600 kg za te markete i 250–1.500 kg za ostale. Istovar traje 8 minuta plus jedna minuta na svakih započetih 75 kg. Rute su konstruirane dodavanjem najbliže dostupne poslovnice po vremenu vožnje, uz kapacitet i povratak do 17:30. Termini su postavljeni oko planiranog početka istovara i zaokruženi na četvrt sata. Za ograničenje pristupa i troškove korištene su ilustrativne pretpostavke. Ista matrica driving-car koristi se za oba tipa vozila. Pauze vozača ostaju izvan osnovnog modela.
-	- Ponovno su izračunati dolazak, početak i kraj istovara, povratak, teret, kilometraža i trošak za svaku rutu. Provjereni su jedinstvena posjeta, dopušteni tip vozila i raspoloživost flote. Mala instanca ima 9 ruta (3 kombija i 6 kamiona) i povratak najkasnije u 17:15:03. Velika ima 28 ruta (9 kombija i 19 kamiona) i povratak najkasnije u 17:18:37.
-	- Usporedba cestovne i zračne udaljenosti za sve parove izdvojila je bliske OSM zapise 4684817291 i 4684952990. Razlika na kraćoj dionici je reda nekoliko metara ili manje i može ovisiti o točki na koju ih je servis spojio. Na karti još treba provjeriti jesu li to dvije odvojene poslovnice. Uparivanje poslovnica sa službenim popisom i dodatne ručne usporedbe ruta ostaju otvoreni.
-	- Sljedeći korak je model u Pythonu, evaluator troška i validator ruta kao zajednička osnova za SA i ALNS.
+	- Generisani su logistika_30.json i logistika_100.json (seed 16112026): količine, istovar, prozori, pristup, flota i početne rute. Prozori su postavljeni oko planiranih dolazaka, a pristup samo kombijem dodijeljen je dijelu marketa. Ovi podaci su zamijenjeni 21.12.
+	- Radno vrijeme centra je 06:00–18:00. Ista matrica koristi se za oba tipa vozila, a pauze vozača nisu u modelu.
+	- Početna rješenja su ponovo izračunata i dopustiva su: 9 ruta za 30 marketa i 28 ruta za 100 marketa.
 
 27.11.2026. - Prvi validator
-	- Napisan validator.py s pet provjera: svaki market posjećen tačno jednom (i nema nepoznatih marketa), jedno vozilo vozi najviše jednu rutu i broj ruta po tipu ne prelazi flotu, tip vozila je dozvoljen za market, polazak i povratak su u radnom vremenu centra i istovar počinje nakon dolaska i unutar prozora, teret ne prelazi kapacitet.
-	- main.py pokreće provjere na početnom rješenju instance s 30 marketa. Provjere pristupa, vremena i kapaciteta pokreću se samo ako su posjete ispravne, jer inače mogu pasti na nepoznatom ID-ju marketa. Početno rješenje prolazi bez grešaka.
+	- Napisan validator.py s pet provjera: posjete, flota, pristup, vrijeme i kapacitet. main.py ih pokreće na početnom rješenju instance s 30 marketa, koje prolazi bez grešaka.
 	- Rađeno na grani validatorlaptop, spojeno u main 11.12.2026.
 
 09.12.2026. - Promjena izbora algoritama
@@ -34,43 +29,83 @@ Algoritmi:
 	- Izabrano: simulirano kaljenje i tabu pretraga. Oba su iz predavanja.
 	- Razlog: ALNS je prekompliciran da bi se pravilno implementirao. Kvalitetan ALNS traži više operatora uništavanja i popravke i adaptivne težine.
 
-11.12.2026. - Pregled koda i podataka, dodatne provjere
-	- Početna rješenja obje instance ponovo su izračunata direktno iz matrica, nezavisno od generatora. Dolasci, teret, kilometraža, trošak i povratci slažu se do sekunde, uz zaokruživanje vremena vožnje naviše. Troškovi su 4.009,96 BAM (30 marketa) i 12.125,24 BAM (100 marketa) i služe kao referenca za algoritme.
-	- Validator je testiran na namjerno pokvarenim rješenjima. Ispravno hvata prekoračen kapacitet, nedozvoljen tip vozila, istovar izvan prozora i nepoznat tip vozila. Ne hvata sljedeće slučajeve, jer vjeruje vremenima zapisanim u rješenju umjesto da ih računa iz matrica:
-		- promijenjen redoslijed dostava uz stara vremena,
-		- izmišljeno vrijeme dolaska unutar prozora,
-		- povratak upisan ranije nego što ruta stvarno traje.
-	  Ne hvata ni praznu rutu. Ako je flota prekoračena, main.py nije provjeravao kapacitet, pa je preopterećeno vozilo ostajalo neprijavljeno. Validator ne računa trošak. Zaključak: prije algoritama validator mora sam simulirati rutu iz matrica.
-	- Ispravke odmah urađene: provjera kapaciteta se sada pokreće uvijek i samo preskače rute s nepoznatim tipom vozila; prazna ruta se prijavljuje kao greška; main.py čita podatke relativno u odnosu na svoj folder (ranije je padao ako se pokrene iz drugog foldera) i ispisuje rezultat čitljivo.
-	- Preimenovano zbog jasnoće: konzum1.csv -> kandidati_158.csv, konzum.csv -> lokacije_100.csv, konzum2.csv -> lokacije_30.csv. U JSON instancama fiksni_trosak_km -> fiksni_trosak_bam i trosak_km -> trosak_bam, jer se oznaka KM (valuta) miješala s kilometrima. Vrijednosti nisu mijenjane.
-	- Za pregled i provjere prešao sam s ChatGPT-a na Claude.
-	- Dodana skripta provjere/provjera_matrica.py. Omjer cestovne i vazdušne udaljenosti za parove udaljenije od 1 km je min 1,07, medijan 1,55, max 3,18. Za 1.791 od 5.050 parova udaljenost A->B i B->A razlikuje se za više od 0,5 km. To je važno za izbor malih promjena rješenja: obrtanje dijela rute (2-opt) mijenja cijenu svih dionica u tom dijelu.
-	- Ručno je provjereno još pet ruta u Google Maps (tabela u PODACI.md). Udaljenosti se na dugim rutama razlikuju do oko 6 %, a ORS vremena su 0–20 % duža od Googleovih bez saobraćaja, što je za dostavna vozila konzervativno.
-	- Bliske lokacije provjerene u OSM-u: 679782248 i 679782249 (78 m) su dva node-a, od kojih prvi nije mijenjan od 2010, pa je moguće da je zastario. 4684817291 i 4684952990 (92 m) su vjerovatno različite poslovnice (convenience i supermarket). Prvi par ostaje za provjeru.
-	- Utvrđeno da instance sadrže prvih 100, odnosno 30 OSM node-ova po ID-ju, bez way objekata. Zapisano u PODACI.md.
-	- Otvoreno: obrazloženje vremenskih prozora i ograničenja pristupa (trenutno izvedeni iz početnog rješenja, odnosno dodijeljeni slučajno), skripte za Overpass, ORS i generator logističkih podataka nisu u repozitoriju.
+11.12.2026. - Pregled koda i podataka
+	- Umjesto ChatGPT-a od danas koristim Claude.
+	- Početna rješenja obje instance ponovo su izračunata iz matrica, nezavisno od generatora, i slažu se: 4.009,96 BAM (30 marketa) i 12.125,24 BAM (100 marketa).
+	- Validator je isproban na namjerno pokvarenim rješenjima. Hvata prekoračen kapacitet, nedozvoljen tip vozila i istovar izvan prozora, ali vjeruje vremenima zapisanim u rješenju. Zato ne vidi promijenjen redoslijed dostava ni izmišljeno vrijeme dolaska. Zaključak: prije algoritama treba simulirati rutu iz matrica.
+	- Preimenovana su polja s novcem (fiksni_trosak_km -> fiksni_trosak_bam, trosak_km -> trosak_bam), jer se oznaka KM miješala s kilometrima, i CSV datoteke s lokacijama.
+	- Provjera matrica (provjere/provjera_matrica.py): cestovna udaljenost je u medijanu 1,55 puta veća od vazdušne. Kod 1.791 od 5.050 parova put A->B i B->A razlikuje se za više od 0,5 km, pa obrtanje dijela rute (2-opt) mijenja cijenu svih dionica u tom dijelu.
+	- Još pet ruta provjereno je u Google Maps (tabela u PODACI.md). Na dugim rutama udaljenosti se razlikuju do oko 6 %, a vremena su duža od Googleovih, što je za dostavna vozila konzervativno.
+	- Otvoreno: obrazloženje vremenskih prozora i ograničenja pristupa. Generator logističkih podataka nije u repozitoriju.
+
 12.12.2026. - Simulacija rute, ocjena rješenja i prvi SA
-	- Napisan ruta.py: učitavanje instance s matricama (ID -> indeks) i simuliraj_rutu, koja iz matrica računa dolaske, čekanje, istovar, povratak, teret, kilometražu i trošak te imenuje svako prekršeno ograničenje. Ponavlja početna rješenja: 4.009,96 BAM (30 marketa) i 12.125,24 BAM (100 marketa), bez grešaka. Time je riješen problem validatora koji je vjerovao zapisanim vremenima.
-	- Napisan ocjena.py: ocjena cijelog rješenja (zbir troškova ruta i sve greške, uključujući posjete i flotu). Prazne rute se preskaču.
-	- Zapis rješenja: lista ruta, svaka ruta ima tip vozila i listu ID-jeva marketa redom posjete. Vremena se ne čuvaju u rješenju, nego se uvijek računaju simulacijom.
-	- Prve male promjene u susjedi.py: zamjena (dva marketa mijenjaju mjesta, u istoj ili različitim rutama) i premještanje (market se izvadi iz jedne rute i ubaci na slučajno mjesto u istoj ili drugoj ruti).
+	- Napisan ruta.py: iz matrica računa dolaske, čekanje, istovar, povratak, teret, kilometražu i trošak rute i imenuje svako prekršeno ograničenje. Time je riješen problem validatora koji je vjerovao zapisanim vremenima.
+	- Napisan ocjena.py: ukupan trošak i sve greške rješenja, uključujući posjete i flotu.
+	- Zapis rješenja: lista ruta, a svaka ruta ima tip vozila i listu marketa redom posjete. Vremena se ne čuvaju, nego se uvijek računaju simulacijom.
+	- Prvi potezi u susjedi.py: zamjena dva marketa i premještanje marketa u istu ili drugu rutu.
 	- Odluka: SA odbacuje svako nedopustivo rješenje (najjednostavnija opcija). Kazna u funkciji cilja ostaje kao moguća kasnija izmjena.
-	- Prvi SA samo sa zamjenom (T0 = 100, alfa = 0,999, 5.000 iteracija, seed 1): 30 marketa 4.009,96 -> 4.009,20 BAM. Poboljšanje je zanemarivo.
+	- Prvi SA, samo sa zamjenom (T0 = 100, alfa = 0,999, 5.000 iteracija, seed 1): 4.009,96 -> 4.009,20 BAM na 30 marketa. Poboljšanje je zanemarivo.
 
 13.12.2026. - Dovršeno simulirano kaljenje
-	- Uočena greška: zamjena je mogla izabrati praznu rutu i pasti (randrange(0)). Sada obje rute bira samo među nepraznim. Kod premještanja prazna ruta smije biti odredište, jer se tako otvara novo vozilo. Test u susjedi.py pojačan tako da je prazna ruta na početku liste, jer slaba verzija testa grešku nije hvatala.
-	- Dodan treći potez, promjena tipa vozila na jednoj ruti. Razlog: kombi je jeftiniji i po fiksnom trošku i po kilometru, pa laka kamionska ruta može postati jeftinija bez promjene puta. Obrnuti smjer povećava kapacitet i može omogućiti kasnije spajanje ruta.
-	- Sva tri poteza biraju se s jednakom vjerovatnoćom (funkcija slucajni_susjed, zajednička za SA, procjenu T0 i kasnije tabu).
-	- Primijećeno: oko 94 % susjeda je nedopustivo i odbacuje se, a promjena tipa u prvim testovima nijednom nije prihvaćena. Nijedna ruta nije ispražnjena niti otvorena.
-	- Dodane prazne rute za neiskorištena vozila (instanca 30: 9 + 1 kombi + 1 kamion = 11). Ocjena ih preskače, a premještanje u njih otvara novo vozilo. SA sa 5.000 iteracija i T0 = 1 dao je 3.513,82 BAM.
-	- T0 se više ne zadaje ručno. Procjenjuje se iz instance: 1.000 slučajnih susjeda početnog rješenja, prosjek pogoršanja dopustivih gorih susjeda, T0 = -prosjek / ln(p0), p0 = 0,5. Alfa se računa tako da temperatura na kraju bude T_kraj = 1: alfa = (T_kraj / T0)^(1/iteracije). Za instancu 30 T0 ≈ 245.
-	- Program prekida rad ako početno rješenje nije dopustivo i jasno ispisuje NEUSPJEH s listom grešaka ako konačno rješenje nije dopustivo.
-	- Probano i nije radilo: s procijenjenim T0 i 5.000 iteracija rezultat je bio gori (3.777,79 BAM) nego s T0 = 1. Razlog: zbog odbacivanja ostaje samo oko 300 stvarnih koraka, a visoka temperatura ih troši na prihvatanje pogoršanja.
-	- Poređenje na instanci 30, 5 seedova (prosjek / najbolji / najgori, BAM):
-		- 5.000 iteracija: procjena 3.712,4 / 3.479,3 / 3.874,6; T0 = 1: 3.581,6 / 3.410,8 / 3.842,2
-		- 50.000: procjena 3.443,7 / 3.428,2 / 3.498,4; T0 = 1: 3.435,1 / 3.407,1 / 3.487,3
-		- 200.000: procjena 3.407,9 / 3.350,2 / 3.428,7; T0 = 1: 3.435,1 / 3.407,1 / 3.487,3
-	  S T0 = 1 algoritam je praktično penjanje uz brdo i zaglavi u lokalnom optimumu (isti rezultat na 50.000 i 200.000). S procijenjenim T0 i dovoljno iteracija SA izlazi iz njega.
-	- Instanca 100 (50.000 iteracija, seed 1, T0 ≈ 242): 12.125,24 -> 10.850,52 BAM, dopustivo.
-	- Otvoreno: ocijeni ponovo simulira sve rute u svakoj iteraciji, iako potez mijenja najviše dvije (moguće ubrzanje inkrementalnom evaluacijom). Visok udio nedopustivih susjeda razlog je da se kasnije razmotri kazna umjesto odbacivanja.
-	- Upotreba AI alata: kod sam pisao uz Claude, koji mi je pomogao sa sintaksom i predložio funkcije slucajni_susjed i procijeni_T0, a glavni dio napisao sam sam.
+	- Dodan potez promjena tipa vozila, jer je kombi jeftiniji i po fiksnom trošku i po kilometru. Dodane su i prazne rute za neiskorištena vozila, pa premještanje može otvoriti novo vozilo.
+	- Ispravljeno: zamjena je padala kad izabere praznu rutu.
+	- T0 se više ne zadaje ručno, nego se procjenjuje iz 1.000 slučajnih susjeda: T0 = -prosječno pogoršanje / ln(p0), uz p0 = 0,5. Alfa se računa tako da temperatura na kraju bude 1.
+	- Probano i nije radilo: procijenjeni T0 s 5.000 iteracija bio je gori nego T0 = 1. Oko 94 % susjeda je nedopustivo i odbacuje se, pa ostane samo oko 300 stvarnih koraka, a visoka temperatura ih potroši na pogoršanja.
+	- Poređenje na 30 marketa, prosjek 5 seedova (BAM): s 5.000 iteracija procijenjeni T0 daje 3.712,4, a T0 = 1 daje 3.581,6. Sa 200.000 iteracija daju 3.407,9 i 3.435,1. S T0 = 1 algoritam zaglavi u lokalnom optimumu (isti rezultat na 50.000 i 200.000), a s procijenjenim T0 izlazi iz njega.
+	- Instanca 100 (50.000 iteracija, seed 1): 12.125,24 -> 10.850,52 BAM.
+	- Rađeno uz pomoć Claudea.
+
+21.12.2026. - Novi logistički podaci po pravilima
+	- Stari prozori bili su izvedeni iz početnog rješenja, pa je isti market imao različit prozor u dvije instance (23 od 30 marketa), a pristup „samo kombi“ dodijeljen je slučajno. Zadatak (3.3) traži obrazložene prozore i pristup. Zato podatke sada po pravilima pravi generisi_podatke.py (seed 21122026). Lokacije i matrice nisu mijenjane.
+	- Tip ulice, tip prodavnice i naselje su iz OSM-a. Javni Overpass serveri bili su preopterećeni, pa su podaci preuzeti preko Nominatima (prikupi_osm.py).
+	- Pravila (PODACI.md 3.2): pristup zavisi od najbliže ulice, prozor od tipa lokacije i dostižnosti, a količina od formata prodavnice. Istovar u centru počinje najkasnije u 09:00 (osim tamo gdje vozilo ne može stići do tada), jer su potopni stubići na Baščaršiji spušteni od 06:00 do 09:00.
+	- Razmatrano i odbačeno kao znak „samo kombi“: samo stare gradske jezgre (nijedan market u instanci 30), jednosmjerna stambena ulica (u OSM-u su jednosmjerni i bulevari s razdvojenim trakama) i servisni prilaz (dva takva vode kroz parking).
+	- Početno rješenje pravi pohlepna konstrukcija: u rutu se dodaje market kod kojeg istovar može najranije početi.
+	- U fiksni trošak vozila dodan je vozač, 120 BAM po danu, jer raniji trošak (45 i 90 BAM) nije mogao pokriti vozilo i platu. Sada je 165 BAM za kombi i 210 BAM za kamion.
+	- Početna rješenja: 30 marketa 11 ruta i 5.778,98 BAM, 100 marketa 28 ruta i 14.726,17 BAM. Raniji rezultati nisu uporedivi s ovima.
+
+21.12.2026. - Tabu pretraga
+	- tabu.py koristi isti zapis rješenja, iste poteze i istu ocjenu kao SA. U svakom koraku ide u najboljeg dopustivog susjeda koji nije zabranjen, i kad je gori od trenutnog. Zabranjeno je vratiti ono što je potez uklonio („market m je bio u ruti r“, „ruta r je imala tip t“), osim ako to daje najbolje rješenje dosad (aspiracija).
+	- Gleda se uzorak susjeda, jer samo premještanja ima oko 10.000 po rješenju. Budžet se broji u ocjenama, isto kao kod SA, da poređenje bude pošteno.
+	- Probano i nije radilo: 30 slučajnih susjeda po koraku. Na instanci 100 dopustivo je samo 5,5 % susjeda, pa u uzorku ostane jedan ili dva, i s 30.000 ocjena nije nađeno nijedno poboljšanje. Sada se uzorak puni dok se ne skupi zadani broj dopustivih kandidata.
+	- Ispravljeno: potez koji vrati isto rješenje nikad nije bio zabranjen, pa je pretraga u 60–75 % iteracija stajala u mjestu. Takav susjed se sada preskače. Zabranjena su i zadnja posjećena rješenja, jer potez unutar jedne rute ne mijenja ništa što se inače pamti.
+
+21.12.2026. - Provjere
+	- provjera_podataka.py i provjera_algoritama.py računaju vremena i troškove svojom funkcijom, pa se greška u ruta.py vidi kao neslaganje.
+	- Na maloj instanci od 5 marketa provjereno je svih 19.440 mogućih rješenja. Optimum je 408,02 BAM i oba algoritma ga nalaze sa svih 5 seedova.
+	- Prva verzija testova bila je preslaba: 7 od 11 namjerno ubačenih grešaka nije uhvaćeno. Zato se sada traži poruka baš prekršenog pravila, optimum sa svih 5 seedova i poštovanje budžeta.
+	- Ograničenje: provjere su pisane po istim pravilima kao ruta.py, pa hvataju greške u kodu, a ne pogrešno shvaćeno pravilo. Pravila su zato upoređena s tekstom zadatka.
+
+21.12.2026. - Benchmark instance i novi potez
+	- Četiri Solomonove i četiri Liu–Shen instance (varijanta FD, podklasa a) provjerene su u izvorima, zajedno s najboljim objavljenim rješenjima.
+	- Solomonov cilj (prvo broj vozila, pa udaljenost) zapisan je kao fiksni trošak 10.000 po vozilu. Vrijeme se ne zaokružuje, jer ga ne zaokružuje ni izvor.
+	- Probano i nije radilo: na C101, C201 i C201a algoritmi se nisu pomjerili s početnog rješenja, a na RC101a nije tabu. Nije pomoglo ni 300.000 ocjena. Kod Liu–Shen je većina ruta prazna, pa je skoro svaki dopustiv potez otvarao novo vozilo. Sada se nudi samo jedna prazna ruta po tipu.
+	- Novi potez, razmjena repova: dvije rute se presijeku i zamijene im se krajevi. Pomjera više marketa odjednom i ne obrće smjer vožnje. U probi, prije ispravke iz sljedeće tačke, tabu je na benchmarku bio bolji (R101 u prosjeku 20 umjesto 21 vozilo), a na vlastitim instancama oko 1 % lošiji. Zadržan je zbog benchmarka.
+	- Ispravljeno: kad ovaj potez samo zamijeni dvije cijele rute istog tipa, rješenje ostaje isto, a tabu je to računao kao korak. Zbog toga je prvo poređenje prekinuto i ponovljeno.
+
+21.12.2026. - Podešavanje i poređenje algoritama
+	- Parametri oba algoritma birani su istim postupkom: 9 kombinacija, 10 seedova (101–110), 30.000 ocjena. Tabu: 20 kandidata i zabrana 20 koraka. SA: p0 = 0,2 i temperatura na kraju 1.
+	- Poređenje (eksperimenti.py, rezultati/tabele.md): 10 instanci, 20 seedova (1–20), 100.000 ocjena po pokretanju. Budžet je broj ocjena, a ne vrijeme, da se rezultat može ponoviti. SA u budžet uračunava i procjenu T0. Svih 400 rješenja prolazi nezavisnu provjeru.
+	- Razlika prosjeka provjerava se permutacijskim testom: koliko često slučajna podjela rezultata u dvije grupe da bar toliku razliku.
+	- Vlastite instance, prosjek: na 30 marketa SA 4.669,11 i tabu 4.703,51 BAM (najbolje je isto, 4.662,60), a na 100 marketa SA 13.246,56 i tabu 12.960,39 BAM (tabu 2,2 % bolji).
+	- Benchmark: tabu je bolji na R101, R201 i C201a, a SA na R101a, RC101a i RC201a. Na C201 je već početno rješenje jednako najboljem objavljenom. Na C101 je prednost tabua na granici (p = 0,047), pa je ne računam kao dokazanu.
+	- Gdje koji zakazuje: SA kod velikog fiksnog troška vozila često ne popravi početno rješenje (C101 20/20, C201a 19/20, R201 10/20 pokretanja), vjerovatno jer je T0 u hiljadama, pa dugo prihvata skoro sve. Tabu zaostaje na R101a, RC101a i RC201a, možda zato što 20 kandidata po koraku znači mnogo manje koraka. Ovi razlozi su pretpostavke i nisu mjereni.
+	- Sve od 21.12. rađeno je uz pomoć Claudea.
+
+22.12.2026. - Dizajn aplikacije
+	- Izabrano: web aplikacija koja se pokreće lokalno. Napravljeno je 12 prototipa (van repozitorija) na već snimljenim rješenjima. U najužem izboru ostale su autokarta i 3D maketa BiH.
+
+23.12.2026. - Aplikacija s mapom
+	- Izabrana je 3D maketa. Autokarta ostaje kao rezervni prototip.
+	- Probano i odbačeno: maketa koja se okreće mišem, jer je uz 6 puta usporen procesor imala 23 slike u sekundi. Maketa je zato fiksna, a klik na rutu prelazi u ravnu 2D kartu, gdje se bolje vide redoslijed stanica i ulice.
+	- Server koristi samo standardnu biblioteku Pythona, a stranica običan JavaScript i SVG. Leaflet je odbačen jer ne može nagnuti kartu u 3D i traži internet za pozadinu, a framework (Vue, React) jer za jednu stranicu nije potreban.
+	- Algoritam radi u posebnom procesu (pokretanje.py), a aplikacija broji ocjene i tako prikazuje napredak. Isti seed daje isti trošak kao eksperimenti.py.
+	- Mala flota: početno rješenje može tražiti više vozila nego što firma ima, a SA i tabu primaju samo dopustiv početak. U prvoj verziji pretraga je zato smjela koristiti više vozila, pa je aplikacija nekad javljala neuspjeh i kad rješenje postoji. Sada svako vozilo viška košta dodatnih 10.000 BAM, pa ga se pretraga rješava. Ako ih na kraju i dalje ima previše, prikazuje se neuspjeh s razlogom.
+	- Nova instanca (nova_instanca.py): udaljenosti i vremena su iz openrouteservicea, ulica i naselje iz Nominatima, a ono što korisnik ne upiše popunjava se po istim pravilima kao vlastite instance.
+	- Crtanje ruta: ORS matrica nema oblik puta, pa se on traži Dijkstrinim algoritmom u mreži puteva iz OSM-a (putevi.py). To služi samo za sliku, a kilometri, vremena i trošak uvijek su iz matrica.
+	- Pregledom koda i testiranjem nađene su i ispravljene greške. Najvažnije: mapa se zaglavila kad se iz 2D pređe na drugi algoritam, a dva otvorena taba su miješala rezultate.
+	- Zastajkivanje pri zumiranju: prva popravka (pomjeranje gotove slike dok se karta kreće) nije bila dovoljna. Svaki zub točkića bio je jedan skok, a ponovno crtanje hiljada puteva zaustavljalo je prikaz i do 160 ms. Sada zum teče između zuba, a puteve crta poseban proces u pregledniku (web/crtac.js), pa mapa ne čeka na njega.
+	- Benchmark ploča je bila uvijek od 0 do 100, pa je kod Solomonovih R instanci (kupci od 2 do 67) desna trećina bila prazna. Sada je ploča velika koliko i instanca.
+	- Ispravljene su i starije sitnice: provjera matrica nije gledala udaljenosti, main.py je preskakao dio provjera kad market nije posjećen, pad jednog pokretanja prekidao je cijelo poređenje, a SA je javljao neuspjeh na instanci s nekoliko marketa samo za kombi, jer nije imao iz čega procijeniti T0.
+	- Nova instanca još nije isprobana s pravim openrouteservice ključem.
+	- Rađeno uz pomoć Claudea.
