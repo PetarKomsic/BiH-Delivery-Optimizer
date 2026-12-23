@@ -33,7 +33,7 @@ const uspjeh = r => r && !r.neuspjeh && !r.greske.length;
 
 // ---------- dan ----------
 
-const dan = { t: 0, tece: false };
+const dan = { t: 0, tece: false, slika: 0 };
 
 function postaviVrijeme(t) {
   dan.t = t;
@@ -46,20 +46,20 @@ function postaviVrijeme(t) {
 
 function pustiDan(da) {
   dan.tece = da;
+  cancelAnimationFrame(dan.slika); // da ne ostanu dvije petlje, jer bi dan tekao duplo brže
   $('#pusti').classList.toggle('tece', da);
   $('#pusti span').textContent = da ? 'Zaustavi' : 'Pusti dan';
   if (!da) return;
   if (dan.t >= inst.centar.do) dan.t = inst.centar.od;
   let prije = performance.now();
   const korak = sad => {
-    if (!dan.tece) return;
     const t = dan.t + (sad - prije) / 1000 * (inst.centar.do - inst.centar.od) / DAN_TRAJE;
     prije = sad;
     postaviVrijeme(Math.min(t, inst.centar.do));
     if (t >= inst.centar.do) return pustiDan(false);
-    requestAnimationFrame(korak);
+    dan.slika = requestAnimationFrame(korak);
   };
-  requestAnimationFrame(korak);
+  dan.slika = requestAnimationFrame(korak);
 }
 
 $('#pusti').onclick = () => pustiDan(!dan.tece);
@@ -74,6 +74,7 @@ async function osvjeziListu() {
 
 async function ucitaj(ime) {
   const moje = ++ucitavanje;
+  $('#pokreni').disabled = true; // dok nova instanca ne stigne, pokrenula bi se stara
   await zaustavi();
   pustiDan(false);
   let nova_instanca;
@@ -83,6 +84,7 @@ async function ucitaj(ime) {
     return javi(e.message);
   }
   if (moje !== ucitavanje) return;
+  $('#pokreni').disabled = false;
   inst = nova_instanca;
   rezultati = inst.rezultati;
   putevi = {};
@@ -115,7 +117,7 @@ async function dopuniPuteve(lista) {
 
 /** Prikaži rezultat izabranog algoritma: rute na mapi, kartice i vozila. */
 async function prikazi() {
-  const moje = ucitavanje, zaKoga = algoritam;
+  const moje = ucitavanje, moja = inst, zaKoga = algoritam;
   izbor = null;
   crtajKartice();
   crtajVozila();
@@ -128,7 +130,7 @@ async function prikazi() {
   } catch (e) {
     javi(e.message);
   }
-  if (moje === ucitavanje && zaKoga === algoritam && !napredak[algoritam]) maketa.prikaziRute(lista, putevi);
+  if (moje === ucitavanje && moja === inst && zaKoga === algoritam && !napredak[algoritam]) maketa.prikaziRute(lista, putevi);
 }
 
 // ---------- kartice algoritama ----------
@@ -171,17 +173,22 @@ function sadrzajKartice(a) {
   return `${ime}${cijena(r.trosak)}${redovi.filter(Boolean).map(t => `<span>${t}</span>`).join('')}`;
 }
 
+$('#algoritmi').innerHTML = Object.keys(IMENA).map(a => `<button data-algoritam="${a}"></button>`).join('');
+
+/** Dugmad ostaju ista, a mijenja se samo sadržaj, da se klik ne izgubi dok se napredak osvježava. */
 function crtajKartice() {
-  $('#algoritmi').innerHTML = Object.keys(IMENA).map(a => `<button data-algoritam="${a}" aria-pressed="${a === algoritam}">${sadrzajKartice(a)}</button>`).join('');
+  for (const dugme of $$('#algoritmi button')) {
+    dugme.setAttribute('aria-pressed', dugme.dataset.algoritam === algoritam);
+    dugme.innerHTML = sadrzajKartice(dugme.dataset.algoritam);
+  }
   $('#pokreni').textContent = Object.keys(napredak).length ? 'Prekini' : 'Pokreni';
 }
 
-$('#algoritmi').onclick = async e => {
+$('#algoritmi').onclick = e => {
   const a = e.target.closest('button')?.dataset.algoritam;
   if (!a || a === algoritam) return;
   algoritam = a;
-  await prikazi();
-  $(`[data-algoritam="${a}"]`).focus({ preventScroll: true });
+  prikazi();
 };
 
 // ---------- vozila i raspored ----------
@@ -219,6 +226,7 @@ function crtajKarton() {
 
 /** Izaberi vozilo (mapa se spušta u 2D i zumira na rutu) ili null za povratak na maketu. */
 function izaberi(i) {
+  if (i !== null && napredak[algoritam]) return; // dok algoritam radi, raspored još ne postoji
   izbor = i;
   crtajKarton();
   $('#kocke').classList.toggle('ima', i !== null);
@@ -228,7 +236,7 @@ function izaberi(i) {
 
 $('#kocke').onclick = e => {
   const i = e.target.closest('button')?.dataset.vozilo;
-  if (i !== undefined && !napredak[algoritam]) izaberi(+i === izbor ? null : +i);
+  if (i !== undefined) izaberi(+i === izbor ? null : +i);
 };
 $('#karton').onclick = e => {
   if (e.target.closest('.zatvori')) {
@@ -256,11 +264,17 @@ $('#parametri').oninput = e => {
 };
 $('#parametri').onsubmit = e => { e.preventDefault(); $('#pokreni').click(); };
 
+const brojevi = () => Object.values(napredak).map(n => n.broj).filter(Boolean);
+
 async function zaustavi() {
-  if (!Object.keys(napredak).length) return;
+  const moji = brojevi();
   napredak = {};
-  await server('api/stani', {});
+  if (moji.length) await server('api/stani', { brojevi: moji });
 }
+// Kad se tab zatvori ili osvježi, zaustavi i algoritme koje je pokrenuo.
+addEventListener('pagehide', () => {
+  if (brojevi().length) fetch('api/stani', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brojevi: brojevi() }) });
+});
 
 $('#pokreni').onclick = async () => {
   $('#postavke').open = false;
@@ -282,22 +296,25 @@ async function pokreni(koji) {
 /** Pokreni jedan algoritam i prikazuj njegov napredak dok ne završi. */
 async function prati(a, moje) {
   const ovo = napredak[a] = { ocjena: 0, budzet: parametri[a].budzet };
-  const vazi = () => moje === ucitavanje && napredak[a]; // false kad je prekinuto ili je otvorena druga instanca
+  const vazi = () => moje === ucitavanje && napredak[a] === ovo; // false kad je prekinuto ili je otvorena druga instanca
   crtajKartice();
   try {
-    await server('api/pokreni', { ime: inst.ime, algoritam: a, parametri: parametri[a] });
+    const { broj: mojBroj } = await server('api/pokreni', { ime: inst.ime, algoritam: a, parametri: parametri[a] });
+    if (!vazi()) return server('api/stani', { brojevi: [mojBroj] }); // prekinuto prije nego što je server odgovorio
+    ovo.broj = mojBroj;
     let zadnji = null;
     while (vazi()) {
       await cekaj(250);
       if (!vazi()) return;
-      const s = await server(`api/stanje?algoritam=${a}`);
+      const s = await server(`api/stanje?broj=${mojBroj}`);
       if (!vazi()) return;
       Object.assign(ovo, s);
       crtajKartice();
       if (s.rezultat || s.neuspjeh) break;
-      if (a === algoritam && s.rute.length && s.trosak !== zadnji) {
+      if (a !== algoritam) zadnji = null; // kad se korisnik vrati na ovaj algoritam, rute se crtaju ponovo
+      else if (s.rute.length && s.trosak !== zadnji) {
         zadnji = s.trosak;
-        await prikaziNapredak(s.rute, vazi);
+        await prikaziNapredak(s.rute, () => vazi() && a === algoritam);
       }
     }
     if (!vazi()) return;
@@ -337,6 +354,7 @@ function javi(tekst) {
 
 $('#instanca').onchange = e => ucitaj(e.target.value);
 $('#nova-otvori').onclick = async () => {
+  ucitavanje++; // rute koje se još učitavaju ne smiju se nacrtati preko karte za novu instancu
   await zaustavi();
   pustiDan(false);
   izbor = null;

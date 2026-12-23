@@ -16,7 +16,7 @@ export async function pripremiNovu({ vozila, pocetniCentar, gotova, zatvorena })
   gradovi = (await (await fetch('podloga.json')).json()).gradovi;
   forma.podrucje.innerHTML = '<option value="">Cijela BiH</option>' + PODRUCJA.map(g => `<option value="${g}">${g}, ${PODRUCJE_KM} km</option>`).join('');
   $('.flota tbody').innerHTML = Object.entries(vozila).map(([tip, v]) => {
-    const polje = (ime, obicno, naziv) => `<td><input type="number" min="0" step="any" data-tip="${tip}" data-polje="${ime}" placeholder="${obicno}" aria-label="${tip}: ${naziv}"></td>`;
+    const polje = (ime, obicno, naziv) => `<td><input type="number" min="0" step="${ime === 'broj' || ime === 'kapacitet_kg' ? 1 : 'any'}" data-tip="${tip}" data-polje="${ime}" placeholder="${obicno}" aria-label="${tip}: ${naziv}"></td>`;
     return `<tr><th scope="row">${tip}</th>${polje('broj', 'auto', 'broj vozila')}${polje('kapacitet_kg', v.kapacitet_kg, 'nosivost u kg')}${polje('fiksni_trosak_bam', v.fiksni_trosak_bam, 'fiksni trošak')}${polje('trosak_po_km', String(v.trosak_po_km).replace('.', ','), 'trošak po km')}</tr>`;
   }).join('');
   $('#odustani').onclick = () => { zatvori(); zatvorena(); };
@@ -41,7 +41,7 @@ function osvjezi(tekst = '') {
   $('#izracunaj').disabled = !marketi.length;
   poruka.textContent = tekst || (marketi.length ? `Postavljeno marketa: ${marketi.length}. Klik na market otvara njegove podatke.` : '');
   const m = marketi[izabran];
-  poljaMarketa.hidden = !m;
+  poljaMarketa.hidden = poljaMarketa.disabled = !m; // isključena polja preglednik ne provjerava pri slanju
   if (!m) return;
   $('legend', poljaMarketa).textContent = `Market ${izabran + 1}`;
   for (const ime of ['kolicina_kg', 'istovar_min', 'termin_od', 'termin_do', 'pristup']) forma[ime].value = m[ime] ?? '';

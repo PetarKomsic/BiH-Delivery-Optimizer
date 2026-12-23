@@ -4,6 +4,7 @@ Server koristi samo standardnu biblioteku. Stranica (web/) traži podatke preko 
 s /api/, a server zove iste funkcije kao eksperimenti.py i vraća JSON.
 """
 import csv
+import itertools
 import json
 import random
 import sys
@@ -19,7 +20,7 @@ from benchmark import LIU_SHEN_INSTANCE, SOLOMON_INSTANCE, SVE_INSTANCE, najbolj
 from eksperimenti import VLASTITE
 from generisi_podatke import VOZILA, ucitaj_csv
 from nova_instanca import NAJVISE_MARKETA, napravi, naziv_mjesta, sacuvane, ucitaj_novu
-from pokretanje import PARAMETRI, Pokretanje, instanca_i_pocetno, procitaj_parametre, za_prikaz
+from pokretanje import PARAMETRI, Pokretanje, procitaj_parametre, ucitaj_bilo_koju, za_prikaz
 from putevi import Mreza
 
 KORIJEN = Path(__file__).resolve().parent
@@ -27,7 +28,8 @@ PORT = 8000
 SACUVANI_SEED = "1"  # iz rezultati/pokretanja.csv se na početku prikazuje pokretanje s ovim seedom
 
 mreza = Mreza()
-pokretanja = {}  # algoritam -> Pokretanje; za svaki algoritam radi najviše jedno
+pokretanja = {}  # algoritam -> (broj, Pokretanje); za svaki algoritam radi najviše jedno
+brojac = itertools.count(1)  # po broju tab u pregledniku zna da je rezultat od njegovog pokretanja
 nova = {"poruka": "", "ime": None, "neuspjeh": None}  # dokle je stiglo pravljenje nove instance
 brava = threading.Lock()  # zahtjevi stižu u više niti, a pokretanja i nova su zajednički
 
@@ -88,7 +90,7 @@ def sacuvana_rjesenja():
 
 @lru_cache(maxsize=32)
 def instanca_za_stranicu(ime):
-    inst, _, _ = instanca_i_pocetno(ime)
+    inst = ucitaj_bilo_koju(ime)
     tacka_centra, mjesta = opis_mjesta(ime, inst)
     marketi = {}
     for m in inst["marketi"]:
@@ -139,7 +141,10 @@ def odgovori_get(putanja, upit):
         return instanca_za_stranicu(poznata(upit["ime"]))
     if putanja == "/api/stanje":
         with brava:
-            return pokretanja[upit["algoritam"]].stanje()
+            for broj, pokretanje in pokretanja.values():
+                if str(broj) == upit["broj"]:
+                    return pokretanje.stanje()
+        raise ValueError("Računanje je prekinuto, jer je isti algoritam pokrenut u drugom tabu.")
     if putanja == "/api/nova":
         return nova
     raise KeyError(putanja)
@@ -152,14 +157,16 @@ def odgovori_post(putanja, tijelo):
         ime = poznata(tijelo["ime"])
         with brava:
             if algoritam in pokretanja:
-                pokretanja[algoritam].stani()
-            pokretanja[algoritam] = Pokretanje(ime, algoritam, parametri)
-        return {}
+                pokretanja[algoritam][1].stani()
+            broj = next(brojac)
+            pokretanja[algoritam] = (broj, Pokretanje(ime, algoritam, parametri))
+        return {"broj": broj}
     if putanja == "/api/stani":
         with brava:
-            for p in pokretanja.values():
-                p.stani()
-            pokretanja.clear()
+            for algoritam, (broj, pokretanje) in list(pokretanja.items()):
+                if broj in tijelo["brojevi"]:
+                    pokretanje.stani()
+                    del pokretanja[algoritam]
         return {}
     if putanja == "/api/putevi":
         return oblici_puta(poznata(tijelo["ime"]), tijelo["parovi"])
