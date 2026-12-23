@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17363f">
+<title>BiH Delivery Optimizer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2310282d'/%3E%3Cpath fill='%23ffc23d' d='M5 19v-9l7-5 7 5v9h-4v-6H9v6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+
+<div id="gore">
+<main id="scena">
+  <!-- Slojevi odozdo prema gore. Prva četiri miruju dok teče dan, pa se crtaju samo jednom. -->
+  <div class="sloj dan" id="nebo"></div>
+  <svg class="sloj" id="sjena" aria-hidden="true"></svg>
+  <svg class="sloj" id="ploca-vece" aria-hidden="true"></svg>
+  <svg class="sloj dan" id="ploca-dan" aria-hidden="true"></svg>
+  <svg class="sloj" id="podloga" aria-hidden="true"></svg>
+  <svg class="sloj" id="zivo" role="group" aria-label="Mapa s rutama vozila"></svg>
+
+  <div id="komande">
+    <button id="pusti"><svg class="i-pusti" viewBox="0 0 16 18" width="16" height="18" fill="currentColor" aria-hidden="true"><path d="M2 0l14 9-14 9z"/></svg><svg class="i-stani" viewBox="0 0 16 18" width="16" height="18" fill="currentColor" aria-hidden="true"><path d="M1 0h5v18H1zM10 0h5v18h-5z"/></svg><span>Pusti dan</span></button>
+    <div id="vrijeme"><output id="sat-ravno"></output><input type="range" id="dan" aria-label="Vrijeme u danu"></div>
+    <div id="zum"><button data-zum="1.6" aria-label="Uvećaj">+</button><button data-zum="0.625" aria-label="Umanji">−</button></div>
+  </div>
+  <p id="poruka" role="status" hidden></p>
+</main>
+
+<section id="karton" class="karton" hidden></section>
+
+<form id="nova" class="karton" aria-label="Nova instanca" autocomplete="off" hidden>
+  <h2 tabindex="-1">Nova instanca</h2>
+  <p>Klikni na mapu ili zadaj broj i područje. Što ne upišeš, popuni se po istim pravilima kao podaci projekta.</p>
+  <div class="izbor" role="radiogroup" aria-label="Šta klik postavlja">
+    <label><input type="radio" name="klik" value="market" checked>Market</label>
+    <label><input type="radio" name="klik" value="centar">Centar</label>
+  </div>
+  <div class="polja">
+    <label>Broj marketa<input type="number" name="broj" min="1" max="100" value="20"></label>
+    <label>Područje<select name="podrucje"></select></label>
+  </div>
+  <div class="par"><button type="button" class="dugme" id="razmjesti">Razmjesti</button><button type="button" class="dugme" id="ocisti">Očisti</button></div>
+
+  <fieldset id="jedan-market" hidden>
+    <legend></legend>
+    <div class="polja">
+      <label>Količina, kg<input type="number" name="kolicina_kg" min="1" placeholder="po pravilu"></label>
+      <label>Istovar, min<input type="number" name="istovar_min" min="1" placeholder="po pravilu"></label>
+      <label>Prozor od<input type="time" name="termin_od"></label>
+      <label>Prozor do<input type="time" name="termin_do"></label>
+      <label class="siroko">Pristup<select name="pristup"><option value="">Po pravilu, iz tipa ulice</option><option value="kombi">Samo kombi</option><option value="oba">Kombi i kamion</option></select></label>
+    </div>
+    <button type="button" class="dugme" id="ukloni">Ukloni market</button>
+  </fieldset>
+
+  <table class="flota">
+    <thead><tr><th><span class="vh">Vozilo</span></th><th scope="col">Broj</th><th scope="col">Nosi, kg</th><th scope="col">Fiksno, BAM</th><th scope="col">BAM/km</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="dno">
+    <p id="nova-poruka" role="status"></p>
+    <div class="par"><button type="button" class="dugme" id="odustani">Odustani</button><button class="dugme glavno" id="izracunaj" disabled>Izračunaj rute</button></div>
+  </div>
+</form>
+</div>
+
+<section id="postament">
+  <div>
+    <h1>BiH Delivery Optimizer</h1>
+    <div class="red">
+      <select id="instanca" aria-label="Instanca"></select>
+      <button class="dugme" id="nova-otvori">Nova instanca</button>
+      <details id="postavke"><summary class="dugme">Postavke</summary><form id="parametri"></form></details>
+      <button class="dugme glavno" id="pokreni">Pokreni</button>
+    </div>
+    <p class="izvor">Podaci karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+  </div>
+  <div id="algoritmi"></div>
+  <div id="vozila"><h2>Izaberi vozilo za njegov raspored</h2><div id="kocke"></div></div>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

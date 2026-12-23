@@ -1,0 +1,369 @@
+// Stranica: učitava instancu, pokreće algoritme na serveru i prikazuje rezultate. Mapu crta maketa.js.
+
+import { $, $$, broj, cekaj, cist, koliko, sat, server } from './pomoc.js';
+import * as maketa from './maketa.js';
+import * as nova from './nova.js';
+
+const IMENA = { SA: 'Simulirano kaljenje', tabu: 'Tabu pretraga' };
+const NAZIV_PARAMETRA = {
+  budzet: 'Najviše ocjena', seed: 'Seed', p0: 'Početna vjerovatnoća p₀', T_kraj: 'Temperatura na kraju',
+  broj_kandidata: 'Kandidata po koraku', trajanje_tabu: 'Trajanje zabrane',
+};
+const DAN_TRAJE = 40; // sekundi, cijeli radni dan centra
+
+let inst;                    // instanca sa servera
+let parametri;               // algoritam -> parametri iz postavki
+let algoritam = 'SA';        // čije se rješenje gleda na mapi
+let rezultati = {};          // algoritam -> rezultat, ili {neuspjeh: "razlog"}
+let napredak = {};           // algoritam -> stanje pokretanja koje je u toku
+let izbor = null;            // redni broj izabranog vozila
+let putevi = {};             // "od>do" -> tačke puta, da se isti put ne traži dvaput
+let ucitavanje = 0;          // raste sa svakom novom instancom, da zakašnjeli odgovori ne prepišu novi prikaz
+
+// ---------- mali pomoćnici za tekst ----------
+
+const vrijeme = t => (inst.ravan ? broj(t) : sat(t));
+const novac = x => broj(x, 2) + (inst.ravan ? '' : ' BAM');
+const daljina = x => (inst.ravan ? `udaljenost ${broj(x, 2)}` : `${broj(x)}\u00a0km`); // razmak koji se ne prelama
+const nazivMarketa = id => { const m = inst.marketi[id]; return m.ime + (m.ulica ? `, ${m.ulica}` : ''); };
+/** U porukama provjere stoji ID marketa; korisniku više znači naziv. */
+const citljivo = poruka => cist(poruka.replace(/([Mm]arket) (\w+)/g, (sve, rijec, id) => (inst.marketi[id] ? `${rijec} ${id} (${nazivMarketa(id)})` : sve)));
+const rute = () => rezultati[algoritam]?.rute ?? [];
+const uspjeh = r => r && !r.neuspjeh && !r.greske.length;
+
+// ---------- dan ----------
+
+const dan = { t: 0, tece: false };
+
+function postaviVrijeme(t) {
+  dan.t = t;
+  $('#dan').value = t;
+  $('#dan').style.setProperty('--dio', (t - inst.centar.od) / (inst.centar.do - inst.centar.od));
+  $('#dan').setAttribute('aria-valuetext', vrijeme(t));
+  $('#sat-ravno').textContent = vrijeme(t);
+  maketa.prikaziVrijeme(t);
+}
+
+function pustiDan(da) {
+  dan.tece = da;
+  $('#pusti').classList.toggle('tece', da);
+  $('#pusti span').textContent = da ? 'Zaustavi' : 'Pusti dan';
+  if (!da) return;
+  if (dan.t >= inst.centar.do) dan.t = inst.centar.od;
+  let prije = performance.now();
+  const korak = sad => {
+    if (!dan.tece) return;
+    const t = dan.t + (sad - prije) / 1000 * (inst.centar.do - inst.centar.od) / DAN_TRAJE;
+    prije = sad;
+    postaviVrijeme(Math.min(t, inst.centar.do));
+    if (t >= inst.centar.do) return pustiDan(false);
+    requestAnimationFrame(korak);
+  };
+  requestAnimationFrame(korak);
+}
+
+$('#pusti').onclick = () => pustiDan(!dan.tece);
+$('#dan').oninput = e => { pustiDan(false); postaviVrijeme(+e.target.value); };
+
+// ---------- instanca ----------
+
+async function osvjeziListu() {
+  const { instance } = await server('api/pocetak');
+  $('#instanca').innerHTML = instance.map(([ime, naziv]) => `<option value="${cist(ime)}">${cist(naziv)}</option>`).join('');
+}
+
+async function ucitaj(ime) {
+  const moje = ++ucitavanje;
+  await zaustavi();
+  pustiDan(false);
+  let nova_instanca;
+  try {
+    nova_instanca = await server(`api/instanca?ime=${encodeURIComponent(ime)}`);
+  } catch (e) {
+    return javi(e.message);
+  }
+  if (moje !== ucitavanje) return;
+  inst = nova_instanca;
+  rezultati = inst.rezultati;
+  putevi = {};
+  izbor = null;
+  $('#instanca').value = ime;
+  Object.assign($('#dan'), { min: inst.centar.od, max: inst.centar.do, step: inst.ravan ? 1 : 60 });
+  maketa.prikaziInstancu(inst);
+  postaviVrijeme(inst.centar.od + (inst.centar.do - inst.centar.od) * 0.3);
+  await prikazi();
+  if (!rezultati.SA && !rezultati.tabu && moje === ucitavanje) pokreni(['SA', 'tabu']); // nova instanca još nema rješenja
+}
+
+/** Traži od servera puteve koji još nisu poznati. */
+async function dopuniPuteve(lista) {
+  const parovi = [];
+  for (const r of lista) {
+    const mjesta = ['DEPOT', ...r.stanice.map(s => s[0]), 'DEPOT'];
+    for (let i = 1; i < mjesta.length; i++) {
+      const kljuc = `${mjesta[i - 1]}>${mjesta[i]}`;
+      if (putevi[kljuc]) continue;
+      putevi[kljuc] = [mjesta[i - 1], mjesta[i]].map(id => (id === 'DEPOT' ? inst.centar.tacka : inst.marketi[id].tacka)); // prava linija dok ne stigne put
+      parovi.push([mjesta[i - 1], mjesta[i]]);
+    }
+  }
+  if (inst.ravan || !parovi.length) return;
+  const moji = putevi;
+  const oblici = await server('api/putevi', { ime: inst.ime, parovi });
+  parovi.forEach(([od, kraj], i) => { moji[`${od}>${kraj}`] = oblici[i]; });
+}
+
+/** Prikaži rezultat izabranog algoritma: rute na mapi, kartice i vozila. */
+async function prikazi() {
+  const moje = ucitavanje, zaKoga = algoritam;
+  izbor = null;
+  crtajKartice();
+  crtajVozila();
+  crtajKarton();
+  crtajParametre();
+  // Rješenje koje krši ograničenja je neuspjeh, pa se ne crta kao da je rješenje.
+  const lista = uspjeh(rezultati[algoritam]) ? rute() : [];
+  try {
+    await dopuniPuteve(lista);
+  } catch (e) {
+    javi(e.message);
+  }
+  if (moje === ucitavanje && zaKoga === algoritam && !napredak[algoritam]) maketa.prikaziRute(lista, putevi);
+}
+
+// ---------- kartice algoritama ----------
+
+function poredjenje(a) {
+  const moj = rezultati[a], drugi = rezultati[a === 'SA' ? 'tabu' : 'SA'];
+  if (!uspjeh(drugi)) return '';
+  const razlika = moj.trosak - drugi.trosak;
+  if (Math.abs(razlika) < 0.005) return 'isti trošak kao drugi algoritam';
+  return `${razlika < 0 ? 'jeftinije' : 'skuplje'} za ${novac(Math.abs(razlika))}`;
+}
+
+/** Koliko je rješenje daleko od najboljeg objavljenog. Kod Solomona se prvo gleda broj vozila. */
+function odstupanje(r) {
+  const o = inst.objavljeno;
+  if (!o) return '';
+  const posto = (nase, njihovo) => `${broj(Math.max(0, (nase / njihovo - 1) * 100), 1)} % iznad objavljenog ${broj(njihovo, 2)}`;
+  if (!o.vozila) return posto(r.trosak, o.trosak);
+  if (r.rute.length === o.vozila) return posto(r.km, o.udaljenost);
+  return `${r.rute.length} vozila, a objavljeno je ${o.vozila}`;
+}
+
+const cijena = x => `<span class="cijena">${broj(x, 2)}${inst.ravan ? '' : '<small> BAM</small>'}</span>`;
+
+function sadrzajKartice(a) {
+  const r = rezultati[a], n = napredak[a];
+  const ime = `<span class="ime">${IMENA[a]}</span>`;
+  if (n) {
+    const dio = n.ocjena / n.budzet;
+    return `${ime}${n.trosak ? cijena(n.trosak) : '<span class="cijena">…</span>'}
+      <span class="traka"><i style="transform:scaleX(${dio})"></i></span><span>${broj(n.ocjena)} od ${broj(n.budzet)} ocjena</span>`;
+  }
+  if (!r) return `${ime}<span class="cijena">–</span><span>Još nije pokrenuto</span>`;
+  if (!uspjeh(r)) {
+    const razlozi = r.neuspjeh ? [r.neuspjeh] : r.greske;
+    return `${ime}<span class="cijena lose">Neuspjeh</span><span class="razlozi">${razlozi.map(citljivo).join('<br>')}</span>`;
+  }
+  const vozila = Object.entries(r.vozila).filter(([, k]) => k).map(([tip, k]) => koliko(k, tip)).join(', ');
+  const redovi = [`${vozila}, ${daljina(r.km)}`, inst.objavljeno ? odstupanje(r) : poredjenje(a), 'Sva ograničenja zadovoljena', `seed ${r.parametri.seed}, ${broj(r.parametri.budzet)} ocjena`];
+  return `${ime}${cijena(r.trosak)}${redovi.filter(Boolean).map(t => `<span>${t}</span>`).join('')}`;
+}
+
+function crtajKartice() {
+  $('#algoritmi').innerHTML = Object.keys(IMENA).map(a => `<button data-algoritam="${a}" aria-pressed="${a === algoritam}">${sadrzajKartice(a)}</button>`).join('');
+  $('#pokreni').textContent = Object.keys(napredak).length ? 'Prekini' : 'Pokreni';
+}
+
+$('#algoritmi').onclick = async e => {
+  const a = e.target.closest('button')?.dataset.algoritam;
+  if (!a || a === algoritam) return;
+  algoritam = a;
+  await prikazi();
+  $(`[data-algoritam="${a}"]`).focus({ preventScroll: true });
+};
+
+// ---------- vozila i raspored ----------
+
+function crtajVozila() {
+  const lista = uspjeh(rezultati[algoritam]) ? rute() : [], boje = maketa.bojeRuta(lista.length);
+  $('#vozila').hidden = !lista.length;
+  $('#kocke').className = lista.length > 16 ? 'puno' : '';
+  $('#kocke').innerHTML = lista.map((r, i) => {
+    const mjesta = [...new Set(r.stanice.map(([id]) => inst.marketi[id].ime))];
+    const opis = inst.ravan ? `kupaca: ${r.stanice.length}` : cist(mjesta.join(', '));
+    return `<button data-vozilo="${i}" aria-pressed="false" aria-label="Vozilo ${i + 1}, ${r.tip}: ${opis}" title="${opis}" style="--c:${boje[i]}">${i + 1}</button>`;
+  }).join('');
+}
+
+function crtajKarton() {
+  const k = $('#karton');
+  k.hidden = izbor === null;
+  if (izbor === null) return;
+  const r = rute()[izbor], jedinica = inst.ravan ? '' : ' kg';
+  const redovi = r.stanice.map(([id, dolazak, pocetak], i) => {
+    const m = inst.marketi[id];
+    return `<tr data-red="${i}"><td><i>${i + 1}</i></td><td><button>${cist(m.ime)}${m.ulica ? `<small>${cist(m.ulica)}</small>` : ''}</button></td>
+      <td><b>${vrijeme(dolazak)}</b>${pocetak > dolazak ? `<small>čeka do ${vrijeme(pocetak)}</small>` : ''}</td><td>${vrijeme(m.od)}–${vrijeme(m.do)}</td></tr>`;
+  });
+  k.setAttribute('aria-label', `Raspored vozila ${izbor + 1}`);
+  k.style.setProperty('--c', maketa.bojeRuta(rute().length)[izbor]);
+  k.innerHTML = `<h2>Vozilo ${izbor + 1}${r.tip === 'vozilo' ? '' : `, ${inst.ravan ? 'tip ' : ''}${r.tip}`}</h2>
+    <button class="zatvori" aria-label="Zatvori raspored i vrati maketu"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></button>
+    <p>${daljina(r.km)}, teret ${broj(r.kg)} od ${broj(inst.flota[r.tip].kapacitet_kg)}${jedinica}, trošak ${novac(r.trosak)}</p>
+    <table><thead><tr><th><span class="vh">Redni broj</span></th><th scope="col">${inst.ravan ? 'Kupac' : 'Market'}</th><th scope="col">Dolazak</th><th scope="col">Prozor</th></tr></thead>
+    <tbody>${redovi.join('')}<tr><td></td><td>Povratak u centar</td><td><b>${vrijeme(r.povratak)}</b></td><td>do ${vrijeme(inst.centar.do)}</td></tr></tbody></table>`;
+  k.scrollTop = 0;
+}
+
+/** Izaberi vozilo (mapa se spušta u 2D i zumira na rutu) ili null za povratak na maketu. */
+function izaberi(i) {
+  izbor = i;
+  crtajKarton();
+  $('#kocke').classList.toggle('ima', i !== null);
+  $$('#kocke button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  maketa.izaberiRutu(i);
+}
+
+$('#kocke').onclick = e => {
+  const i = e.target.closest('button')?.dataset.vozilo;
+  if (i !== undefined && !napredak[algoritam]) izaberi(+i === izbor ? null : +i);
+};
+$('#karton').onclick = e => {
+  if (e.target.closest('.zatvori')) {
+    const staro = izbor;
+    izaberi(null);
+    $(`[data-vozilo="${staro}"]`).focus();
+  } else if (e.target.closest('[data-red]')) {
+    maketa.prikaziStanicu(+e.target.closest('[data-red]').dataset.red);
+  }
+};
+addEventListener('keydown', e => { if (e.key === 'Escape' && izbor !== null) izaberi(null); });
+
+// ---------- parametri i pokretanje ----------
+
+function crtajParametre() {
+  $('#parametri').innerHTML = `<h2>${IMENA[algoritam]}</h2><div class="polja">${Object.entries(parametri[algoritam]).map(([ime, v]) =>
+    `<label>${NAZIV_PARAMETRA[ime]}<input type="number" step="any" name="${ime}" value="${v}"></label>`).join('')}</div>
+    <p>Broj ocjena i seed važe za oba algoritma, da poređenje bude pošteno.</p>`;
+}
+
+$('#parametri').oninput = e => {
+  const { name: ime, value } = e.target, vrijednost = value === '' ? null : +value;
+  const zaKoga = ime === 'budzet' || ime === 'seed' ? Object.keys(parametri) : [algoritam];
+  zaKoga.forEach(a => { parametri[a][ime] = vrijednost; });
+};
+$('#parametri').onsubmit = e => { e.preventDefault(); $('#pokreni').click(); };
+
+async function zaustavi() {
+  if (!Object.keys(napredak).length) return;
+  napredak = {};
+  await server('api/stani', {});
+}
+
+$('#pokreni').onclick = async () => {
+  $('#postavke').open = false;
+  if (Object.keys(napredak).length) {
+    await zaustavi();
+    return prikazi();
+  }
+  pokreni([algoritam]);
+};
+
+async function pokreni(koji) {
+  pustiDan(false);
+  if (izbor !== null) izaberi(null);
+  javi('');
+  // Oba algoritma rade istovremeno, svaki u svom procesu na serveru.
+  await Promise.all(koji.map(a => prati(a, ucitavanje)));
+}
+
+/** Pokreni jedan algoritam i prikazuj njegov napredak dok ne završi. */
+async function prati(a, moje) {
+  const ovo = napredak[a] = { ocjena: 0, budzet: parametri[a].budzet };
+  const vazi = () => moje === ucitavanje && napredak[a]; // false kad je prekinuto ili je otvorena druga instanca
+  crtajKartice();
+  try {
+    await server('api/pokreni', { ime: inst.ime, algoritam: a, parametri: parametri[a] });
+    let zadnji = null;
+    while (vazi()) {
+      await cekaj(250);
+      if (!vazi()) return;
+      const s = await server(`api/stanje?algoritam=${a}`);
+      if (!vazi()) return;
+      Object.assign(ovo, s);
+      crtajKartice();
+      if (s.rezultat || s.neuspjeh) break;
+      if (a === algoritam && s.rute.length && s.trosak !== zadnji) {
+        zadnji = s.trosak;
+        await prikaziNapredak(s.rute, vazi);
+      }
+    }
+    if (!vazi()) return;
+    delete napredak[a];
+    rezultati[a] = ovo.rezultat ?? { neuspjeh: ovo.neuspjeh };
+  } catch (e) {
+    if (!vazi()) return;
+    delete napredak[a];
+    javi(e.message);
+    return prikazi();
+  }
+  if (a !== algoritam) return crtajKartice();
+  await prikazi();
+  if (vazi() || !uspjeh(rezultati[a]) || moje !== ucitavanje) return;
+  postaviVrijeme(inst.centar.od);
+  pustiDan(true);
+}
+
+/** Najbolje rute do sada, dok algoritam još radi. Vremena još nisu poznata, pa se crtaju cijele, bez vozila. */
+async function prikaziNapredak(lista, vazi) {
+  const { od, do: kraj } = inst.centar;
+  const bezVremena = lista.map(r => ({ stanice: r.marketi.map(id => [id, od, od]), povratak: od }));
+  await dopuniPuteve(bezVremena);
+  if (!vazi()) return;
+  $('#vozila').hidden = true;
+  dan.t = (od + kraj) / 2;
+  maketa.prikaziRute(bezVremena, putevi);
+  postaviVrijeme(dan.t);
+}
+
+function javi(tekst) {
+  $('#poruka').textContent = tekst;
+  $('#poruka').hidden = !tekst;
+}
+
+// ---------- početak ----------
+
+$('#instanca').onchange = e => ucitaj(e.target.value);
+$('#nova-otvori').onclick = async () => {
+  await zaustavi();
+  pustiDan(false);
+  izbor = null;
+  crtajKarton();
+  javi('');
+  $('#postavke').open = false;
+  nova.otvori();
+};
+
+async function pocetak() {
+  const podaci = await server('api/pocetak');
+  parametri = podaci.parametri;
+  await osvjeziListu();
+  await maketa.pokreniMaketu({
+    naIzbor: izaberi,
+    naMapu: nova.klikNaMapu,
+    naMarker: nova.klikNaMarker,
+    naVrijeme: t => { pustiDan(false); postaviVrijeme(t); },
+    naStanicu: k => $$('#karton [data-red]').forEach((red, i) => red.classList.toggle('izabran', i === k)),
+  });
+  await ucitaj('logistika_30.json');
+  await nova.pripremiNovu({
+    vozila: podaci.vozila,
+    pocetniCentar: inst.centar.tacka,
+    gotova: async ime => { await osvjeziListu(); ucitaj(ime); },
+    zatvorena: () => ucitaj($('#instanca').value),
+  });
+}
+
+pocetak().catch(e => javi(e.message));
