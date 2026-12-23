@@ -85,71 +85,88 @@ def tip_lokacije(pjesacka_zona, gustina, adresa):
     return "grad"
 
 
+def broj_u_krugu(polozaj, drugi):
+    """Koliko tačaka iz liste drugi je najviše GUSTINA_RADIJUS_KM daleko od polozaj."""
+    return sum(1 for d in drugi if haversine_km(polozaj, d) <= GUSTINA_RADIJUS_KM)
+
+
+def podaci_marketa(rng, market_id, ulica, adresa, gustina, format_prodavnice, voznja_od, voznja_do,
+                   flota=VOZILA, zadano=None):
+    """Podaci jednog marketa po pravilima iz PODACI.md 3.2. Koriste ih generator i aplikacija.
+
+    ulica je Nominatimov odgovor za najbližu ulicu, a voznja_od i voznja_do su sekunde vožnje od centra
+    i do centra. U rječniku zadano su vrijednosti koje je korisnik sam upisao u aplikaciji
+    (samo_kombi, kolicina_kg, istovar_s, termin_od_s, termin_do_s); one imaju prednost nad pravilom.
+    """
+    zadano = zadano or {}
+
+    # Pristup: samo kombi ako je market u pješačkoj zoni ili ulica ima OSM zabranu za kamione (hgv=no).
+    oznake_ulice = ulica.get("extratags") or {}  # Nominatim šalje null kad oznaka nema
+    pjesacka_zona = ulica["type"] in PJESACKE_ZONE
+    samo_kombi = zadano.get("samo_kombi", pjesacka_zona or oznake_ulice.get("hgv") == "no")
+    dozvoljena = ["kombi"] if samo_kombi else ["kombi", "kamion"]
+
+    # Prozor zavisi od mjesta, ne od pristupa: zabrana za kamione sama ne znači centar grada.
+    tip = tip_lokacije(pjesacka_zona, gustina, adresa)
+
+    # Količina: mala prodavnica (convenience) prima manje od supermarketa.
+    # Roba mora stati u bar jedno vozilo koje smije do marketa (npr. samo kombi -> najviše 1.100 kg).
+    # Nepoznat tip prodavnice (npr. "kiosk" poslije novog preuzimanja) zaustavlja generator
+    # s KeyError u KOLICINE, umjesto da tiho postane supermarket.
+    donja, gornja = KOLICINE[format_prodavnice]
+    gornja = min(gornja, max(flota[t]["kapacitet_kg"] for t in dozvoljena))
+    donja = min(donja, gornja)
+    kolicina = rng.randrange(donja, gornja + 1, KORAK_KG)  # +1 da i gornja granica može ispasti
+    kolicina = zadano.get("kolicina_kg", kolicina)
+    istovar = (8 + math.ceil(kolicina / 75)) * MIN  # 8 min fiksno + 1 min na započetih 75 kg
+    istovar = zadano.get("istovar_s", istovar)
+
+    # Prozor: početak i trajanje iz pravila za tip lokacije, na četvrt sata.
+    od_min, od_max, trajanje_min, trajanje_max = PROZORI[tip]
+    pocetak = rng.randrange(od_min, od_max + 1, CETVRT)
+    trajanje = rng.randrange(trajanje_min, trajanje_max + 1, CETVRT)
+
+    # Dostižnost: prozor ne smije početi prije nego što vozilo iz centra (06:00) uopće stigne,
+    # niti završiti tako kasno da se poslije istovara ne stigne nazad do 18:00.
+    najraniji = CENTAR["otvara_s"] + math.ceil(voznja_od)
+    najkasniji = CENTAR["zatvara_s"] - istovar - math.ceil(voznja_do)
+    pocetak = max(pocetak, na_cetvrt_gore(najraniji))
+    pocetak = zadano.get("termin_od_s", pocetak)
+    kraj = min(pocetak + trajanje, na_cetvrt_dolje(najkasniji))
+    kraj = zadano.get("termin_do_s", kraj)
+    if pocetak > kraj:
+        raise ValueError(f"Market {market_id} se ne može poslužiti ni sam: prozor je prazan.")
+
+    return {
+        "id": market_id,
+        "kolicina_kg": kolicina,
+        "istovar_s": istovar,
+        "dozvoljena_vozila": dozvoljena,
+        "termin_od_s": pocetak,
+        "termin_do_s": kraj,
+        # Polja ispod algoritmi ne koriste; ostaju da se vidi odakle dolazi svako pravilo.
+        "tip_lokacije": tip,
+        "format": format_prodavnice,
+        "osm_ulica": ulica["type"],
+        "gustina_1km": gustina,
+    }
+
+
 def generisi_markete(rng, osm, vremena, indeks):
     """Za svih 100 marketa pravi količinu, istovar, pristup i prozor. Vraća rječnik ID -> market."""
     opisi = {str(o["osm_id"]): o for o in osm["lookup"]}
-    kandidati = [(k["@id"], (float(k["@lat"]), float(k["@lon"]))) for k in ucitaj_csv("kandidati_158.csv")]
+    kandidati = {k["@id"]: (float(k["@lat"]), float(k["@lon"])) for k in ucitaj_csv("kandidati_158.csv")}
     depot = indeks["DEPOT"]
     marketi = {}
-
     for red in ucitaj_csv("lokacije_100.csv"):
         market_id = red["@id"]
         opis = opisi[market_id]
-        ulica = osm["reverse"][market_id]
-        polozaj = (float(red["@lat"]), float(red["@lon"]))
-
-        # Pristup: samo kombi ako je market u pješačkoj zoni ili ulica ima OSM zabranu za kamione (hgv=no).
-        oznake_ulice = ulica.get("extratags") or {}  # Nominatim šalje null kad oznaka nema
-        pjesacka_zona = ulica["type"] in PJESACKE_ZONE
-        samo_kombi = pjesacka_zona or oznake_ulice.get("hgv") == "no"
-
         # Gustina: koliko drugih Konzuma (od 158 kandidata) ima u krugu od 1 km.
-        gustina = 0
-        for drugi_id, drugi_polozaj in kandidati:
-            if drugi_id != market_id and haversine_km(polozaj, drugi_polozaj) <= GUSTINA_RADIJUS_KM:
-                gustina += 1
-        # Prozor zavisi od mjesta, ne od pristupa: zabrana za kamione sama ne znači centar grada.
-        tip = tip_lokacije(pjesacka_zona, gustina, opis["address"])
-
-        # Količina: mala prodavnica (convenience) prima manje od supermarketa.
-        # Market do kojeg smije samo kombi ne smije tražiti više nego što kombi nosi.
-        # Nepoznat tip prodavnice (npr. "kiosk" poslije novog preuzimanja) zaustavlja generator
-        # s KeyError u KOLICINE, umjesto da tiho postane supermarket.
-        format_prodavnice = opis["type"]
-        donja, gornja = KOLICINE[format_prodavnice]
-        if samo_kombi:
-            gornja = min(gornja, VOZILA["kombi"]["kapacitet_kg"])
-        kolicina = rng.randrange(donja, gornja + 1, KORAK_KG)  # +1 da i gornja granica može ispasti
-        istovar = (8 + math.ceil(kolicina / 75)) * MIN  # 8 min fiksno + 1 min na započetih 75 kg
-
-        # Prozor: početak i trajanje iz pravila za tip lokacije, na četvrt sata.
-        od_min, od_max, trajanje_min, trajanje_max = PROZORI[tip]
-        pocetak = rng.randrange(od_min, od_max + 1, CETVRT)
-        trajanje = rng.randrange(trajanje_min, trajanje_max + 1, CETVRT)
-
-        # Dostižnost: prozor ne smije početi prije nego što vozilo iz centra (06:00) uopće stigne,
-        # niti završiti tako kasno da se poslije istovara ne stigne nazad do 18:00.
+        drugi = [polozaj for drugi_id, polozaj in kandidati.items() if drugi_id != market_id]
+        gustina = broj_u_krugu((float(red["@lat"]), float(red["@lon"])), drugi)
         i = indeks[market_id]
-        najraniji = CENTAR["otvara_s"] + math.ceil(vremena[depot][i])
-        najkasniji = CENTAR["zatvara_s"] - istovar - math.ceil(vremena[i][depot])
-        pocetak = max(pocetak, na_cetvrt_gore(najraniji))
-        kraj = min(pocetak + trajanje, na_cetvrt_dolje(najkasniji))
-        if pocetak > kraj:
-            raise ValueError(f"Market {market_id} se ne može poslužiti ni sam: prozor je prazan.")
-
-        marketi[market_id] = {
-            "id": market_id,
-            "kolicina_kg": kolicina,
-            "istovar_s": istovar,
-            "dozvoljena_vozila": ["kombi"] if samo_kombi else ["kombi", "kamion"],
-            "termin_od_s": pocetak,
-            "termin_do_s": kraj,
-            # Polja ispod algoritmi ne koriste; ostaju da se vidi odakle dolazi svako pravilo.
-            "tip_lokacije": tip,
-            "format": format_prodavnice,
-            "osm_ulica": ulica["type"],
-            "gustina_1km": gustina,
-        }
+        marketi[market_id] = podaci_marketa(rng, market_id, osm["reverse"][market_id], opis["address"], gustina,
+                                            opis["type"], vremena[depot][i], vremena[i][depot])
     return marketi
 
 
