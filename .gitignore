@@ -21,3 +21,6 @@ GRESKE.md
 
 # openrouteservice ključ
 ors_kljuc.txt
+
+# Ponovo preuzeti podaci (prikupi_lokacije.py, prikupi_matrice.py)
+data/ponovo/

@@ -28,8 +28,9 @@ KLASE = {"motorway": 0, "trunk": 1, "primary": 1, "secondary": 2, "tertiary": 3}
 RAZMAK_KM = 0.08  # na liniji ostaje tačka tek kad se odmakne bar 80 m, da fajl bude manji
 
 
-def preuzmi():
-    podaci = urllib.parse.urlencode({"data": UPIT}).encode()
+def preuzmi(upit):
+    """Šalje upit Overpassu i vraća odgovor kao Python objekat."""
+    podaci = urllib.parse.urlencode({"data": upit}).encode()
     zahtjev = urllib.request.Request(OVERPASS, data=podaci, headers=ZAGLAVLJE)
     with urllib.request.urlopen(zahtjev, timeout=120) as odgovor:
         return json.load(odgovor)
@@ -105,7 +106,7 @@ def main():
         with open(sys.argv[1], encoding="utf-8") as f:
             odgovor = json.load(f)
     else:
-        odgovor = preuzmi()
+        odgovor = preuzmi(UPIT)
     cvorovi, dionice = napravi_graf(odgovor["elements"])
 
     # Ostaje samo povezana mreža, a čvorovi se ponovo numerišu od 0.

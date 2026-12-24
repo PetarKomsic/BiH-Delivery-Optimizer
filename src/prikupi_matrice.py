@@ -1,0 +1,54 @@
+"""Ponovo preuzima cestovne matrice za 100 marketa (openrouteservice) i poredi ih sa sačuvanim.
+
+Treba besplatan ključ u fajlu ors_kljuc.txt u korijenu repozitorija (https://account.heigit.org).
+Nove matrice se upisuju u data/ponovo/. Sačuvane u data/ se ne diraju, jer su iz njih izračunati svi rezultati,
+a ORS s novijom mapom daje malo drugačije kilometre i vremena.
+
+Pokretanje: python src/prikupi_matrice.py
+"""
+import csv
+import statistics
+
+from generisi_podatke import PODACI
+from nova_instanca import cestovne_matrice, ucitaj_kljuc
+from ruta import ucitaj_matricu
+
+
+def upisi(putanja, ids, matrica):
+    """CSV s ID-jevima u prvom redu i prvoj koloni. Red je polazište, a kolona odredište."""
+    with open(putanja, "w", encoding="utf-8", newline="") as f:
+        pisac = csv.writer(f)
+        pisac.writerow(["id"] + ids)
+        for id_, red in zip(ids, matrica):
+            pisac.writerow([id_] + red)
+
+
+def najveca_i_medijan(stara, nova):
+    """Razlike između dvije matrice u postocima, za sve parove različitih mjesta."""
+    n = len(stara)
+    razlike = [abs(nova[i][j] - stara[i][j]) / stara[i][j] * 100
+               for i in range(n) for j in range(n) if i != j and stara[i][j] > 0]
+    return max(razlike), statistics.median(razlike)
+
+
+def main():
+    kljuc = ucitaj_kljuc()
+    ids, stari_km = ucitaj_matricu("udaljenosti_100_km.csv")
+    _, stara_vremena = ucitaj_matricu("vremena_100_s.csv")
+    # Redoslijed mjesta je isti kao u sačuvanim matricama: prvo centar, pa marketi.
+    with open(PODACI / "lokacije_100.csv", encoding="utf-8") as f:
+        tacke = {red["@id"]: [float(red["@lat"]), float(red["@lon"])] for red in csv.DictReader(f)}
+    km, vremena = cestovne_matrice([tacke[id_] for id_ in ids], kljuc)
+
+    folder = PODACI / "ponovo"
+    folder.mkdir(exist_ok=True)
+    for ime, naziv, stara, nova in (("udaljenosti_100_km.csv", "udaljenosti", stari_km, km),
+                                    ("vremena_100_s.csv", "vremena", stara_vremena, vremena)):
+        upisi(folder / ime, ids, nova)
+        najveca, medijan = najveca_i_medijan(stara, nova)
+        print(f"{naziv}: medijan razlike {medijan:.2f} %, najveća {najveca:.2f} %")
+    print("Nove matrice su u data/ponovo/.")
+
+
+if __name__ == "__main__":
+    main()

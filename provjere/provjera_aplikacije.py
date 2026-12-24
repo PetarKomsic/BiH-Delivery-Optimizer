@@ -29,6 +29,7 @@ sys.path.insert(0, str(KORIJEN / "src"))
 import aplikacija  # noqa: E402
 import nova_instanca  # noqa: E402
 import pokretanje  # noqa: E402
+import prikupi_matrice  # noqa: E402
 from generisi_podatke import KOLICINE, ucitaj_csv  # noqa: E402
 from ruta import ucitaj_matricu  # noqa: E402
 from sa import pokreni_sa  # noqa: E402
@@ -246,6 +247,17 @@ def provjeri_server():
     print("server: OK")
 
 
+def provjeri_skriptu_matrica(folder):
+    """prikupi_matrice.py mora iz istih ORS odgovora dobiti iste CSV matrice."""
+    ids, km = ucitaj_matricu("udaljenosti_100_km.csv")
+    tacke = [TACKE[id_] for id_ in ids]
+    nove_km, _ = nova_instanca.cestovne_matrice(tacke, "nije potreban")
+    prikupi_matrice.upisi(folder / "km.csv", ids, nove_km)
+    assert ucitaj_matricu(folder / "km.csv") == (ids, km)
+    assert prikupi_matrice.najveca_i_medijan(km, nove_km) == (0, 0)
+    print("skripta za matrice: OK")
+
+
 def main():
     nova_instanca.ors_zahtjev = lazni_ors
     nova_instanca.pitaj = lazni_nominatim
@@ -257,6 +269,7 @@ def main():
         provjeri_novu()
         provjeri_neuspjehe()
         provjeri_flotu()
+        provjeri_skriptu_matrica(Path(folder))
     provjeri_ponovljivost()
 
 
