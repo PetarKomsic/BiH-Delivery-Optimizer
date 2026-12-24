@@ -6,6 +6,8 @@ Opis svih datoteka s podacima, njihovog izvora, formata i provjera. Datoteke su 
 
 **Izvor:** OpenStreetMap, izvoz preko Overpass Turba, 16.11.2026. Traženi su objekti s nazivom ili brendom Konzum unutar Bosne i Hercegovine. Izvoz bez limita dao je 159 zapisa.
 
+**Ponavljanje:** `python src/prikupi_lokacije.py` šalje upit napisan naknadno prema ovom opisu i poredi rezultat sa sačuvanim kandidatima. Rezultat upisuje u `data/ponovo/`, a sačuvane podatke ne mijenja.
+
 **Duplikat:** tačka Maxi Konzuma u Ilijašu (node 2038703361) i obris zgrade (way 194066758) označavaju isti objekat. Zadržana je tačka s adresom, pa je ostalo 158 kandidata.
 
 **Distributivni centar:** Kamenolom 10, Blažuj, Ilidža (43.83524860448132, 18.264567158809943). Na toj adresi Konzum navodi sjedište i poslovnicu 0292. Centar se koristi samo kao polazište simulacije i nije stvarno skladište.
@@ -42,6 +44,8 @@ U CSV matricama prvi red i prva kolona su ID-jevi. Red je polazište, a kolona o
 Matrica za 30 marketa nema ID-jeve. Indeks 0 je centar, a indeksi 1–30 idu redom kao marketi u `lokacije_30.csv`. Identična je odgovarajućem dijelu matrice za 100, pa se za obje instance koriste CSV matrice.
 
 Udaljenost i vrijeme od A do B ne moraju biti isti kao od B do A. Ista matrica `driving-car` koristi se za kombi i kamion.
+
+**Ponavljanje:** `python src/prikupi_matrice.py` (treba ORS ključ) ponovo preuzima matrice u `data/ponovo/` i ispisuje koliko se razlikuju od sačuvanih.
 
 **Adresa servisa:** `https://api.heigit.org/openrouteservice/v2/matrix/driving-car`. Stara adresa `api.openrouteservice.org` ugašena je 24.11.2026. Nove instance iz aplikacije koriste isti servis i profil, ali noviji OSM graf, pa se vrijednosti mogu malo razlikovati od sačuvanih.
 

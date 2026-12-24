@@ -109,3 +109,11 @@ Algoritmi:
 	- Ispravljene su i starije sitnice: provjera matrica nije gledala udaljenosti, main.py je preskakao dio provjera kad market nije posjećen, pad jednog pokretanja prekidao je cijelo poređenje, a SA je javljao neuspjeh na instanci s nekoliko marketa samo za kombi, jer nije imao iz čega procijeniti T0.
 	- Nova instanca još nije isprobana s pravim openrouteservice ključem.
 	- Rađeno uz pomoć Claudea.
+
+24.12.2026. - Raspored repozitorija, GitHub Pages i telefon
+	- Repozitorij je podijeljen u foldere: src (kod), data (podaci), docs (dokumentacija), a web, provjere i rezultati su ostali gdje su bili. Podaci nisu mijenjani.
+	- Aplikacija je objavljena na GitHub Pages. Pages ne može pokretati Python server, pa isti Python kod radi u pregledniku pomoću Pyodidea. Prepisivanje algoritama u JavaScript je odbačeno, jer bi postojale dvije verzije istog algoritma. Isti seed na instanci s 30 marketa daje isti trošak kao u rezultati/pokretanja.csv.
+	- Na telefonu je pozadina karte bila crna, a 3D maketa premala. Razmatrana je posebna autokarta za telefone, ali bi to bila druga stranica za održavanje. Umjesto toga telefoni i tableti odmah dobijaju ravnu 2D kartu, bez sjene i sunca.
+	- Ispravljeno: klik na vozilo ili na „Nova instanca“ prije nego što se sve učita ostavljao je mapu u pogrešnom prikazu.
+	- Dodane skripte prikupi_lokacije.py (Overpass) i prikupi_matrice.py (openrouteservice). Rezultat upisuju u data/ponovo/ i porede ga sa sačuvanim podacima, koje ne diraju, jer su iz njih izračunati svi rezultati.
+	- Rađeno uz pomoć Claudea.

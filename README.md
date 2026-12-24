@@ -31,6 +31,8 @@ python src/main.py                       # stari validator na početnom rješenj
 
 # podaci (već su u repozitoriju, ovo služi za ponavljanje)
 python src/generisi_podatke.py   # logistika_30.json i logistika_100.json iz pravila (seed 21122026)
+python src/prikupi_lokacije.py   # traži Konzume u OSM-u i poredi ih sa sačuvanim (internet)
+python src/prikupi_matrice.py    # ponovo preuzima cestovne matrice i poredi ih (internet i ORS ključ)
 python src/prikupi_osm.py        # ponovo preuzima OSM podatke (internet, oko 2,5 min)
 
 # podešavanje parametara (tabu nekoliko minuta, SA oko 1,5 minut)
@@ -71,6 +73,8 @@ docs/       dnevnik odluka, opis podataka i trenutno stanje
 | `nova_instanca.py` | nova instanca iz aplikacije: matrice iz openrouteservicea, ulice iz OSM-a, ostalo po pravilima generatora |
 | `prikupi_puteve.py`, `putevi.py` | mreža puteva iz OSM-a i Dijkstra, samo za crtanje ruta na mapi |
 | `generisi_podatke.py` | generator logističkih podataka i početnog rješenja |
+| `prikupi_lokacije.py` | Overpass upit za sve Konzume u BiH, poredi ih sa sačuvanim kandidatima |
+| `prikupi_matrice.py` | cestovne matrice iz openrouteservicea, poredi ih sa sačuvanim |
 | `prikupi_osm.py` | preuzimanje OSM podataka o marketima i ulicama (Nominatim) |
 | `main.py` | učitava instancu i pokreće validator na početnom rješenju |
 
