@@ -7,10 +7,10 @@ const PREFIKS = 'bih-dostava/'; // localStorage je zajednički za sve stranice n
 const FOLDER = 'data/nove_instance/';
 const poljeKljuca = $('#nova [name=kljuc]');
 
-// Nova instanca ovdje traži ključ na stranici, jer nema fajla ors_kljuc.txt.
+// Nova instanca ovdje traži ključ na stranici, jer nema fajla ors_kljuc.txt. Ključ se nigdje ne sprema.
 $('#ors').hidden = false;
 poljeKljuca.required = true;
-poljeKljuca.value = localStorage[PREFIKS + 'kljuc'] ?? '';
+localStorage.removeItem(PREFIKS + 'kljuc'); // ranija verzija ga je spremala
 
 const fajlovi = {}; // nove instance: putanja -> sadržaj
 for (const [kljuc, tekst] of Object.entries(localStorage)) {
@@ -55,7 +55,6 @@ function pokreni(tijelo) {
 
 function napraviNovu(tijelo) {
   const kljuc = poljeKljuca.value.trim();
-  localStorage[PREFIKS + 'kljuc'] = kljuc;
   stanjeNove = { poruka: 'Provjeravam podatke' };
   let zadnje = stanjeNove;
   glavni.pozovi('nova', [JSON.stringify(tijelo)], { 'ors_kljuc.txt': kljuc }, poruka => {

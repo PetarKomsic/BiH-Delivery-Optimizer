@@ -43,7 +43,7 @@ python src/podesavanje_sa.py
 python src/eksperimenti.py
 ```
 
-Za pravljenje nove instance u aplikaciji treba internet i besplatan openrouteservice ključ (https://account.heigit.org), upisan u fajl `ors_kljuc.txt` u korijenu repozitorija. Na GitHub Pages ključ se upisuje u formu i ostaje u pregledniku. Sve ostalo radi bez ključa i bez interneta.
+Za pravljenje nove instance u aplikaciji treba internet i besplatan openrouteservice ključ (https://account.heigit.org), upisan u fajl `ors_kljuc.txt` u korijenu repozitorija. Na GitHub Pages ključ se upisuje u formu, šalje se samo openrouteserviceu i ne sprema se. Sve ostalo radi bez ključa i bez interneta.
 
 ## Struktura
 
