@@ -116,4 +116,6 @@ Algoritmi:
 	- Na telefonu je pozadina karte bila crna, a 3D maketa premala. Razmatrana je posebna autokarta za telefone, ali bi to bila druga stranica za održavanje. Umjesto toga telefoni i tableti odmah dobijaju ravnu 2D kartu, bez sjene i sunca.
 	- Ispravljeno: klik na vozilo ili na „Nova instanca“ prije nego što se sve učita ostavljao je mapu u pogrešnom prikazu.
 	- Dodane skripte prikupi_lokacije.py (Overpass) i prikupi_matrice.py (openrouteservice). Rezultat upisuju u data/ponovo/ i porede ga sa sačuvanim podacima, koje ne diraju, jer su iz njih izračunati svi rezultati.
+	- Nova instanca je isprobana s pravim openrouteservice ključem i radi. Ključ se na stranici ne sprema, a na računaru je u fajlu koji ne ide na GitHub.
+	- Matrice su ponovo preuzete radi provjere: 97,5 % udaljenosti i 95 % vremena razlikuje se najviše 1 % od sačuvanih. Najveća razlika je 28 % na putu od oko 3 km (0,9 km). Sačuvane matrice ostaju, jer su iz njih izračunati svi rezultati.
 	- Rađeno uz pomoć Claudea.

@@ -45,7 +45,7 @@ Matrica za 30 marketa nema ID-jeve. Indeks 0 je centar, a indeksi 1–30 idu red
 
 Udaljenost i vrijeme od A do B ne moraju biti isti kao od B do A. Ista matrica `driving-car` koristi se za kombi i kamion.
 
-**Ponavljanje:** `python src/prikupi_matrice.py` (treba ORS ključ) ponovo preuzima matrice u `data/ponovo/` i ispisuje koliko se razlikuju od sačuvanih.
+**Ponavljanje:** `python src/prikupi_matrice.py` (treba ORS ključ) ponovo preuzima matrice u `data/ponovo/` i ispisuje koliko se razlikuju od sačuvanih. Dana 24.12.2026. najviše 1 % razlikovalo se 9.846 od 10.100 udaljenosti i 9.592 od 10.100 vremena.
 
 **Adresa servisa:** `https://api.heigit.org/openrouteservice/v2/matrix/driving-car`. Stara adresa `api.openrouteservice.org` ugašena je 24.11.2026. Nove instance iz aplikacije koriste isti servis i profil, ali noviji OSM graf, pa se vrijednosti mogu malo razlikovati od sačuvanih.
 
