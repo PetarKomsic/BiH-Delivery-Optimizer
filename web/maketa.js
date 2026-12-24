@@ -19,6 +19,8 @@ const KARTON = 392;           // širina kartona s rasporedom, zajedno s razmako
 const RUB = 0.3;              // slika puteva je sa svake strane za ovoliki dio veća od scene (isto piše u stil.css)
 const VELIKI_GRADOVI = ['Sarajevo', 'Banja Luka', 'Mostar', 'Tuzla', 'Zenica', 'Bihać', 'Trebinje', 'Livno'];
 export const uzak = matchMedia('(max-width:860px)');
+// Telefoni i tableti: i cijela mapa je ravna karta, bez 3D ploče, sjene i sunca (isti uslov je u stil.css).
+const ravna = matchMedia('(max-width:860px), (pointer:coarse)');
 
 const scena = $('#scena');
 const zivo = $('#zivo');
@@ -76,15 +78,16 @@ function prorijedi(tacke, razmak) {
 // ---------- kamera ----------
 
 function kameraModela() {
+  if (ravna.matches) return kameraZa(obris, NAJVECE_UVECANJE, false);
   const r = Math.max(...obris.map(t => Math.hypot(...t)));
   const s = Math.min(sirina * 0.5 / r, visina * 0.425 / r / MODEL.nagib);
   return { cx: 0, cy: 0, ex: sirina / 2, ey: visina * 0.56, s, ...MODEL };
 }
 
 /** Ravna kamera u kojoj se vide sve date tačke. Desno ostaje mjesta za karton, dolje za dugmad. */
-function kameraZa(tacke, najvise = NAJVECE_UVECANJE) {
+function kameraZa(tacke, najvise = NAJVECE_UVECANJE, karton = !uzak.matches) {
   const [x1, y1, x2, y2] = okvir(tacke);
-  const rub = uzak.matches ? 34 : 56, desno = uzak.matches ? rub : KARTON + rub, dolje = 84;
+  const rub = uzak.matches ? 24 : 56, desno = karton ? KARTON + rub : rub, dolje = 84;
   const w = sirina - rub - desno, h = visina - rub - dolje;
   const s = Math.min(w / (x2 - x1 || 0.01), h / (y2 - y1 || 0.01), najvise);
   return { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, ex: rub + w / 2, ey: rub + h / 2, s, ...RAVNO };
@@ -196,7 +199,7 @@ const kljucPuteva = () => `${matrica()} ${uvecano()} ${sirina} ${visina}`;
 function traziPuteve() {
   if (crta) return; // kad završi, pomjeriPuteve provjeri treba li nova slika
   crta = true;
-  crtac.postMessage({ kljuc: kljucPuteva(), verzija, m: brojeviMatrice(), rub: RUB, sirina, visina, gustoca: devicePixelRatio, uvecano: uvecano(), ploca: mrezaPloce });
+  crtac.postMessage({ kljuc: kljucPuteva(), verzija, m: brojeviMatrice(), rub: RUB, sirina, visina, gustoca: Math.min(devicePixelRatio, 2), uvecano: uvecano(), ploca: mrezaPloce, kopno: ravna.matches ? obris : null });
 }
 
 crtac.onmessage = ({ data }) => {
@@ -406,7 +409,7 @@ function crtajVrijeme(t) {
   sada = t;
   if (!inst || nacin === 'nova' || !$('#zgrada')) return;
   const { od, do: kraj } = inst.centar, dio = (t - od) / (kraj - od);
-  const svjetlo = nacin === 'model' ? 0.15 + 0.85 * Math.sin(Math.PI * dio) : 1;
+  const svjetlo = nacin === 'model' && !ravna.matches ? 0.15 + 0.85 * Math.sin(Math.PI * dio) : 1;
   $$('.dan').forEach(sloj => { sloj.style.opacity = svjetlo.toFixed(3); });
   crtajSunce(t, dio);
 
@@ -418,7 +421,8 @@ function crtajVrijeme(t) {
     }).join(''));
   }
   const mala = uzak.matches ? 0.75 : 1;
-  if (nacin === 'ruta') $('#zgrada').innerHTML = znakCentra(naEkran(mjesto(inst.centar.tacka)));
+  const velicina = nacin === 'model' && ravna.matches ? 0.75 : mala * (1.5 - 0.5 * kamera.visina); // na ravnom pregledu manja, da ne pokriju kartu
+  if (nacin === 'ruta' || ravna.matches) $('#zgrada').innerHTML = znakCentra(naEkran(mjesto(inst.centar.tacka)));
   else $('#zgrada').innerHTML = tijelo(mjesto(inst.centar.tacka), 0, ZGRADA, mala).map((d, i) => `<path class="strana${i + 1}" d="${d}"/>`).join('');
 
   rute.forEach((r, i) => {
@@ -439,7 +443,7 @@ function crtajVrijeme(t) {
     const dx = ispred[0] - p.tacka[0], dy = ispred[1] - p.tacka[1];
     if (Math.hypot(dx, dy) > 0.02) r.smjer = Math.atan2(dy, dx);
     r.smjer ??= 0;
-    vozilo(r, p.tacka, mala * (1.5 - 0.5 * kamera.visina)).forEach((s, j) => r.auto.children[j].setAttribute('d', s));
+    vozilo(r, p.tacka, velicina).forEach((s, j) => r.auto.children[j].setAttribute('d', s));
     const [x, y] = naEkran(p.tacka), natpis = r.auto.lastChild;
     natpis.setAttribute('x', x.toFixed(1));
     natpis.setAttribute('y', (y - 17 - 7 * kamera.visina).toFixed(1));
@@ -459,7 +463,7 @@ function luk() {
 const vrijemeTekst = t => (inst.ravan ? broj(t) : sat(t));
 
 function crtajLuk() {
-  if (nacin !== 'model' || !rute.length) { $('#luk')?.replaceChildren(); return; }
+  if (nacin !== 'model' || !rute.length || ravna.matches) { $('#luk')?.replaceChildren(); return; }
   if ($('#sunce')) return;
   const { tacka } = luk(), { od, do: kraj } = inst.centar;
   const natpis = (f, t) => { const [x, y] = tacka(f); return `<text class="kraj" x="${x}" y="${y + 24}">${vrijemeTekst(t)}</text>`; };
@@ -690,6 +694,11 @@ export function prikaziRute(lista, putevi) {
 
 export const prikaziVrijeme = crtajVrijeme;
 
+/** Na telefonu su dugmad i raspored ispod karte, pa se poslije izbora stranica vrati na nju. */
+function pokaziKartu() {
+  if (uzak.matches) scena.scrollIntoView({ behavior: MIRNO ? 'auto' : 'smooth' });
+}
+
 export function izaberiRutu(i) {
   izabrana = i;
   const oznaci = () => {
@@ -701,6 +710,7 @@ export function izaberiRutu(i) {
     scena.classList.add('vraca'); // dok se kamera vraća crta se samo stara ruta, a ostale se pojave na kraju
   } else {
     oznaci();
+    pokaziKartu();
     const r = rute[i];
     r.dionice = pripremi(r, r.putevi, 0); // na ravnoj karti se vidi svaka krivina
     r.spojeno = { i: -1 };
@@ -721,11 +731,13 @@ export function prikaziStanicu(k) {
   const tacka = mjesto(inst.marketi[rute[izabrana].stanice[k][0]].tacka);
   idi(kameraZa([tacka], Math.max(60, kamera.s)), 600);
   uzivo.naStanicu(k);
+  pokaziKartu();
 }
 
 export function postavljanje(da) {
   postaviNacin(da ? 'nova' : 'model');
   scena.classList.remove('vraca', 'vraceno');
+  if (da) pokaziKartu();
   if (da) { rute = []; stubici = []; izabrana = samo = null; }
   napraviPodlogu();
   napraviZivo();

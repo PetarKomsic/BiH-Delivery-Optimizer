@@ -5,6 +5,7 @@
 
 import { okvir, uSvijet } from './svijet.js';
 
+const MORE = '#2a6c74', KOPNO = '#fbfcf8';                                               // --dan i .lice iz stil.css
 const RIJEKA = ['#8fc7d8', 2];                                                          // [boja, debljina]
 const AUTOPUT = ['#a9b8b1', 2.4], MAGISTRALA = ['#c9d3cd', 1.3];                        // cijela BiH
 const KLASE = [['#a9b8b1', 3.6], ['#c9d3cd', 2.8], ['#d3dcd7', 1.8], ['#e0e7e2', 1.2]]; // uvećano: autoput, magistralni, regionalni, lokalni
@@ -21,12 +22,14 @@ podloga.then(() => preuzmi('putevi_bih.json')).then(({ cvorovi, dionice }) => {
   postMessage({ stiglaMreza: true });
 });
 
-/** m je kamera kao matrica, rub koliko je slika veća od scene, a ploca linije benchmark ploče (ili null). */
+/** m je kamera kao matrica, rub koliko je slika veća od scene, a ploca linije benchmark ploče (ili null).
+ *  kopno je rub ploče na telefonu, inače null. Neki telefoni prozirnu sliku prikažu na crnoj podlozi, pa se
+ *  tamo crtaju i pozadina i kopno, i slika nema prozirnih dijelova. */
 onmessage = async ({ data }) => {
-  const { m, rub, sirina, visina, gustoca, uvecano, ploca } = data;
+  const { m, rub, sirina, visina, gustoca, uvecano, ploca, kopno } = data;
   const osnovno = await podloga;
   const platno = new OffscreenCanvas(Math.round((1 + 2 * rub) * sirina * gustoca), Math.round((1 + 2 * rub) * visina * gustoca));
-  const c = platno.getContext('2d', { willReadFrequently: true }); // crta procesor, da grafička ostane slobodna za mapu
+  const c = platno.getContext('2d', { willReadFrequently: true, alpha: !kopno }); // crta procesor, da grafička ostane slobodna za mapu
   const kamera = new DOMMatrix([gustoca, 0, 0, gustoca, rub * sirina * gustoca, rub * visina * gustoca]).multiply(new DOMMatrix(m));
   const nazad = kamera.inverse(), uvecanje = Math.hypot(kamera.a, kamera.b);
   const uglovi = [[0, 0], [platno.width, 0], [0, platno.height], [platno.width, platno.height]];
@@ -51,6 +54,15 @@ onmessage = async ({ data }) => {
     c.stroke();
   };
 
+  if (kopno) {
+    c.fillStyle = MORE;
+    c.fillRect(0, 0, platno.width, platno.height);
+    c.setTransform(kamera);
+    c.beginPath();
+    for (const [x, y] of kopno) c.lineTo(x, y);
+    c.fillStyle = KOPNO;
+    c.fill();
+  }
   c.lineJoin = c.lineCap = 'round';
   if (ploca) {
     crtaj(ploca.map(tacke => ({ tacke, okvir: okvir(tacke) })), MAGISTRALA);

@@ -115,7 +115,9 @@ svg.sloj, canvas.sloj { pointer-events: none; }
 #vrijeme { display: flex; align-items: center; gap: 14px; height: 44px; width: min(380px, 40vw); padding: 0 16px; border-radius: 9px; background: var(--gips); }
 #vrijeme output { font-weight: 700; font-stretch: 112%; }
 /* Na maketi je sunce kontrola vremena; klizač tada ostaje samo za tastaturu i čitač ekrana. */
-#scena[data-nacin=model] #vrijeme { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+@media (min-width: 860.1px) and (not (pointer: coarse)) {
+  #scena[data-nacin=model] #vrijeme { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+}
 #scena[data-nacin=model]:has(#dan:focus-visible) #sunce circle:nth-child(2) { stroke: #fff; stroke-width: 4; }
 #scena[data-nacin=model] #zum, #scena[data-nacin=nova] :is(#pusti, #vrijeme) { display: none; }
 #dan { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 32px; margin: 0; background: none; cursor: pointer; }
@@ -235,6 +237,10 @@ body.nova :is(#algoritmi, #vozila, .red) { display: none; }
   #kocke { max-height: none; }
   #sunce text { font-size: 18px; }
   #gradovi text { font-size: 11px; }
+}
+/* Telefoni i tableti: ravna karta (isti uslov je u maketa.js). */
+@media (max-width: 860px), (pointer: coarse) {
+  #sjena, #ploca-vece { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
