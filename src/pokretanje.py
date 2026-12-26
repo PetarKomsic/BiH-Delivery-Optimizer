@@ -33,7 +33,6 @@ PARAMETRI = {
     },
 }
 RAZMAK_S = 0.25  # koliko često se šalje napredak
-KAZNA = 10000  # BAM po vozilu viška, da se pretrazi uvijek isplati ukinuti ga
 
 
 def procitaj_parametre(algoritam, upisano):
@@ -61,7 +60,7 @@ def instanca_i_pocetno(ime):
 
     Pohlepna konstrukcija ne gleda broj vozila, pa kod male flote početno rješenje može tražiti vozila
     kojih nema, a SA i tabu primaju samo dopustiv početak. Zato pretraga smije koristiti onoliko vozila
-    koliko ih traži početno rješenje, ali se svako vozilo viška kažnjava (vidi Pracenje). Konačno rješenje
+    koliko ih traži početno rješenje, ali se roba u vozilima viška kažnjava (vidi Pracenje). Konačno rješenje
     se uvijek provjerava na pravoj floti: ako je vozila i dalje previše, to je neuspjeh.
     """
     if ime in VLASTITE + SVE_INSTANCE:
@@ -106,24 +105,56 @@ def za_prikaz(inst, rjesenje):
     return {"trosak": ocjena["trosak"], "km": ocjena["udaljenost"], "vozila": vozila, "greske": greske, "rute": rute}
 
 
-def visak_vozila(flota, rjesenje):
-    """Koliko vozila rješenje koristi preko onoga što firma ima."""
+def kg_viska(inst, rjesenje):
+    """Koliko kg robe voze vozila kojih firma nema. Kao višak se uzimaju vozila s najmanje robe.
+
+    Broje se kilogrami, a ne vozila, da se pretrazi isplati i prebaciti samo jedan market iz vozila viška.
+    """
     visak = 0
-    for tip, vozilo in flota.items():
-        koristi = 0
+    for tip, vozilo in inst["flota"].items():
+        tereti = []  # teret svakog korištenog vozila ovog tipa
         for ruta in rjesenje:
             if ruta["marketi"] and ruta["tip"] == tip:
-                koristi += 1
-        visak += max(0, koristi - vozilo["broj"])
+                teret = 0
+                for market_id in ruta["marketi"]:
+                    teret += inst["market_po_id"][market_id]["kolicina_kg"]
+                tereti.append(teret)
+        tereti.sort()
+        vozila_viska = len(tereti) - vozilo["broj"]
+        if vozila_viska > 0:
+            visak += sum(tereti[:vozila_viska])
     return visak
+
+
+def kazna_po_kg(inst):
+    """Kazna u BAM za svaki kg u vozilima viška.
+
+    Tolika je da i najlakši market u vozilu viška košta više od najskupljeg mogućeg plana, pa je plan
+    bez viška uvijek jeftiniji. Plan ima najviše jedno vozilo i dvije dionice puta po marketu.
+    """
+    najduza_dionica = 0
+    for red in inst["udaljenosti"]:
+        najduza_dionica = max(najduza_dionica, max(red))
+    fiksni_trosak = 0
+    trosak_po_km = 0
+    for vozilo in inst["flota"].values():
+        fiksni_trosak = max(fiksni_trosak, vozilo["fiksni_trosak_bam"])
+        trosak_po_km = max(trosak_po_km, vozilo["trosak_po_km"])
+    najskuplji_plan = len(inst["marketi"]) * (fiksni_trosak + 2 * najduza_dionica * trosak_po_km)
+
+    najlaksi = inst["marketi"][0]["kolicina_kg"]
+    for market in inst["marketi"]:
+        najlaksi = min(najlaksi, market["kolicina_kg"])
+    return (najskuplji_plan + 1) / najlaksi
 
 
 class Pracenje:
     """Radi isto što i ocijeni, a usput javlja napredak i kažnjava vozila kojih u pravoj floti nema."""
 
-    def __init__(self, red, flota, preskoci):
+    def __init__(self, red, inst, preskoci):
         self.red = red
-        self.flota = flota
+        self.inst = inst  # prava flota, a ne ona proširena za pretragu
+        self.kazna = kazna_po_kg(inst)
         self.preskoci = preskoci  # koliko prvih ocjena se ne pamti (SA ih troši na procjenu T0)
         self.broj = 0
         self.najbolji = None
@@ -134,8 +165,8 @@ class Pracenje:
         """Zbog ove metode se objekat poziva kao funkcija: pracenje(inst, rjesenje)."""
         ocjena = ocijeni(inst, rjesenje)
         self.broj += 1
-        visak = visak_vozila(self.flota, rjesenje)
-        ocjena["trosak"] += KAZNA * visak
+        visak = kg_viska(self.inst, rjesenje)
+        ocjena["trosak"] += self.kazna * visak
         if self.broj > self.preskoci and not ocjena["greske"] and not visak:
             if self.najbolji is None or ocjena["trosak"] < self.najbolji:
                 self.najbolji = ocjena["trosak"]
@@ -158,11 +189,11 @@ def _radnik(red, ime, algoritam, parametri):
         inst, za_pretragu, pocetno = instanca_i_pocetno(ime)
         start = time.perf_counter()
         if algoritam == "SA":
-            sa.ocijeni = Pracenje(red, inst["flota"], preskoci=1001)
+            sa.ocijeni = Pracenje(red, inst, preskoci=1001)
             rjesenje, _ = sa.pokreni_sa(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
                                         parametri["p0"], parametri["T_kraj"])
         else:
-            tabu.ocijeni = Pracenje(red, inst["flota"], preskoci=0)
+            tabu.ocijeni = Pracenje(red, inst, preskoci=0)
             rjesenje, _ = tabu.tabu_pretraga(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
                                              parametri["broj_kandidata"], parametri["trajanje_tabu"])
         rezultat = za_prikaz(inst, rjesenje)

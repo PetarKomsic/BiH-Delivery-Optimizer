@@ -245,9 +245,15 @@ def napravi(zahtjev, javi, seed=None):
     }
     # Ako broj vozila nije upisan: vozila iz početnog rješenja + jedno rezervno, kao za naše instance.
     rute = konstruisi_pocetno(dopuni(inst))
+    premalo_upisanih = False
+    for tip in flota:
+        if "broj" in flota[tip] and broj_ruta(rute, tip) > flota[tip]["broj"]:
+            premalo_upisanih = True
     for tip in flota:
         if "broj" not in flota[tip]:
             flota[tip]["broj"] = broj_ruta(rute, tip) + 1
+            if premalo_upisanih:  # ovaj tip mora zamijeniti vozila koja nedostaju, a više od jednog po marketu ne treba
+                flota[tip]["broj"] = len(marketi)
 
     FOLDER.mkdir(exist_ok=True)
     with open(FOLDER / f"{inst['ime']}.json", "w", encoding="utf-8") as f:

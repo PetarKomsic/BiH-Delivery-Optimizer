@@ -142,24 +142,28 @@ def provjeri_neuspjehe():
 
 
 def provjeri_flotu():
-    """Rješenje za 12 marketa po 500 kg postoji za svaku od ovih flota, pa ga oba algoritma moraju naći."""
-    flote = [
-        {"kombi": {"broj": 12}, "kamion": {"broj": 0}},
-        {"kombi": {"broj": 12}, "kamion": {"broj": 1}},
-        {"kombi": {"broj": 0}},                              # broj kamiona nije zadan
-        {"kombi": {"kapacitet_kg": 5000}},                   # kombi nosi više od kamiona
+    """Za svaki od ovih slučajeva rješenje postoji, pa ga oba algoritma moraju naći."""
+    skup_kombi = {"broj": 12, "fiksni_trosak_bam": 10000, "trosak_po_km": 100}
+    slucajevi = [  # (broj marketa, kg po marketu, flota)
+        (12, 500, {"kombi": {"broj": 12}, "kamion": {"broj": 0}}),
+        (12, 500, {"kombi": {"broj": 12}, "kamion": {"broj": 1}}),
+        (12, 500, {"kombi": {"broj": 0}}),                     # broj kamiona nije zadan
+        (12, 500, {"kombi": {"kapacitet_kg": 5000}}),          # kombi nosi više od kamiona
+        (12, 1000, {"kamion": {"broj": 1}}),                   # broj kombija nije zadan, a treba ih 8
+        (24, 1000, {"kombi": {"broj": 25}, "kamion": {"broj": 2}}),  # početno rješenje traži više kamiona
+        (12, 500, {"kombi": skup_kombi, "kamion": {"broj": 1}}),     # kombi je skuplji od svakog kamiona viška
     ]
-    for flota in flote:
-        z = zahtjev(12, **flota)
+    for broj, kg, flota in slucajevi:
+        z = zahtjev(broj, **flota)
         for m in z["marketi"]:
-            m.update(kolicina_kg=500, samo_kombi=False)
+            m.update(kolicina_kg=kg, samo_kombi=False)
         ime = nova_instanca.napravi(z, lambda tekst: None, seed=5)
         for algoritam in pokretanje.PARAMETRI:
             red = queue.Queue()
             pokretanje._radnik(red, ime, algoritam, pokretanje.procitaj_parametre(algoritam, {"budzet": 20000}))
             while not red.empty():
                 poruka = red.get()  # zadnja poruka je rezultat
-            assert "rezultat" in poruka and not poruka["rezultat"]["greske"], (flota, algoritam, poruka)
+            assert "rezultat" in poruka and not poruka["rezultat"]["greske"], (broj, kg, flota, algoritam, poruka)
 
     # Nekoliko marketa samo za kombi: početno rješenje nema dopustivog goreg susjeda za procjenu T0.
     for broj in (1, 3):
