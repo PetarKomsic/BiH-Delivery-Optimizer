@@ -35,8 +35,9 @@ import eksperimenti
 import nova_instanca
 import pokretanje
 import prikupi_matrice
-from generisi_podatke import KOLICINE, podaci_marketa, ucitaj_csv
+from generisi_podatke import KOLICINE, PJESACKE_ZONE, podaci_marketa, ucitaj_csv
 from pocetno import konstruisi_pocetno
+from provjera_podataka import greske_prozora
 from ruta import haversine_km, ucitaj_matricu
 from sa import pokreni_sa
 
@@ -108,6 +109,7 @@ def provjeri_matrice():
 
 def provjeri_novu():
     z = zahtjev(12)
+    z["marketi"].append({"ll": TACKE["2849505901"]})  # jedini market u običnoj ulici sa zabranom za kamione
     z["marketi"][0].update(kolicina_kg=777, istovar_s=1200, termin_od_s=36000, termin_do_s=43200, samo_kombi=True)
     ime = nova_instanca.napravi(z, lambda tekst: None, seed=5)
     inst, _, pocetno = pokretanje.instanca_i_pocetno(ime)
@@ -117,10 +119,14 @@ def provjeri_novu():
     for m in inst["marketi"][1:]:
         assert KOLICINE[m["format"]][0] <= m["kolicina_kg"] <= KOLICINE[m["format"]][1]
         assert m["istovar_s"] == (8 + -(-m["kolicina_kg"] // 75)) * 60
-        assert m["termin_od_s"] <= m["termin_do_s"]
-        # Pristup zavisi samo od ulice, pa mora biti isti kao za taj market u vlastitim podacima.
-        ulica = ULICE[IDS[int(m["id"])]]
+        i = int(m["id"])
+        assert greske_prozora(m, inst["centar"], inst["vremena"][0][i], inst["vremena"][i][0]) == []
+        # Pristup zavisi samo od ulice: samo kombi u pješačkoj zoni i u ulici sa zabranom za kamione.
+        ulica = ULICE[PO_TACKI[tuple(m["ll"])]]
+        oznake = ulica.get("extratags") or {}
+        samo_kombi = ulica["type"] in PJESACKE_ZONE or oznake.get("hgv") == "no"
         assert m["osm_ulica"] == ulica["type"]
+        assert (m["dozvoljena_vozila"] == ["kombi"]) == samo_kombi, m
     rjesenje, _ = pokreni_sa(inst, pocetno, seed=1, budzet=3000)
     assert not pokretanje.za_prikaz(inst, rjesenje)["greske"]
     isto = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=5))
