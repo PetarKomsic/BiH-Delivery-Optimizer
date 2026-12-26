@@ -16,8 +16,10 @@ from pathlib import Path
 KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "src"))  # da Python nađe generisi_podatke.py
 
-from generisi_podatke import CETVRT, KOLICINE, PJESACKE_ZONE, VOZILA, ucitaj_csv
+from generisi_podatke import (
+    CENTAR, CETVRT, GUSTINA_CENTAR, GUSTINA_RADIJUS_KM, KOLICINE, PJESACKE_ZONE, PROZORI, VOZILA, ucitaj_csv)
 from prikupi_osm import red_tabele
+from ruta import haversine_km
 
 
 def ucitaj_matricu(ime_fajla):
@@ -97,7 +99,40 @@ def greske_rjesenja(podaci, mat, rute):
     return greske, ukupno
 
 
-def provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
+def ocekivana_polja(opis):
+    """Gustina i tip lokacije jednog marketa, izračunati ponovo po pravilima iz PODACI.md 3.2."""
+    polozaji = {}  # svi Konzumi, pa i ovaj market
+    for red in ucitaj_csv("kandidati_158.csv"):
+        polozaji[red["@id"]] = (float(red["@lat"]), float(red["@lon"]))
+    gustina = -1  # jer petlja izbroji i sam taj market
+    for polozaj in polozaji.values():
+        if haversine_km(polozaji[opis["@id"]], polozaj) <= GUSTINA_RADIJUS_KM:
+            gustina += 1
+
+    tip = "grad"
+    if gustina == 0 and opis["selo"] == "da":
+        tip = "van_grada"
+    if gustina >= GUSTINA_CENTAR or opis["vrsta_ulice"] in PJESACKE_ZONE:
+        tip = "centar"
+    return {"tip_lokacije": tip, "gustina_1km": gustina, "format": opis["format"], "osm_ulica": opis["vrsta_ulice"]}
+
+
+def greske_prozora(m, centar, voznja_od, voznja_do):
+    """Početak i trajanje prozora moraju biti u granicama za tip lokacije. Izuzeci su zbog dostižnosti:
+    prozor počinje kasnije ako se do marketa ne stiže ranije, a kraći je ako se vozilo mora vratiti do 18:00."""
+    od_min, od_max, trajanje_min, trajanje_max = PROZORI[m["tip_lokacije"]]
+    najraniji = math.ceil((centar["otvara_s"] + voznja_od) / CETVRT) * CETVRT
+    najkasniji = (centar["zatvara_s"] - m["istovar_s"] - math.ceil(voznja_do)) // CETVRT * CETVRT
+    trajanje = m["termin_do_s"] - m["termin_od_s"]
+    greske = []
+    if not max(od_min, najraniji) <= m["termin_od_s"] <= max(od_max, najraniji):
+        greske.append(f"{m['id']}: početak prozora ne prati pravilo za {m['tip_lokacije']}")
+    if trajanje > trajanje_max or (trajanje < trajanje_min and m["termin_do_s"] != najkasniji):
+        greske.append(f"{m['id']}: trajanje prozora ne prati pravilo za {m['tip_lokacije']}")
+    return greske
+
+
+def provjeri_instancu(ime_fajla, broj_marketa, mat, osm, tabela):
     """Vraća listu grešaka za jednu instancu."""
     with open(KORIJEN / "data" / ime_fajla, encoding="utf-8") as f:
         podaci = json.load(f)
@@ -105,6 +140,8 @@ def provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
     centar = podaci["centar"]
     depot = indeks["DEPOT"]
     greske = []
+    if centar != CENTAR:
+        greske.append(f"centar je {centar}, a treba biti {CENTAR}")
 
     # Tačan broj marketa i nijedan dvaput. Sve ostale provjere idu po listi iz istog fajla,
     # pa bez ovoga market koji nedostaje (ili se ponavlja) ne bi bio primijećen.
@@ -153,6 +190,10 @@ def provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
             greske.append(f"{mid}: istovar ne prati pravilo 8 min + 1 min / 75 kg")
         if m["termin_od_s"] % CETVRT != 0 or m["termin_do_s"] % CETVRT != 0:
             greske.append(f"{mid}: prozor nije na četvrt sata")
+        for polje, vrijednost in ocekivana_polja(tabela[mid]).items():
+            if m[polje] != vrijednost:
+                greske.append(f"{mid}: {polje} je {m[polje]}, a po pravilu je {vrijednost}")
+        greske += greske_prozora(m, centar, vremena[depot][indeks[mid]], vremena[indeks[mid]][depot])
         ulica = osm["reverse"][mid]
         oznake = ulica.get("extratags") or {}
         treba_kombi = ulica["type"] in PJESACKE_ZONE or oznake.get("hgv") == "no"
@@ -183,6 +224,9 @@ def provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
         koristeno = sum(1 for r in rute if r["tip"] == tip)
         if vozilo["broj"] != koristeno + 1:
             greske.append(f"flota {tip}: {vozilo['broj']} vozila, a početno rješenje koristi {koristeno}")
+        for polje, vrijednost in VOZILA[tip].items():
+            if vozilo[polje] != vrijednost:
+                greske.append(f"flota {tip}: {polje} je {vozilo[polje]}, a po pravilu je {vrijednost}")
 
     print(f"{ime_fajla}: {len(podaci['marketi'])} marketa, {len(prozori)} različitih prozora, "
           f"samo kombi {samo_kombi}, početno rješenje {ukupno:.2f} BAM (upisano {ukupno_upisano:.2f})")
@@ -205,7 +249,7 @@ def main():
         if tabela.get(market_id) != red_tabele(market_id, opis["type"], opis["address"], osm["reverse"][market_id]):
             greske.append(f"marketi_osm.csv: red za {market_id} se ne slaže s osm_marketi_100.json")
     for ime_fajla, broj_marketa in (("logistika_30.json", 30), ("logistika_100.json", 100)):
-        for g in provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
+        for g in provjeri_instancu(ime_fajla, broj_marketa, mat, osm, tabela):
             greske.append(f"{ime_fajla}: {g}")
 
     # Isti market mora imati iste podatke u obje instance.
