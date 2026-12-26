@@ -2,7 +2,7 @@
 
 Ispisuje:
   - da li matrice imaju nedostajuće ili negativne vrijednosti i da li je dijagonala 0,
-  - da li se matrica za 30 marketa (ORS JSON) poklapa s odgovarajućim dijelom matrice za 100,
+  - da li se udaljenosti i vremena za 30 marketa (ORS JSON) poklapaju s odgovarajućim dijelom matrica za 100,
   - omjer cestovne i vazdušne udaljenosti (haversine) za sve parove udaljenije od 1 km,
   - koliko parova ima različitu udaljenost A->B i B->A,
   - najbliže parove lokacija (mogući duplikati).
@@ -56,12 +56,14 @@ def main():
                 ids_30.append(red["@id"])
     with open(PODACI / "matrix_30_response.json", encoding="utf-8") as f:
         odgovor = json.load(f)
-    razlika = 0.0
+    razlika_km = 0.0
+    razlika_s = 0.0
     for i, a in enumerate(ids_30):
         for j, b in enumerate(ids_30):
-            razlika = max(razlika, abs(odgovor["distances"][i][j] - udaljenosti[(a, b)]))
-    print(f"Najveća razlika matrice za 30 i dijela matrice za 100: {razlika} km")
-    if lose or razlika > 0:
+            razlika_km = max(razlika_km, abs(odgovor["distances"][i][j] - udaljenosti[(a, b)]))
+            razlika_s = max(razlika_s, abs(odgovor["durations"][i][j] - vremena[(a, b)]))
+    print(f"Najveća razlika matrica za 30 i dijela matrica za 100: {razlika_km} km, {razlika_s} s")
+    if lose or razlika_km > 0 or razlika_s > 0:
         print("PALO: matrice nisu ispravne", lose[:5])
         sys.exit(1)
 
