@@ -50,7 +50,7 @@ def oblik(rjesenje):
 
 
 def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=20, trajanje_tabu=20):
-    """Vraća (najbolje rješenje, njegov trošak). Troši najviše max_ocjena poziva funkcije ocijeni,
+    """Vraća (najbolje rješenje, njegov trošak). Ocijeni najviše max_ocjena susjeda (i jednom početno rješenje),
     isto kao SA s toliko iteracija, da poređenje bude pošteno.
 
     Uzorak susjeda puni se dok se ne nađe broj_kandidata dopustivih, dozvoljenih susjeda.
