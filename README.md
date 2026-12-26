@@ -22,22 +22,19 @@ python src/tabu.py            # tabu pretraga
 
 # provjere (završavaju s kodom 1 ako nešto padne)
 python provjere/provjera_podataka.py     # podaci i početna rješenja, nezavisan proračun ruta
-python provjere/provjera_algoritama.py   # optimum male instance, nezavisna provjera rješenja (oko minute)
+python provjere/provjera_algoritama.py   # optimum male instance, nezavisna provjera rješenja (oko 15 sekundi)
 python provjere/provjera_matrica.py      # cestovne matrice
 python provjere/provjera_benchmark.py    # učitane benchmark instance
 python provjere/provjera_eksperimenti.py # program za poređenje, s lažnim algoritmima
 python provjere/provjera_aplikacije.py   # server aplikacije, s lažnim ORS-om i Nominatimom
-python src/main.py                       # stari validator na početnom rješenju instance 30
 
 # podaci (već su u repozitoriju, ovo služi za ponavljanje)
 python src/generisi_podatke.py   # logistika_30.json i logistika_100.json iz pravila (seed 21122026)
-python src/prikupi_lokacije.py   # traži Konzume u OSM-u i poredi ih sa sačuvanim (internet)
 python src/prikupi_matrice.py    # ponovo preuzima cestovne matrice i poredi ih (internet i ORS ključ)
-python src/prikupi_osm.py        # ponovo preuzima OSM podatke (internet, oko 2,5 min)
+python src/prikupi_osm.py        # tabela marketi_osm.csv iz sačuvanog OSM odgovora (ako odgovora nema, preuzima ga, oko 4 min)
 
-# podešavanje parametara (tabu nekoliko minuta, SA oko 1,5 minut)
-python src/podesavanje_tabu.py
-python src/podesavanje_sa.py
+# podešavanje parametara (oba algoritma, oko 2 minute na 12 jezgara)
+python src/podesavanje.py
 
 # poređenje SA i tabua na svih 10 instanci (oko 13 min na 12 jezgara), pravi rezultati/
 python src/eksperimenti.py
@@ -60,23 +57,21 @@ docs/       dnevnik odluka, opis podataka i trenutno stanje
 |---|---|
 | `ruta.py` | učitavanje instance i simulacija jedne rute iz matrica |
 | `ocjena.py` | ocjena cijelog rješenja: trošak i sva prekršena ograničenja |
-| `validator.py` | provjere ograničenja: posjete, flota, pristup, vrijeme, kapacitet |
+| `pocetno.py` | početno rješenje: iz JSON-a ili pohlepno napravljeno |
 | `susjedi.py` | male promjene rješenja: zamjena, premještanje, razmjena repova, promjena tipa vozila |
 | `sa.py` | simulirano kaljenje |
 | `tabu.py` | tabu pretraga |
-| `podesavanje_tabu.py`, `podesavanje_sa.py` | izbor parametara na posebnim seedovima |
+| `podesavanje.py` | izbor parametara za SA i tabu na posebnim seedovima |
 | `benchmark.py` | učitavanje Solomon i Liu–Shen instanci iz `data/benchmark/` |
 | `eksperimenti.py` | poređenje algoritama, pravi folder `rezultati/` |
 | `aplikacija.py` | server aplikacije s mapom |
 | `u_pregledniku.py` | aplikacija bez servera, za GitHub Pages |
 | `pokretanje.py` | pokreće algoritam u posebnom procesu i javlja napredak aplikaciji |
 | `nova_instanca.py` | nova instanca iz aplikacije: matrice iz openrouteservicea, ulice iz OSM-a, ostalo po pravilima generatora |
-| `prikupi_puteve.py`, `putevi.py` | mreža puteva iz OSM-a i Dijkstra, samo za crtanje ruta na mapi |
-| `generisi_podatke.py` | generator logističkih podataka i početnog rješenja |
-| `prikupi_lokacije.py` | Overpass upit za sve Konzume u BiH, poredi ih sa sačuvanim kandidatima |
+| `putevi.py` | Dijkstra po mreži puteva iz `data/putevi_bih.json`, samo za crtanje ruta na mapi |
+| `generisi_podatke.py` | generator logističkih podataka |
 | `prikupi_matrice.py` | cestovne matrice iz openrouteservicea, poredi ih sa sačuvanim |
-| `prikupi_osm.py` | preuzimanje OSM podataka o marketima i ulicama (Nominatim) |
-| `main.py` | učitava instancu i pokreće validator na početnom rješenju |
+| `prikupi_osm.py` | OSM podaci o marketima i ulicama (Nominatim), pravi tabelu `marketi_osm.csv` |
 
 U `web/` `app.js` vodi stranicu, `maketa.js` crta mapu, `crtac.js` puteve ispod nje, a `nova.js` je forma za novu instancu.
 

@@ -119,3 +119,13 @@ Algoritmi:
 	- Nova instanca je isprobana s pravim openrouteservice ključem i radi. Ključ se na stranici ne sprema, a na računaru je u fajlu koji ne ide na GitHub.
 	- Matrice su ponovo preuzete radi provjere: 97,5 % udaljenosti i 95 % vremena razlikuje se najviše 1 % od sačuvanih. Najveća razlika je 28 % na putu od oko 3 km (0,9 km). Sačuvane matrice ostaju, jer su iz njih izračunati svi rezultati.
 	- Rađeno uz pomoć Claudea.
+
+26.12.2026. - Pojednostavljenje koda
+	- Razlog: dio koda je bio pretežak za objasniti, s više petlji i uslova u jednoj liniji. Cilj je bio lakši kod uz potpuno iste rezultate.
+	- OSM podaci: generator je čitao cijeli odgovor servisa, a trebaju mu samo format prodavnice, vrsta ulice, zabrana za kamione i selo. Sada su u tabeli marketi_osm.csv, jedan red po marketu. Sirovi odgovor ostaje kao dokaz izvora, a provjera_podataka.py poredi tabelu s njim.
+	- Složene linije su raspisane u obične petlje i male funkcije, a komentari su skraćeni. Početno rješenje je izdvojeno u pocetno.py.
+	- Uklonjeno: validator.py i main.py (posjete i broj vozila sada broji ocjena.py, a ostalo provjeravaju ruta.py i folder provjere), prikupi_lokacije.py i prikupi_puteve.py (podaci su sačuvani i više se ne preuzimaju, a upit za lokacije je u PODACI.md). Dvije skripte za podešavanje spojene su u podesavanje.py.
+	- Ispravljene su četiri greške u dijelu za nove instance: početno rješenje je biralo najmanje umjesto najjeftinijeg vozila, dalek market je nekad odbijen iako se može poslužiti, poruka o grešci je navodila i markete koji nisu problem, a slučajno razmješteni marketi su mogli pasti na isto mjesto. Vlastite instance nisu bile pogođene. Za sve četiri postoji test u provjera_aplikacije.py.
+	- Razmatrano i odbačeno: pamćenje već izračunatih ruta. Zajedno s uklanjanjem validatora ubrzalo je algoritme oko 3 puta na vlastitim instancama, ali bi dodalo kod koji treba objasniti, a brzina nije problem.
+	- Provjera: logistika_30.json i logistika_100.json su nepromijenjeni, a seed 1 na svih 10 instanci daje iste rute i trošak kao u rezultati/pokretanja.csv. Svih 400 pokretanja nije ponovljeno.
+	- Rađeno uz pomoć Claudea.

@@ -6,7 +6,14 @@ Opis svih datoteka s podacima, njihovog izvora, formata i provjera. Datoteke su 
 
 **Izvor:** OpenStreetMap, izvoz preko Overpass Turba, 16.11.2026. Traženi su objekti s nazivom ili brendom Konzum unutar Bosne i Hercegovine. Izvoz bez limita dao je 159 zapisa.
 
-**Ponavljanje:** `python src/prikupi_lokacije.py` šalje upit napisan naknadno prema ovom opisu i poredi rezultat sa sačuvanim kandidatima. Rezultat upisuje u `data/ponovo/`, a sačuvane podatke ne mijenja.
+**Ponavljanje:** upit ispod, napisan naknadno prema ovom opisu, može se pokrenuti na https://overpass-turbo.eu. Dana 26.12.2026. našao je 166 objekata, među njima svih 158 sačuvanih kandidata. Traži se samo po nazivu, jer svi kandidati imaju Konzum u nazivu.
+
+```
+[out:json][timeout:90];
+area["ISO3166-1"="BA"];
+nwr["name"~"konzum",i](area);
+out center;
+```
 
 **Duplikat:** tačka Maxi Konzuma u Ilijašu (node 2038703361) i obris zgrade (way 194066758) označavaju isti objekat. Zadržana je tačka s adresom, pa je ostalo 158 kandidata.
 
@@ -55,9 +62,19 @@ Od 21.12.2026 ih pravi skripta `generisi_podatke.py` (seed 21122026) po pravilim
 
 **Jedinice:** vrijeme u sekundama od ponoći, roba u kg, udaljenost u km, novac u BAM. Polja s novcem završavaju na `_bam`, a `trosak_po_km` je cijena u BAM po pređenom kilometru.
 
-### 3.1 Podaci iz OpenStreetMapa (`osm_marketi_100.json`)
+### 3.1 Podaci iz OpenStreetMapa (`marketi_osm.csv`)
 
-Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor je sačuvan, pa generator radi bez interneta.
+Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor je sačuvan u `osm_marketi_100.json`. Skripta iz njega pravi tabelu `marketi_osm.csv`, jedan red po marketu, i generator čita samo nju, bez interneta. `provjera_podataka.py` provjerava da se tabela slaže sa sirovim odgovorom.
+
+| Kolona | Značenje |
+|---|---|
+| `@id` | OSM ID marketa |
+| `format` | tip prodavnice (`supermarket` ili `convenience`) |
+| `vrsta_ulice` | vrsta najbliže ulice |
+| `zabrana_kamiona` | `da` ako ulica ima oznaku `hgv=no` |
+| `selo` | `da` ako adresa ima selo ili zaselak (`village`, `hamlet`) |
+
+Šta je u sirovom odgovoru:
 
 - **Format prodavnice** (OSM oznaka `shop`): 79 `supermarket` i 21 `convenience` (mala prodavnica).
 - **Najbliža ulica** (OSM `highway`): residential 49, tertiary 16, primary 13, secondary 8, service 7, pedestrian 4, trg (`place=square`) 2, unclassified 1. Jedna ulica ima zabranu za teretna vozila (`hgv=no`, market 2849505901).
@@ -98,14 +115,14 @@ Isti market ima iste podatke u obje instance, jer se marketi generišu jednom za
 
 ### 3.3 Početna rješenja
 
-Pravi ih isti generator, pohlepno, rutu po rutu. U rutu se uvijek dodaje market kod kojeg istovar može najranije početi (vožnja plus čekanje na prozor), dok god to ne krši nijedno ograničenje. Dok ima neposjećenih marketa do kojih smije samo kombi, nova ruta je kombi i počinje jednim od njih. Na kraju se svaka kamionska ruta koja nosi najviše 1.100 kg prebacuje na kombi (isti put, manji trošak). Generator provjerava rješenje funkcijom `ocijeni` i prekida rad ako nije dopustivo.
+Pravi ih isti generator, pohlepno, rutu po rutu. U rutu se uvijek dodaje market kod kojeg istovar može najranije početi (vožnja plus čekanje na prozor), dok god to ne krši nijedno ograničenje. Dok ima neposjećenih marketa do kojih smije samo kombi, nova ruta je kombi i počinje jednim od njih. Na kraju ruta najvećeg vozila (kod nas kamion) dobija najjeftinije vozilo koje je može voziti. U našim podacima je to kombi čim roba stane u 1.100 kg i svi marketi na ruti dozvoljavaju kombi. Generator provjerava rješenje funkcijom `ocijeni` i prekida rad ako nije dopustivo.
 
 | Instanca | Rute | Kombi | Kamion | Flota (kombi / kamion) | Ukupni trošak | Zadnji povratak |
 |---|---|---|---|---|---|---|
 | 30 marketa | 11 | 2 | 9 | 3 / 10 | 5.778,98 BAM | 15:45:19 |
 | 100 marketa | 28 | 7 | 21 | 8 / 22 | 14.726,17 BAM | 17:24:23 |
 
-`python src/ruta.py` ponavlja oba troška iz matrica bez razlika, a `python src/main.py` (stari validator) prijavljuje da je početno rješenje dopustivo.
+`python src/ruta.py` ponavlja oba troška iz matrica bez razlika i ispisuje svako prekršeno ograničenje, a `python provjere/provjera_podataka.py` potvrđuje dopustivost nezavisnim računom.
 
 **Ograničenja:**
 - Najbliža ulica ne mora biti ulica s koje se stvarno dostavlja, a OSM rijetko ima oznake širine i nosivosti (širinu ima samo jedna od 100 ulica).
@@ -168,7 +185,7 @@ Ovi podaci ne ulaze ni u jedan izračun. Kilometri, vremena i trošak uvijek su 
 
 | Datoteka | Sadržaj | Izvor |
 |---|---|---|
-| `putevi_bih.json` | mreža puteva: 18.771 čvor i 21.970 dionica, od autoputa do lokalnog puta (`tertiary`) | OpenStreetMap preko Overpassa, 23.12.2026, skripta `prikupi_puteve.py` |
+| `putevi_bih.json` | mreža puteva: 18.771 čvor i 21.970 dionica, od autoputa do lokalnog puta (`tertiary`) | OpenStreetMap preko Overpassa, 23.12.2026 (skripta je uklonjena iz projekta 26.12.2026, jer se mreža više ne preuzima; ostala je u git historiji) |
 | `web/podloga.json` | granica, rijeke, glavne ceste i 112 naselja za podlogu | granica: Natural Earth (javno vlasništvo); ostalo: OpenStreetMap, 22.12.2026 |
 
 Podaci iz OpenStreetMapa su © OpenStreetMap contributors, licenca ODbL.

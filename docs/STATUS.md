@@ -1,5 +1,5 @@
 Početak rada: 13.11.2026.
-Zadnje ažuriranje: 24.12.2026.
+Zadnje ažuriranje: 26.12.2026.
 Trenutna faza: Seminarski rad
 Odbrana: Nepoznat datum
 
@@ -13,12 +13,13 @@ Završeno:
 	- Nezavisne provjere podataka, algoritama, benchmarka, eksperimenata i aplikacije (folder provjere/)
 	- Aplikacija s mapom: pokretanje algoritama, raspored vozila, poređenje i nova instanca (isprobana i s pravim openrouteservice ključem)
 	- Aplikacija na GitHub Pages: https://petarkomsic.github.io/BiH-Delivery-Optimizer/ (na telefonu ravna 2D karta)
-	- Skripte za ponovno preuzimanje lokacija (Overpass) i cestovnih matrica (openrouteservice)
+	- Skripta za ponovno preuzimanje cestovnih matrica (openrouteservice)
+	- Pojednostavljen kod: OSM podaci u jednoj tabeli (marketi_osm.csv), uklonjene nepotrebne skripte, složene linije raspisane u obične petlje i male funkcije
 
 Sljedeće:
 	1. Seminarski rad (rok 31.12.2026)
-	2. Priprema za odbranu: proći kroz kod, prvo susjedi.py i tabu.py
+	2. Još jedan pregled koda prije slanja na GitHub
+	3. Priprema za odbranu: ruta.py i ocjena.py, pocetno.py i susjedi.py, sa.py i tabu.py, pa ostali kod
 
 Otvoreno:
 	- Provjeriti par 679782248 / 679782249 i uparivanje sa službenim popisom Konzuma
-	- validator.py i main.py su stara provjera, koju je zamijenila ocjena.py: odlučiti da li ostaju
