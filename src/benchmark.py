@@ -1,7 +1,7 @@
 """Učitavanje benchmark instanci (Solomon 1987, Liu i Shen 1999).
 
 Instanca se vraća kao rječnik istog oblika kao logistika_30.json, uz matrice,
-da je isti kod (simulacija rute, SA, tabu, validator) može koristiti bez izmjena.
+da je isti kod (simulacija rute, ocjena, SA, tabu) može koristiti bez izmjena.
 Razlike u pravilima su zapisane u inst["pravila"].
 
 Jedinice: benchmark nema kilograme ni sekunde. Ključevi ipak zadržavaju
@@ -12,12 +12,12 @@ import json
 import math
 from pathlib import Path
 
+from ruta import marketi_po_id, napravi_indeks
+
 FOLDER = Path(__file__).resolve().parent.parent / "data" / "benchmark"
 
-# Fiksni trošak vozila za Solomonove instance. Izvor traži hijerarhijski cilj:
-# prvo što manje vozila, pa što kraća udaljenost. Ukupna udaljenost na ovim
-# instancama je ispod 3.000, pa jedno vozilo manje uvijek vrijedi više od
-# bilo koje uštede na udaljenosti. Tako hijerarhija postaje obična suma.
+# Solomon traži prvo što manje vozila, pa što kraću udaljenost. Udaljenost je uvijek ispod 3.000,
+# pa uz ovoliki fiksni trošak jedno vozilo manje vrijedi više od svake uštede na putu.
 SOLOMON_FIKSNI_TROSAK = 10000
 
 SOLOMON_INSTANCE = ["C101", "R101", "C201", "R201"]
@@ -38,12 +38,16 @@ def _ucitaj_cvorove(ime):
 
 
 def _napravi_instancu(ime, cvorovi, flota, pravila):
+    """Od čvorova iz izvora pravi rječnik istog oblika kao za naše podatke."""
     depo = cvorovi[0]
-    ids = ["DEPOT"] + [str(c["id"]) for c in cvorovi[1:]]
-    koordinate = [(c["x"], c["y"]) for c in cvorovi]
+    koordinate = []
+    for c in cvorovi:
+        koordinate.append((c["x"], c["y"]))
 
+    ids = ["DEPOT"]
     marketi = []
     for c in cvorovi[1:]:
+        ids.append(str(c["id"]))
         marketi.append({
             "id": str(c["id"]),
             "kolicina_kg": c["demand"],
@@ -54,17 +58,23 @@ def _napravi_instancu(ime, cvorovi, flota, pravila):
         })
 
     # U izvoru je vrijeme vožnje jednako udaljenosti, pa su matrice iste.
-    udaljenosti = [[euklidska(a, b) for b in koordinate] for a in koordinate]
-    vremena = [red[:] for red in udaljenosti]
+    udaljenosti = []
+    vremena = []
+    for a in koordinate:
+        red = []
+        for b in koordinate:
+            red.append(euklidska(a, b))
+        udaljenosti.append(red)
+        vremena.append(red[:])
 
     return {
         "ime": ime,
         "centar": {"id": "DEPOT", "otvara_s": depo["ready_time"], "zatvara_s": depo["due_time"]},
         "flota": flota,
         "marketi": marketi,
-        "market_po_id": {m["id"]: m for m in marketi},
+        "market_po_id": marketi_po_id(marketi),
         "ids": ids,
-        "indeks": {id_: i for i, id_ in enumerate(ids)},
+        "indeks": napravi_indeks(ids),
         "koordinate": koordinate,
         "udaljenosti": udaljenosti,
         "vremena": vremena,
@@ -85,7 +95,7 @@ def ucitaj_solomon(ime):
     pravila = {
         "izvor": "Solomon (1987)",
         "cilj": "hijerarhijski: broj vozila, pa udaljenost",
-        "zaokruzi_vrijeme": False,  # NE koristiti math.ceil kao za BiH podatke
+        "zaokruzi_vrijeme": False,
         "neogranicena_flota": False,
     }
     return _napravi_instancu(ime, cvorovi, flota, pravila)
@@ -93,9 +103,11 @@ def ucitaj_solomon(ime):
 
 def ucitaj_liu_shen(ime):
     """ime je npr. "RC101a": Solomonova instanca + podklasa troškova a, b ili c."""
-    solomon_ime, podklasa = ime[:-1], ime[-1]
+    solomon_ime = ime[:-1]  # "RC101a" -> "RC101"
+    podklasa = ime[-1]
     grupa = solomon_ime[:-2]  # "RC101" -> "RC1"
-    kolona = {"a": 1, "b": 2, "c": 3}[podklasa]
+    kolone = {"a": 1, "b": 2, "c": 3}
+    kolona = kolone[podklasa]
 
     with open(FOLDER / "liu_shen_flota.json", "r", encoding="utf-8") as fajl:
         tipovi = json.load(fajl)["grupe"][grupa]
@@ -108,8 +120,7 @@ def ucitaj_liu_shen(ime):
             "kapacitet_kg": vrijednosti[0],
             "fiksni_trosak_bam": vrijednosti[kolona],
             "trosak_po_km": 1,
-            # "Neograničeno": nikad ne treba više vozila nego kupaca.
-            "broj": broj_kupaca,
+            "broj": broj_kupaca,  # neograničena flota: više vozila nego kupaca nikad ne treba
         }
     pravila = {
         "izvor": "Liu i Shen (1999), varijanta FD",
@@ -130,7 +141,10 @@ def najbolje_objavljeno(ime):
     """Vraća zapis iz data/benchmark/najbolja_rjesenja.json za datu instancu."""
     with open(FOLDER / "najbolja_rjesenja.json", "r", encoding="utf-8") as fajl:
         tabela = json.load(fajl)
-    kljuc = "liu_shen_fd" if ime[-1] in "abc" else "solomon"
+    if ime[-1] in "abc":
+        kljuc = "liu_shen_fd"
+    else:
+        kljuc = "solomon"
     return tabela[kljuc]["instance"][ime]
 
 
@@ -142,6 +156,6 @@ def odstupanje_posto(nase, najbolje):
 if __name__ == "__main__":
     for ime in SVE_INSTANCE:
         inst = ucitaj_benchmark(ime)
-        tipovi = ", ".join(f"{t} ({v['kapacitet_kg']})" for t, v in inst["flota"].items())
+        tipovi = ", ".join(inst["flota"])
         print(f"{ime:7} {len(inst['marketi'])} kupaca, horizont {inst['centar']['zatvara_s']}, "
               f"tipovi: {tipovi}, najbolje: {najbolje_objavljeno(ime)}")

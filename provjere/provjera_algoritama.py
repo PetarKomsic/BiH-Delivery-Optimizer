@@ -8,7 +8,7 @@
    moraju prijaviti baš to kršenje (traži se ključna riječ u poruci, ne bilo koja greška).
 4. Budžet: algoritam ne smije pozvati ocijeni više puta nego što mu budžet dozvoljava.
 
-Pokretanje iz bilo kojeg foldera:  python provjere/provjera_algoritama.py   (oko minute)
+Pokretanje iz bilo kojeg foldera:  python provjere/provjera_algoritama.py   (oko 15 sekundi)
 Završava s kodom 1 ako ijedna provjera padne.
 """
 import copy
@@ -21,15 +21,15 @@ KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "src"))  # moduli projekta
 sys.path.insert(0, str(KORIJEN / "provjere"))
 
-import sa  # noqa: E402  (cijeli modul, da provjera budžeta može zamijeniti sa.ocijeni)
-import tabu  # noqa: E402
-from benchmark import ucitaj_benchmark  # noqa: E402
-from generisi_podatke import konstruisi_pocetno  # noqa: E402
-from ocjena import ocijeni  # noqa: E402
-from provjera_podataka import greske_rjesenja  # noqa: E402
-from ruta import ucitaj_instancu  # noqa: E402
-from sa import dodaj_prazne_rute, pocetno_iz_json, pokreni_sa  # noqa: E402
-from tabu import tabu_pretraga  # noqa: E402
+import sa  # cijeli modul, da provjera budžeta može zamijeniti sa.ocijeni
+import tabu
+from benchmark import ucitaj_benchmark
+from ocjena import ocijeni
+from pocetno import dodaj_prazne_rute, konstruisi_pocetno, pocetno_iz_json
+from provjera_podataka import greske_rjesenja
+from ruta import ucitaj_instancu
+from sa import pokreni_sa
+from tabu import tabu_pretraga
 
 BROJ_POZIVA = 0  # koliko puta je pozvana brojeca_ocjena (provjera budžeta)
 MALI_MARKETI = ["679782249", "679782248", "1307550382", "1676579186", "1232188447"]
@@ -37,20 +37,26 @@ MALI_MARKETI = ["679782249", "679782248", "1307550382", "1676579186", "123218844
 
 def sva_rjesenja(market_ids, tipovi):
     """Sva rješenja za listu marketa: svaki redoslijed, svaka podjela na rute, svaki tip rute."""
+    rjesenja = []
     for redoslijed in permutations(market_ids):
-        # rez[i] == True znači: poslije i-tog marketa u redoslijedu počinje nova ruta
+        # Svaki rez kaže da li između dva susjedna marketa počinje nova ruta.
         for rezovi in product([False, True], repeat=len(market_ids) - 1):
             rute = []
             trenutna = [redoslijed[0]]
-            for market_id, rez in zip(redoslijed[1:], rezovi):
-                if rez:
+            for i in range(len(rezovi)):
+                market_id = redoslijed[i + 1]
+                if rezovi[i]:
                     rute.append(trenutna)
                     trenutna = [market_id]
                 else:
                     trenutna.append(market_id)
             rute.append(trenutna)
             for tipovi_ruta in product(tipovi, repeat=len(rute)):
-                yield [{"tip": t, "marketi": r} for t, r in zip(tipovi_ruta, rute)]
+                rjesenje = []
+                for i in range(len(rute)):
+                    rjesenje.append({"tip": tipovi_ruta[i], "marketi": rute[i]})
+                rjesenja.append(rjesenje)
+    return rjesenja
 
 
 def provjeri_malu_instancu():

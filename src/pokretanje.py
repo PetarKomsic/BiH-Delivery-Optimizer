@@ -12,19 +12,28 @@ import sa
 import tabu
 from benchmark import SVE_INSTANCE
 from eksperimenti import VLASTITE, greske_rjesenja, ucitaj
-from generisi_podatke import konstruisi_pocetno
 from nova_instanca import ucitaj_novu
 from ocjena import ocijeni
+from pocetno import broj_ruta, dodaj_prazne_rute, konstruisi_pocetno
 from ruta import simuliraj_rutu
 
-# parametar -> (najmanje, najviše, podrazumijevano). Podrazumijevane vrijednosti su iz podešavanja.
-ZAJEDNICKI = {"budzet": (2000, 1000000, 100000), "seed": (0, 10**9, 1)}
+# parametar -> (najmanje, najviše, podrazumijevano)
 PARAMETRI = {
-    "SA": {**ZAJEDNICKI, "p0": (0.01, 0.99, 0.2), "T_kraj": (0.001, 1000, 1)},
-    "tabu": {**ZAJEDNICKI, "broj_kandidata": (1, 500, 20), "trajanje_tabu": (0, 500, 20)},
+    "SA": {
+        "budzet": (2000, 1000000, 100000),
+        "seed": (0, 10**9, 1),
+        "p0": (0.01, 0.99, 0.2),
+        "T_kraj": (0.001, 1000, 1),
+    },
+    "tabu": {
+        "budzet": (2000, 1000000, 100000),
+        "seed": (0, 10**9, 1),
+        "broj_kandidata": (1, 500, 20),
+        "trajanje_tabu": (0, 500, 20),
+    },
 }
-RAZMAK_S = 0.25  # napredak se šalje najviše četiri puta u sekundi
-KAZNA = 10000  # BAM po vozilu viška, mnogo više od bilo koje uštede, pa se pretrazi uvijek isplati da ga ukine
+RAZMAK_S = 0.25  # koliko često se šalje napredak
+KAZNA = 10000  # BAM po vozilu viška, da se pretrazi uvijek isplati ukinuti ga
 
 
 def procitaj_parametre(algoritam, upisano):
@@ -34,12 +43,17 @@ def procitaj_parametre(algoritam, upisano):
         vrijednost = upisano.get(ime, obicno)
         if type(vrijednost) not in (int, float) or not najmanje <= vrijednost <= najvise:
             raise ValueError(f"Parametar {ime} mora biti broj od {najmanje} do {najvise}.")
-        parametri[ime] = vrijednost if ime in ("p0", "T_kraj") else int(vrijednost)
+        if ime not in ("p0", "T_kraj"):
+            vrijednost = int(vrijednost)
+        parametri[ime] = vrijednost
     return parametri
 
 
 def ucitaj_bilo_koju(ime):
-    return ucitaj(ime)[0] if ime in VLASTITE + SVE_INSTANCE else ucitaj_novu(ime)
+    if ime in VLASTITE + SVE_INSTANCE:
+        inst, _ = ucitaj(ime)
+        return inst
+    return ucitaj_novu(ime)
 
 
 def instanca_i_pocetno(ime):
@@ -57,28 +71,33 @@ def instanca_i_pocetno(ime):
     rute = konstruisi_pocetno(inst)
     flota = {}
     for tip, vozilo in inst["flota"].items():
-        potrebno = sum(1 for r in rute if r["tip"] == tip)
-        flota[tip] = {**vozilo, "broj": max(vozilo["broj"], potrebno)}
-    za_pretragu = {**inst, "flota": flota}
-    return inst, za_pretragu, sa.dodaj_prazne_rute(za_pretragu, rute)
+        flota[tip] = dict(vozilo)
+        flota[tip]["broj"] = max(vozilo["broj"], broj_ruta(rute, tip))
+    za_pretragu = dict(inst)
+    za_pretragu["flota"] = flota
+    return inst, za_pretragu, dodaj_prazne_rute(za_pretragu, rute)
 
 
 def za_prikaz(inst, rjesenje):
     """Rješenje sa svime što stranica prikazuje. Vremena i troškovi se računaju ponovo iz matrica."""
     rute = []
-    vozila = {tip: 0 for tip in inst["flota"]}
+    vozila = {}
+    for tip in inst["flota"]:
+        vozila[tip] = 0
     for ruta in rjesenje:
         if not ruta["marketi"]:
             continue
         r = simuliraj_rutu(inst, ruta["tip"], ruta["marketi"])
         vozila[ruta["tip"]] += 1
+        stanice = []
+        for d in r["dostave"]:
+            stanice.append([d["id"], d["dolazak_s"], d["pocetak_istovara_s"]])
         rute.append({
             "tip": ruta["tip"], "km": r["udaljenost_km"], "trosak": r["trosak_bam"], "kg": r["teret_kg"],
-            "povratak": r["povratak_s"],
-            "stanice": [[d["id"], d["dolazak_s"], d["pocetak_istovara_s"]] for d in r["dostave"]],
+            "povratak": r["povratak_s"], "stanice": stanice,
         })
     ocjena = ocijeni(inst, rjesenje)
-    # Druga, nezavisna provjera istih ograničenja (ista kao u eksperimenti.py).
+    # Druga, nezavisna provjera istih ograničenja.
     mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
     nezavisne_greske, nezavisni_trosak = greske_rjesenja(inst, mat, rjesenje)
     greske = ocjena["greske"] or nezavisne_greske
@@ -91,7 +110,10 @@ def visak_vozila(flota, rjesenje):
     """Koliko vozila rješenje koristi preko onoga što firma ima."""
     visak = 0
     for tip, vozilo in flota.items():
-        koristi = sum(1 for r in rjesenje if r["marketi"] and r["tip"] == tip)
+        koristi = 0
+        for ruta in rjesenje:
+            if ruta["marketi"] and ruta["tip"] == tip:
+                koristi += 1
         visak += max(0, koristi - vozilo["broj"])
     return visak
 
@@ -102,13 +124,14 @@ class Pracenje:
     def __init__(self, red, flota, preskoci):
         self.red = red
         self.flota = flota
-        self.preskoci = preskoci  # SA prvo ocijeni 1.001 rješenje samo za procjenu T0, ta se ne pamte
+        self.preskoci = preskoci  # koliko prvih ocjena se ne pamti (SA ih troši na procjenu T0)
         self.broj = 0
         self.najbolji = None
         self.rute = None
         self.zadnje = time.perf_counter()
 
     def __call__(self, inst, rjesenje):
+        """Zbog ove metode se objekat poziva kao funkcija: pracenje(inst, rjesenje)."""
         ocjena = ocijeni(inst, rjesenje)
         self.broj += 1
         visak = visak_vozila(self.flota, rjesenje)
@@ -117,10 +140,14 @@ class Pracenje:
             if self.najbolji is None or ocjena["trosak"] < self.najbolji:
                 self.najbolji = ocjena["trosak"]
                 self.rute = rjesenje
-        # Ako stranica ne čita (zatvoren tab), nova poruka se ne šalje, da se red ne napuni i proces ne ostane visiti.
+        # Nova poruka se šalje tek kad stranica pročita staru, da se red ne napuni.
         if time.perf_counter() - self.zadnje > RAZMAK_S and self.red.empty():
             self.zadnje = time.perf_counter()
-            rute = [r for r in self.rute or [] if r["marketi"]]
+            rute = []
+            if self.rute is not None:
+                for ruta in self.rute:
+                    if ruta["marketi"]:
+                        rute.append(ruta)
             self.red.put({"ocjena": self.broj, "trosak": self.najbolji, "rute": rute})
         return ocjena
 
@@ -139,8 +166,10 @@ def _radnik(red, ime, algoritam, parametri):
             rjesenje, _ = tabu.tabu_pretraga(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
                                              parametri["broj_kandidata"], parametri["trajanje_tabu"])
         rezultat = za_prikaz(inst, rjesenje)
-        red.put({"rezultat": {**rezultat, "parametri": parametri, "sekundi": time.perf_counter() - start}})
-    except ValueError as e:  # nema dopustivog početka ili T0 ne može da se procijeni
+        rezultat["parametri"] = parametri
+        rezultat["sekundi"] = time.perf_counter() - start
+        red.put({"rezultat": rezultat})
+    except ValueError as e:  # nema dopustivog početka
         red.put({"neuspjeh": str(e)})
 
 
@@ -155,7 +184,7 @@ class Pokretanje:
         self.proces.start()
 
     def stanje(self):
-        radi = self.proces.is_alive()  # pita se prije čitanja reda, da se zadnja poruka ne izgubi
+        radi = self.proces.is_alive()  # prije čitanja reda, da se zadnja poruka ne izgubi
         while True:
             try:
                 self.stanje_sada.update(self.red.get_nowait())

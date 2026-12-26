@@ -7,15 +7,16 @@ Zabranjen potez je ipak dozvoljen ako daje najbolje rješenje dosad (aspiracija)
 import random
 
 from ocjena import ocijeni
+from pocetno import pocetno_iz_json
 from ruta import ucitaj_instancu
-from sa import dodaj_prazne_rute, slucajni_susjed
+from sa import slucajni_susjed
 
 
 def gdje_je(rjesenje):
     """Vraća rječnik: ID marketa -> redni broj rute u kojoj se nalazi."""
     mjesto = {}
-    for r, ruta in enumerate(rjesenje):
-        for market_id in ruta["marketi"]:
+    for r in range(len(rjesenje)):
+        for market_id in rjesenje[r]["marketi"]:
             mjesto[market_id] = r
     return mjesto
 
@@ -41,7 +42,11 @@ def promjene(staro, novo):
 def oblik(rjesenje):
     """Rješenje bez rednih brojeva ruta: sortirana lista (tip, marketi) nepraznih ruta.
     Dva rješenja s istim oblikom su isto rješenje, samo su vozila istog tipa zamijenila mjesta."""
-    return sorted((ruta["tip"], ruta["marketi"]) for ruta in rjesenje if ruta["marketi"])
+    neprazne = []
+    for ruta in rjesenje:
+        if ruta["marketi"]:
+            neprazne.append((ruta["tip"], ruta["marketi"]))
+    return sorted(neprazne)
 
 
 def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=20, trajanje_tabu=20):
@@ -49,8 +54,8 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=20, trajanje_t
     isto kao SA s toliko iteracija, da poređenje bude pošteno.
 
     Uzorak susjeda puni se dok se ne nađe broj_kandidata dopustivih, dozvoljenih susjeda.
-    Oko 94 % susjeda je nedopustivo, pa bi u uzorku fiksne veličine (npr. 30) ostalo
-    jedan-dva dopustiva i "najbolji susjed" bi bio praktično slučajan.
+    Većina susjeda je nedopustiva (na 100 marketa oko 92 %), pa bi u uzorku fiksne veličine
+    ostalo jedan-dva dopustiva i "najbolji susjed" bi bio skoro slučajan.
     """
     rng = random.Random(seed)
     tipovi = list(inst["flota"])
@@ -61,53 +66,53 @@ def tabu_pretraga(inst, pocetno, seed, max_ocjena, broj_kandidata=20, trajanje_t
     trenutni_oblik = oblik(pocetno)
     najbolji = pocetno
     najbolji_trosak = ocjena_pocetnog["trosak"]
-    # Tabu lista: atribut -> zadnja iteracija u kojoj je zabranjeno vratiti ga.
-    tabu = {}
-    # Zadnja rješenja u kojima smo bili. Potez unutar jedne rute ne mijenja nijedan atribut,
-    # pa bez ove liste ne bi nikad bio zabranjen i pretraga bi ga mogla odmah poništiti.
+    tabu = {}  # atribut -> zadnja iteracija u kojoj je zabranjen
+    # Potez unutar jedne rute ne mijenja nijedan atribut, pa se pamte i zadnja rješenja.
     nedavni = []
     broj_ocjena = 0
     iteracija = 0
 
     while broj_ocjena < max_ocjena:
-        izabran = None  # (trošak, susjed, uklonjeni atributi, oblik)
+        izabran = None  # najbolji kandidat u ovoj iteraciji
+        izabran_trosak = None
         nadjeno = 0
         while nadjeno < broj_kandidata and broj_ocjena < max_ocjena:
             susjed = slucajni_susjed(trenutni, rng, tipovi)
-            broj_ocjena += 1  # broji se i susjed bez promjene, kao kod SA, pa petlja uvijek završi
+            broj_ocjena += 1  # broji se svaki susjed, i odbačen, pa petlja uvijek završi
             ocjena = ocijeni(inst, susjed)
             if ocjena["greske"]:
-                continue  # nedopustive odbacujemo, isto kao SA
-            # Potez koji vrati isto rješenje (zamjena marketa sa samim sobom ili zamjena dvije cijele
-            # rute istog tipa) nije pravi korak: uvijek je dopustiv i pobijedio bi svakog goreg susjeda.
+                continue
             susjed_oblik = oblik(susjed)
             if susjed_oblik == trenutni_oblik:
-                continue
+                continue  # isto rješenje, nije pravi korak
             dodano, uklonjeno = promjene(trenutni, susjed)
             zabranjen = susjed_oblik in nedavni
             for atribut in dodano:
                 if tabu.get(atribut, -1) >= iteracija:
                     zabranjen = True
-            # Aspiracija: zabranjen potez prolazi samo ako daje najbolje rješenje dosad.
             if zabranjen and ocjena["trosak"] >= najbolji_trosak:
-                continue
+                continue  # aspiracija: zabranjen prolazi samo ako je najbolji dosad
             nadjeno += 1
-            if izabran is None or ocjena["trosak"] < izabran[0]:
-                izabran = (ocjena["trosak"], susjed, uklonjeno, susjed_oblik)
+            if izabran is None or ocjena["trosak"] < izabran_trosak:
+                izabran = susjed
+                izabran_trosak = ocjena["trosak"]
+                izabran_oblik = susjed_oblik
+                izabran_uklonjeno = uklonjeno
         if izabran is None:
-            break  # budžet je potrošen prije nego što je nađen ijedan kandidat
+            break  # budžet je potrošen, a kandidata nema
 
         # U najboljeg kandidata idemo i kad je gori od trenutnog rješenja.
         nedavni.append(trenutni_oblik)
         if len(nedavni) > trajanje_tabu:
-            nedavni.pop(0)  # pamti se samo zadnjih trajanje_tabu rješenja
-        trosak, trenutni, uklonjeno, trenutni_oblik = izabran
-        # Zabrani vraćanje: market ne smije nazad u staru rutu, ruta ne smije nazad na stari tip.
-        for atribut in uklonjeno:
+            nedavni.pop(0)
+        trenutni = izabran
+        trenutni_oblik = izabran_oblik
+        # Market ne smije nazad u staru rutu, a ruta ne smije nazad na stari tip.
+        for atribut in izabran_uklonjeno:
             tabu[atribut] = iteracija + trajanje_tabu
-        if trosak < najbolji_trosak:
-            najbolji = trenutni
-            najbolji_trosak = trosak
+        if izabran_trosak < najbolji_trosak:
+            najbolji = izabran
+            najbolji_trosak = izabran_trosak
         iteracija += 1
     return najbolji, najbolji_trosak
 
@@ -134,11 +139,7 @@ if __name__ == "__main__":
     test_promjene()
     test_oblik()
     inst = ucitaj_instancu("logistika_30.json")
-    pocetno = []
-    for r in inst["pocetne_rute"]:
-        pocetno.append({"tip": r["tip"], "marketi": [d["id"] for d in r["dostave"]]})
-    pocetno = dodaj_prazne_rute(inst, pocetno)
-    najbolji, trosak = tabu_pretraga(inst, pocetno, seed=1, max_ocjena=30000)
+    najbolji, trosak = tabu_pretraga(inst, pocetno_iz_json(inst), seed=1, max_ocjena=30000)
     greske = ocijeni(inst, najbolji)["greske"]
     if greske:
         print("NEUSPJEH: konačno rješenje krši ograničenja:")

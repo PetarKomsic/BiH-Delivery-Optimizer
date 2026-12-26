@@ -25,31 +25,35 @@ from putevi import Mreza
 
 KORIJEN = Path(__file__).resolve().parent.parent
 PORT = 8000
-SACUVANI_SEED = "1"  # iz rezultati/pokretanja.csv se na početku prikazuje pokretanje s ovim seedom
+SACUVANI_SEED = "1"  # na početku se prikazuje sačuvano pokretanje s ovim seedom
 
 mreza = Mreza()
-pokretanja = {}  # algoritam -> (broj, Pokretanje); za svaki algoritam radi najviše jedno
-brojac = itertools.count(1)  # po broju tab u pregledniku zna da je rezultat od njegovog pokretanja
-nova = {"poruka": "", "ime": None, "neuspjeh": None}  # dokle je stiglo pravljenje nove instance
-brava = threading.Lock()  # zahtjevi stižu u više niti, a pokretanja i nova su zajednički
+pokretanja = {}  # algoritam -> (broj, Pokretanje)
+brojac = itertools.count(1)  # daje redni broj svakom pokretanju
+nova = {"poruka": "", "ime": None, "neuspjeh": None}
+brava = threading.Lock()  # da dvije niti ne mijenjaju iste podatke istovremeno
 
-
-# ---------- podaci za stranicu ----------
 
 def nazivi_instanci():
     """Lista (ime, naziv) svih instanci: vlastite, nove, pa benchmark."""
     lista = [("logistika_30.json", "Konzum, 30 marketa"), ("logistika_100.json", "Konzum, 100 marketa")]
-    lista += [(ime, ucitaj_novu(ime)["naziv"]) for ime in sacuvane()]
-    lista += [(ime, f"Solomon {ime}, 100 kupaca") for ime in SOLOMON_INSTANCE]
-    lista += [(ime, f"Liu–Shen {ime}, 100 kupaca") for ime in LIU_SHEN_INSTANCE]
+    for ime in sacuvane():
+        lista.append((ime, ucitaj_novu(ime)["naziv"]))
+    for ime in SOLOMON_INSTANCE:
+        lista.append((ime, f"Solomon {ime}, 100 kupaca"))
+    for ime in LIU_SHEN_INSTANCE:
+        lista.append((ime, f"Liu–Shen {ime}, 100 kupaca"))
     return lista
 
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=None)  # rezultat se pamti, pa se fajl čita samo jednom
 def konzumi():
     """ID -> tačka, mjesto i ulica za markete i centar vlastitih instanci."""
     with open(KORIJEN / "data" / "osm_marketi_100.json", encoding="utf-8") as f:
-        adrese = {str(o["osm_id"]): o["address"] for o in json.load(f)["lookup"]}
+        prodavnice = json.load(f)["lookup"]
+    adrese = {}
+    for prodavnica in prodavnice:
+        adrese[str(prodavnica["osm_id"])] = prodavnica["address"]
     opisi = {}
     for red in ucitaj_csv("lokacije_100.csv"):
         ime, ulica = naziv_mjesta(adrese[red["@id"]])
@@ -69,11 +73,15 @@ def opis_mjesta(ime, inst):
     """Vraća (tačka centra, ID marketa -> tačka, ime i ulica). Benchmark tačke su [x, y] u ravni."""
     if ime in VLASTITE:
         return centar_konzuma(), konzumi()
+    mjesta = {}
     if ime in SVE_INSTANCE:
-        tacke = dict(zip(inst["ids"], inst["koordinate"]))
-        return tacke["DEPOT"], {i: {"tacka": t, "ime": f"Kupac {i}", "ulica": ""} for i, t in tacke.items()}
-    return inst["centar"]["ll"], {m["id"]: {"tacka": m["ll"], "ime": m["ime"], "ulica": m["ulica"]}
-                                  for m in inst["marketi"]}
+        for i in range(len(inst["ids"])):
+            id_kupca = inst["ids"][i]
+            mjesta[id_kupca] = {"tacka": inst["koordinate"][i], "ime": f"Kupac {id_kupca}", "ulica": ""}
+        return inst["koordinate"][0], mjesta
+    for m in inst["marketi"]:
+        mjesta[m["id"]] = {"tacka": m["ll"], "ime": m["ime"], "ulica": m["ulica"]}
+    return inst["centar"]["ll"], mjesta
 
 
 @lru_cache(maxsize=None)
@@ -94,34 +102,49 @@ def instanca_za_stranicu(ime):
     tacka_centra, mjesta = opis_mjesta(ime, inst)
     marketi = {}
     for m in inst["marketi"]:
+        mjesto = mjesta[m["id"]]
         marketi[m["id"]] = {
-            **mjesta[m["id"]], "kg": m["kolicina_kg"], "istovar": m["istovar_s"],
+            "tacka": mjesto["tacka"], "ime": mjesto["ime"], "ulica": mjesto["ulica"],
+            "kg": m["kolicina_kg"], "istovar": m["istovar_s"],
             "od": m["termin_od_s"], "do": m["termin_do_s"], "vozila": m["dozvoljena_vozila"],
         }
     rezultati = {}
     for algoritam in PARAMETRI:
         if (ime, algoritam) in sacuvana_rjesenja():
             rute, parametri = sacuvana_rjesenja()[ime, algoritam]
-            rezultati[algoritam] = {**za_prikaz(inst, rute), "parametri": parametri}
+            rezultati[algoritam] = za_prikaz(inst, rute)
+            rezultati[algoritam]["parametri"] = parametri
+    objavljeno = None
+    if ime in SVE_INSTANCE:
+        objavljeno = najbolje_objavljeno(ime)
     return {
         "ime": ime, "ravan": ime in SVE_INSTANCE, "solomon": ime in SOLOMON_INSTANCE,
         "centar": {"tacka": tacka_centra, "od": inst["centar"]["otvara_s"], "do": inst["centar"]["zatvara_s"]},
         "flota": inst["flota"], "marketi": marketi, "rezultati": rezultati,
-        "objavljeno": najbolje_objavljeno(ime) if ime in SVE_INSTANCE else None,
+        "objavljeno": objavljeno,
     }
 
 
 def oblici_puta(ime, parovi):
     """Za svaki par ID-jeva [od, do] vraća tačke puta između njih."""
     inst = instanca_za_stranicu(ime)
-    tacke = {"DEPOT": inst["centar"]["tacka"], **{i: m["tacka"] for i, m in inst["marketi"].items()}}
-    return [mreza.put(tacke[od], tacke[do]) for od, do in parovi]
+    tacke = {"DEPOT": inst["centar"]["tacka"]}
+    for market_id, market in inst["marketi"].items():
+        tacke[market_id] = market["tacka"]
+    putevi = []
+    for od, do in parovi:
+        putevi.append(mreza.put(tacke[od], tacke[do]))
+    return putevi
+
+
+def javi_poruku(tekst):
+    nova.update(poruka=tekst)
 
 
 def napravi_u_pozadini(zahtjev):
     """Nova instanca traje oko sekundu po marketu, pa se pravi u posebnoj niti, a stranica pita dokle je."""
     try:
-        nova["ime"] = napravi(zahtjev, lambda tekst: nova.update(poruka=tekst))
+        nova["ime"] = napravi(zahtjev, javi_poruku)
     except ValueError as e:
         nova["neuspjeh"] = str(e)
     except (urllib.error.URLError, TimeoutError) as e:
@@ -131,12 +154,20 @@ def napravi_u_pozadini(zahtjev):
         nova["neuspjeh"] = "Neočekivana greška, ispisana je u terminalu."
 
 
-# ---------- HTTP ----------
+def podrazumijevani_parametri():
+    """algoritam -> {parametar: podrazumijevana vrijednost}"""
+    svi = {}
+    for algoritam in PARAMETRI:
+        svi[algoritam] = {}
+        for ime, (_, _, obicno) in PARAMETRI[algoritam].items():
+            svi[algoritam][ime] = obicno
+    return svi
+
 
 def odgovori_get(putanja, upit):
     if putanja == "/api/pocetak":
         return {"instance": nazivi_instanci(), "vozila": VOZILA, "najvise_marketa": NAJVISE_MARKETA,
-                "parametri": {a: {p: v[2] for p, v in lista.items()} for a, lista in PARAMETRI.items()}}
+                "parametri": podrazumijevani_parametri()}
     if putanja == "/api/instanca":
         return instanca_za_stranicu(poznata(upit["ime"]))
     if putanja == "/api/stanje":
@@ -200,9 +231,10 @@ def odgovor(funkcija, *argumenti):
 
 def poznata(ime):
     """Ime instance dolazi iz preglednika, pa mora biti s liste, da se ne može otvoriti bilo koji fajl."""
-    if ime not in [i for i, _ in nazivi_instanci()]:
-        raise ValueError(f"Nepoznata instanca {ime}.")
-    return ime
+    for poznato_ime, _ in nazivi_instanci():
+        if ime == poznato_ime:
+            return ime
+    raise ValueError(f"Nepoznata instanca {ime}.")
 
 
 class Zahtjev(SimpleHTTPRequestHandler):
@@ -252,15 +284,17 @@ class Zahtjev(SimpleHTTPRequestHandler):
         self.wfile.write(bajtovi)
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-cache")  # poslije izmjene koda preglednik ne drži staru stranicu
+        self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def log_message(self, *args):
-        pass  # bez ispisa svakog zahtjeva; greške se ipak ispisuju
+        pass  # bez ispisa svakog zahtjeva
 
 
 def main():
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
+    port = PORT
+    if len(sys.argv) > 1:
+        port = int(sys.argv[1])
     server = ThreadingHTTPServer(("127.0.0.1", port), Zahtjev)
     print(f"Aplikacija radi na http://localhost:{port}  (Ctrl+C za kraj)")
     try:

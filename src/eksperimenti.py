@@ -16,20 +16,20 @@ from multiprocessing import Pool
 from pathlib import Path
 
 from benchmark import SVE_INSTANCE, najbolje_objavljeno, odstupanje_posto, ucitaj_benchmark
-from generisi_podatke import konstruisi_pocetno
 from ocjena import ocijeni
+from pocetno import dodaj_prazne_rute, konstruisi_pocetno, pocetno_iz_json
 from ruta import ucitaj_instancu
-from sa import dodaj_prazne_rute, pocetno_iz_json, pokreni_sa
+from sa import pokreni_sa
 from tabu import tabu_pretraga
 
 KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "provjere"))
-from provjera_podataka import greske_rjesenja  # noqa: E402
+from provjera_podataka import greske_rjesenja
 
 FOLDER_REZULTATA = KORIJEN / "rezultati"
 VLASTITE = ["logistika_30.json", "logistika_100.json"]
 ALGORITMI = {"SA": pokreni_sa, "tabu": tabu_pretraga}
-SEEDOVI = list(range(1, 21))  # nisu seedovi na kojima su birani parametri (101-110)
+SEEDOVI = list(range(1, 21))  # različiti od seedova za podešavanje (101-110)
 BUDZET = 100000
 KOLONE = ["instanca", "algoritam", "seed", "budzet", "dopustivo", "pocetni_trosak", "trosak",
           "udaljenost", "vozila", "vozila_po_tipu", "vrijeme_s", "greske", "rute"]
@@ -58,10 +58,12 @@ def pokreni(ime, ime_algoritma, algoritam, seed, budzet):
     if abs(nezavisni_trosak - prijavljeni_trosak) > 0.01:
         greske.append(f"algoritam prijavljuje trošak {prijavljeni_trosak:.2f}, a tačan je {nezavisni_trosak:.2f}")
 
-    rute = [ruta for ruta in rjesenje if ruta["marketi"]]  # prazna ruta = vozilo se ne koristi
+    rute = []
     vozila_po_tipu = {}
-    for ruta in rute:
-        vozila_po_tipu[ruta["tip"]] = vozila_po_tipu.get(ruta["tip"], 0) + 1
+    for ruta in rjesenje:
+        if ruta["marketi"]:  # prazna ruta = vozilo se ne koristi
+            rute.append(ruta)
+            vozila_po_tipu[ruta["tip"]] = vozila_po_tipu.get(ruta["tip"], 0) + 1
     return {
         "instanca": ime, "algoritam": ime_algoritma, "seed": seed, "budzet": budzet,
         "dopustivo": not greske, "pocetni_trosak": ocijeni(inst, pocetno)["trosak"],
@@ -71,19 +73,43 @@ def pokreni(ime, ime_algoritma, algoritam, seed, budzet):
 
 
 def jedan_posao(posao):
+    """Jedno pokretanje za Pool. Ako algoritam padne, to je neuspjeh, a ostala pokretanja se nastavljaju."""
     ime, ime_algoritma, seed = posao
     try:
         return pokreni(ime, ime_algoritma, ALGORITMI[ime_algoritma], seed, BUDZET)
-    except Exception as e:  # pad jednog pokretanja je neuspjeh, a ne razlog da propadnu rezultati ostalih
-        return {**dict.fromkeys(KOLONE), "instanca": ime, "algoritam": ime_algoritma, "seed": seed, "budzet": BUDZET,
-                "dopustivo": False, "trosak": float("nan"), "greske": [f"{type(e).__name__}: {e}"]}
+    except Exception as e:
+        rezultat = {}
+        for kolona in KOLONE:
+            rezultat[kolona] = None
+        rezultat["instanca"] = ime
+        rezultat["algoritam"] = ime_algoritma
+        rezultat["seed"] = seed
+        rezultat["budzet"] = BUDZET
+        rezultat["dopustivo"] = False
+        rezultat["trosak"] = float("nan")  # nan = nije broj
+        rezultat["greske"] = [f"{type(e).__name__}: {e}"]
+        return rezultat
 
 
 def izaberi(rezultati, ime, ime_algoritma):
     """Dopustiva pokretanja jednog algoritma na jednoj instanci i broj svih pokretanja.
     Nedopustivo pokretanje je neuspjeh: ne ulazi u prosjek, nego se vidi u koloni Dopustivih."""
-    svi = [r for r in rezultati if r["instanca"] == ime and r["algoritam"] == ime_algoritma]
-    return [r for r in svi if r["dopustivo"]], len(svi)
+    dopustivi = []
+    broj_svih = 0
+    for r in rezultati:
+        if r["instanca"] == ime and r["algoritam"] == ime_algoritma:
+            broj_svih += 1
+            if r["dopustivo"]:
+                dopustivi.append(r)
+    return dopustivi, broj_svih
+
+
+def kolona_brojeva(rezultati, kljuc):
+    """Iz svakog rezultata uzima jednu vrijednost, npr. sve troškove."""
+    brojevi = []
+    for r in rezultati:
+        brojevi.append(r[kljuc])
+    return brojevi
 
 
 def permutacijski_test(a, b, ponavljanja=10000):
@@ -98,10 +124,12 @@ def permutacijski_test(a, b, ponavljanja=10000):
     puta = 0
     for _ in range(ponavljanja):
         rng.shuffle(svi)
-        razlika = abs(statistics.mean(svi[:len(a)]) - statistics.mean(svi[len(a):]))
-        if razlika >= prava - 1e-9:
+        prva_grupa = svi[:len(a)]
+        druga_grupa = svi[len(a):]
+        razlika = abs(statistics.mean(prva_grupa) - statistics.mean(druga_grupa))
+        if razlika >= prava - 1e-9:  # 1e-9 zbog zaokruživanja decimala
             puta += 1
-    return (puta + 1) / (ponavljanja + 1)
+    return (puta + 1) / (ponavljanja + 1)  # + 1: broji se i pravi raspored, pa p nikad nije 0
 
 
 def tabela_troskova(rezultati, imena):
@@ -113,18 +141,26 @@ def tabela_troskova(rezultati, imena):
             if not dopustivi:
                 redovi.append(f"| {ime} | {ime_algoritma} | 0/{broj} | NEUSPJEH | — | — | — | — | — |")
                 continue
-            t = [r["trosak"] for r in dopustivi]
+            t = kolona_brojeva(dopustivi, "trosak")
             pocetni = dopustivi[0]["pocetni_trosak"]
-            isti = sum(1 for x in t if x > pocetni - 0.01)
-            std = statistics.stdev(t) if len(t) > 1 else 0
+            isti = 0  # koliko pokretanja nije popravilo početno rješenje
+            for trosak in t:
+                if trosak > pocetni - 0.01:
+                    isti += 1
+            std = 0
+            if len(t) > 1:
+                std = statistics.stdev(t)
             redovi.append(f"| {ime} | {ime_algoritma} | {len(t)}/{broj} | {pocetni:.2f} | {statistics.mean(t):.2f} | "
                           f"{min(t):.2f} | {max(t):.2f} | {std:.2f} | {isti}/{len(t)} |")
     return "\n".join(redovi)
 
 
 def posto(nase, objavljeno):
-    # Objavljene vrijednosti su na dvije decimale, pa isto rješenje može dati -0.0; + 0.0 briše minus.
-    return f"{round(odstupanje_posto(nase, objavljeno), 1) + 0.0:.1f} %"
+    """Odstupanje kao tekst, npr. "6.2 %"."""
+    odstupanje = round(odstupanje_posto(nase, objavljeno), 1)
+    if odstupanje == 0:
+        odstupanje = 0.0  # da ne ispiše -0.0
+    return f"{odstupanje:.1f} %"
 
 
 def tabela_benchmark(rezultati, imena):
@@ -134,14 +170,20 @@ def tabela_benchmark(rezultati, imena):
               "|---|---|---|---|---|---|---|"]
     for ime in imena:
         objavljeno = najbolje_objavljeno(ime)
-        kljuc = "udaljenost" if "vozila" in objavljeno else "trosak"
+        if "vozila" in objavljeno:  # Solomon
+            kljuc = "udaljenost"
+        else:  # Liu-Shen
+            kljuc = "trosak"
         for ime_algoritma in ALGORITMI:
             dopustivi, _ = izaberi(rezultati, ime, ime_algoritma)
             if not dopustivi:
                 redovi.append(f"| {ime} | {ime_algoritma} | NEUSPJEH | — | {objavljeno[kljuc]:.2f} | — | — |")
                 continue
-            najbolji = min(dopustivi, key=lambda r: r["trosak"])  # trošak kod Solomona već sadrži vozila
-            prosjek = statistics.mean(r[kljuc] for r in dopustivi)
+            najbolji = dopustivi[0]
+            for r in dopustivi:
+                if r["trosak"] < najbolji["trosak"]:
+                    najbolji = r
+            prosjek = statistics.mean(kolona_brojeva(dopustivi, kljuc))
             redovi.append(f"| {ime} | {ime_algoritma} | {najbolji['vozila']} / {objavljeno.get('vozila', '—')} | "
                           f"{najbolji[kljuc]:.2f} | {objavljeno[kljuc]:.2f} | "
                           f"{posto(najbolji[kljuc], objavljeno[kljuc])} | "
@@ -152,20 +194,26 @@ def tabela_benchmark(rezultati, imena):
 def tabela_razlika(rezultati, imena):
     redovi = ["| Instanca | SA prosjek | Tabu prosjek | Bolji | p |", "|---|---|---|---|---|"]
     for ime in imena:
-        a = [r["trosak"] for r in izaberi(rezultati, ime, "SA")[0]]
-        b = [r["trosak"] for r in izaberi(rezultati, ime, "tabu")[0]]
+        dopustivi_sa, _ = izaberi(rezultati, ime, "SA")
+        dopustivi_tabu, _ = izaberi(rezultati, ime, "tabu")
+        a = kolona_brojeva(dopustivi_sa, "trosak")
+        b = kolona_brojeva(dopustivi_tabu, "trosak")
         if not a or not b:
             redovi.append(f"| {ime} | — | — | NEUSPJEH | — |")
             continue
         p = permutacijski_test(a, b)
-        bolji = "SA" if statistics.mean(a) < statistics.mean(b) else "tabu"
         if p >= 0.05:
             bolji = "nema dokazane razlike"
+        elif statistics.mean(a) < statistics.mean(b):
+            bolji = "SA"
+        else:
+            bolji = "tabu"
         redovi.append(f"| {ime} | {statistics.mean(a):.2f} | {statistics.mean(b):.2f} | {bolji} | {p:.4f} |")
     return "\n".join(redovi)
 
 
 def spremi(rezultati):
+    """Zapisuje pokretanja.csv i tabele.md. Vraća tekst tabela."""
     FOLDER_REZULTATA.mkdir(exist_ok=True)
     with open(FOLDER_REZULTATA / "pokretanja.csv", "w", encoding="utf-8", newline="") as f:
         pisac = csv.DictWriter(f, fieldnames=KOLONE)
@@ -191,20 +239,22 @@ def spremi(rezultati):
 
 def main():
     poslovi = []
-    for ime in reversed(VLASTITE + SVE_INSTANCE):  # najsporije (Liu-Shen) prve
+    for ime in reversed(VLASTITE + SVE_INSTANCE):  # najsporije instance prve
         for ime_algoritma in ALGORITMI:
             for seed in SEEDOVI:
                 poslovi.append((ime, ime_algoritma, seed))
     rezultati = []
-    # Pokretanja su nezavisna i određena seedom, pa paralelni rad ne mijenja rezultate, samo vrijeme_s.
-    with Pool() as procesi:
+    neuspjeha = 0
+    with Pool() as procesi:  # više pokretanja istovremeno; mijenja se samo vrijeme_s
         for r in procesi.imap(jedan_posao, poslovi):
             rezultati.append(r)
-            print(f"{len(rezultati)}/{len(poslovi)} {r['instanca']} {r['algoritam']} seed {r['seed']}: "
-                  f"{r['trosak']:.2f} {'' if r['dopustivo'] else 'NEUSPJEH: ' + '; '.join(r['greske'])}", flush=True)
+            opis = f"{len(rezultati)}/{len(poslovi)} {r['instanca']} {r['algoritam']} seed {r['seed']}"
+            print(f"{opis}: {r['trosak']:.2f}", flush=True)
+            if not r["dopustivo"]:
+                neuspjeha += 1
+                print("  NEUSPJEH:", "; ".join(r["greske"]), flush=True)
     print(spremi(rezultati))
-    neuspjeha = sum(1 for r in rezultati if not r["dopustivo"])
-    if neuspjeha:
+    if neuspjeha > 0:
         sys.exit(f"{neuspjeha} pokretanja nije dalo dopustivo rješenje.")
 
 

@@ -16,7 +16,8 @@ from pathlib import Path
 KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "src"))  # da Python nađe generisi_podatke.py
 
-from generisi_podatke import CETVRT, KOLICINE, PJESACKE_ZONE, VOZILA  # noqa: E402
+from generisi_podatke import CETVRT, KOLICINE, PJESACKE_ZONE, VOZILA, ucitaj_csv
+from prikupi_osm import red_tabele
 
 
 def ucitaj_matricu(ime_fajla):
@@ -197,6 +198,12 @@ def main():
         osm = json.load(f)
 
     greske = []
+    # Tabela koju čita generator mora se slagati sa sačuvanim OSM odgovorom.
+    tabela = {red["@id"]: red for red in ucitaj_csv("marketi_osm.csv")}
+    for opis in osm["lookup"]:
+        market_id = str(opis["osm_id"])
+        if tabela.get(market_id) != red_tabele(market_id, opis["type"], opis["address"], osm["reverse"][market_id]):
+            greske.append(f"marketi_osm.csv: red za {market_id} se ne slaže s osm_marketi_100.json")
     for ime_fajla, broj_marketa in (("logistika_30.json", 30), ("logistika_100.json", 100)):
         for g in provjeri_instancu(ime_fajla, broj_marketa, mat, osm):
             greske.append(f"{ime_fajla}: {g}")

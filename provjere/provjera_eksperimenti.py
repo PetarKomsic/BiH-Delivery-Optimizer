@@ -7,11 +7,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-import eksperimenti  # noqa: E402
-from eksperimenti import (  # noqa: E402
+import eksperimenti
+from eksperimenti import (
     permutacijski_test, pokreni, tabela_benchmark, tabela_razlika, tabela_troskova)
-from ocjena import ocijeni  # noqa: E402
-from susjedi import kopija  # noqa: E402
+from ocjena import ocijeni
+from susjedi import kopija
 
 
 def vrati_pocetno(inst, pocetno, seed, budzet):

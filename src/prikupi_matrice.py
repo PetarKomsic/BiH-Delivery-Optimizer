@@ -19,34 +19,45 @@ def upisi(putanja, ids, matrica):
     with open(putanja, "w", encoding="utf-8", newline="") as f:
         pisac = csv.writer(f)
         pisac.writerow(["id"] + ids)
-        for id_, red in zip(ids, matrica):
-            pisac.writerow([id_] + red)
+        for i in range(len(ids)):
+            pisac.writerow([ids[i]] + matrica[i])
 
 
 def najveca_i_medijan(stara, nova):
     """Razlike između dvije matrice u postocima, za sve parove različitih mjesta."""
     n = len(stara)
-    razlike = [abs(nova[i][j] - stara[i][j]) / stara[i][j] * 100
-               for i in range(n) for j in range(n) if i != j and stara[i][j] > 0]
+    razlike = []
+    for i in range(n):
+        for j in range(n):
+            if i != j and stara[i][j] > 0:
+                razlike.append(abs(nova[i][j] - stara[i][j]) / stara[i][j] * 100)
     return max(razlike), statistics.median(razlike)
+
+
+def uporedi(naziv, stara, nova):
+    najveca, medijan = najveca_i_medijan(stara, nova)
+    print(f"{naziv}: medijan razlike {medijan:.2f} %, najveća {najveca:.2f} %")
 
 
 def main():
     kljuc = ucitaj_kljuc()
     ids, stari_km = ucitaj_matricu("udaljenosti_100_km.csv")
     _, stara_vremena = ucitaj_matricu("vremena_100_s.csv")
-    # Redoslijed mjesta je isti kao u sačuvanim matricama: prvo centar, pa marketi.
+    polozaji = {}  # ID -> [širina, dužina]
     with open(PODACI / "lokacije_100.csv", encoding="utf-8") as f:
-        tacke = {red["@id"]: [float(red["@lat"]), float(red["@lon"])] for red in csv.DictReader(f)}
-    km, vremena = cestovne_matrice([tacke[id_] for id_ in ids], kljuc)
+        for red in csv.DictReader(f):
+            polozaji[red["@id"]] = [float(red["@lat"]), float(red["@lon"])]
+    tacke = []  # istim redom kao u sačuvanim matricama
+    for lokacija_id in ids:
+        tacke.append(polozaji[lokacija_id])
+    km, vremena = cestovne_matrice(tacke, kljuc)
 
     folder = PODACI / "ponovo"
     folder.mkdir(exist_ok=True)
-    for ime, naziv, stara, nova in (("udaljenosti_100_km.csv", "udaljenosti", stari_km, km),
-                                    ("vremena_100_s.csv", "vremena", stara_vremena, vremena)):
-        upisi(folder / ime, ids, nova)
-        najveca, medijan = najveca_i_medijan(stara, nova)
-        print(f"{naziv}: medijan razlike {medijan:.2f} %, najveća {najveca:.2f} %")
+    upisi(folder / "udaljenosti_100_km.csv", ids, km)
+    upisi(folder / "vremena_100_s.csv", ids, vremena)
+    uporedi("udaljenosti", stari_km, km)
+    uporedi("vremena", stara_vremena, vremena)
     print("Nove matrice su u data/ponovo/.")
 
 

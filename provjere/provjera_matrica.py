@@ -18,7 +18,7 @@ from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "src"))
-from ruta import haversine_km  # noqa: E402
+from ruta import haversine_km
 
 PODACI = KORIJEN / "data"
 
@@ -39,14 +39,21 @@ def main():
     ids, udaljenosti = ucitaj_matricu(PODACI / "udaljenosti_100_km.csv")
     _, vremena = ucitaj_matricu(PODACI / "vremena_100_s.csv")
 
-    # "not v >= 0" umjesto "v < 0" hvata i NaN.
-    lose = [k for matrica in (udaljenosti, vremena) for k, v in matrica.items()
-            if not v >= 0 or (k[0] == k[1] and v != 0)]
+    lose = []
+    for matrica in (udaljenosti, vremena):
+        for (od_id, do_id), vrijednost in matrica.items():
+            if not vrijednost >= 0:  # hvata negativne i nan
+                lose.append((od_id, do_id))
+            elif od_id == do_id and vrijednost != 0:
+                lose.append((od_id, do_id))
     print(f"Lokacija: {len(ids)}, nedostajućih, negativnih ili pogrešnih vrijednosti na dijagonali: {len(lose)}")
 
-    # Matrica za 30 marketa nema ID-jeve; redoslijed je isti kao u lokacije_30.csv (depot je prvi u ORS zahtjevu).
+    # Matrica za 30 marketa nema ID-jeve; redoslijed je isti kao u lokacije_30.csv, s centrom na početku.
     with open(PODACI / "lokacije_30.csv", encoding="utf-8") as f:
-        ids_30 = ["DEPOT"] + [r["@id"] for r in csv.DictReader(f) if r["@type"] != "depot"]
+        ids_30 = ["DEPOT"]
+        for red in csv.DictReader(f):
+            if red["@type"] != "depot":
+                ids_30.append(red["@id"])
     with open(PODACI / "matrix_30_response.json", encoding="utf-8") as f:
         odgovor = json.load(f)
     razlika = 0.0
@@ -58,8 +65,10 @@ def main():
         print("PALO: matrice nisu ispravne", lose[:5])
         sys.exit(1)
 
+    koordinate = {}
     with open(PODACI / "lokacije_100.csv", encoding="utf-8") as f:
-        koordinate = {r["@id"]: (float(r["@lat"]), float(r["@lon"])) for r in csv.DictReader(f)}
+        for red in csv.DictReader(f):
+            koordinate[red["@id"]] = (float(red["@lat"]), float(red["@lon"]))
 
     omjeri = []
     kraca_od_vazdusne = 0
@@ -76,14 +85,20 @@ def main():
           f"min {min(omjeri):.2f}, medijan {statistics.median(omjeri):.2f}, max {max(omjeri):.2f}")
     print(f"Parova gdje je cestovna kraća od vazdušne: {kraca_od_vazdusne}")
 
-    asimetricni = sum(1 for i, a in enumerate(ids) for b in ids[i + 1:]
-                      if abs(udaljenosti[(a, b)] - udaljenosti[(b, a)]) > 0.5)
+    asimetricni = 0
+    parovi = []  # (vazdušna udaljenost, a, b)
+    for i in range(len(ids)):
+        for j in range(i + 1, len(ids)):
+            a = ids[i]
+            b = ids[j]
+            if abs(udaljenosti[(a, b)] - udaljenosti[(b, a)]) > 0.5:
+                asimetricni += 1
+            parovi.append((haversine_km(koordinate[a], koordinate[b]), a, b))
     ukupno_parova = len(ids) * (len(ids) - 1) // 2
     print(f"Parova s razlikom A->B i B->A većom od 0,5 km: {asimetricni} od {ukupno_parova}")
 
-    najblizi = sorted((haversine_km(koordinate[a], koordinate[b]), a, b)
-                      for i, a in enumerate(ids) for b in ids[i + 1:])[:3]
-    for d, a, b in najblizi:
+    parovi.sort()
+    for d, a, b in parovi[:3]:
         print(f"Blizak par: {a} i {b}, vazdušno {d * 1000:.0f} m, cestovno {udaljenosti[(a, b)]} km")
 
 

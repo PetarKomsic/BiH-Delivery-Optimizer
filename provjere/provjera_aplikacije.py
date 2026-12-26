@@ -7,7 +7,8 @@ sačuvanih OSM podataka. Provjerava:
   3. premala flota i nemoguć prozor se prikazuju kao neuspjeh, a ne kao rješenje,
   4. zadani broj vozila i nosivost se poštuju kad god rješenje postoji,
   5. aplikacija sa seedom 1 daje isti trošak kao eksperimenti.py,
-  6. server odbija nepoznatu instancu, loše parametre, tuđu domenu i zahtjev koji nije JSON,
+  6. rubni slučajevi: jeftinije vozilo, dalek market, poruka o krivom marketu, različite slučajne tačke,
+  7. server odbija nepoznatu instancu, loše parametre, tuđu domenu i zahtjev koji nije JSON,
      a rezultat jednog pokretanja se ne može dobiti pod brojem drugog.
 
 Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
@@ -15,6 +16,7 @@ Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
 import csv
 import json
 import queue
+import random
 import sys
 import tempfile
 import threading
@@ -26,13 +28,14 @@ from pathlib import Path
 KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "src"))
 
-import aplikacija  # noqa: E402
-import nova_instanca  # noqa: E402
-import pokretanje  # noqa: E402
-import prikupi_matrice  # noqa: E402
-from generisi_podatke import KOLICINE, ucitaj_csv  # noqa: E402
-from ruta import ucitaj_matricu  # noqa: E402
-from sa import pokreni_sa  # noqa: E402
+import aplikacija
+import nova_instanca
+import pokretanje
+import prikupi_matrice
+from generisi_podatke import KOLICINE, podaci_marketa, ucitaj_csv
+from pocetno import konstruisi_pocetno
+from ruta import ucitaj_matricu
+from sa import pokreni_sa
 
 IDS, KM = ucitaj_matricu("udaljenosti_100_km.csv")
 _, SEKUNDE = ucitaj_matricu("vremena_100_s.csv")
@@ -49,7 +52,12 @@ def lazni_ors(tijelo, kljuc):
     mjesta = [IDS.index(PO_TACKI[(lat, lon)]) for lon, lat in tijelo["locations"]]
     izlaz = {}
     for ime, matrica in (("distances", KM), ("durations", SEKUNDE)):
-        izlaz[ime] = [[matrica[mjesta[a]][mjesta[b]] for b in tijelo["destinations"]] for a in tijelo["sources"]]
+        izlaz[ime] = []
+        for a in tijelo["sources"]:
+            red = []
+            for b in tijelo["destinations"]:
+                red.append(matrica[mjesta[a]][mjesta[b]])
+            izlaz[ime].append(red)
     return izlaz
 
 
@@ -187,6 +195,30 @@ def provjeri_flotu():
     print("zadana flota i prozori: OK")
 
 
+def provjeri_rubne_slucajeve():
+    # Početno rješenje bira jeftinije vozilo, a ne manje: kombi od 5.000 kg jeftiniji je od kamiona.
+    z = zahtjev(12, kombi={"kapacitet_kg": 5000})
+    inst = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=5))
+    assert [r["tip"] for r in konstruisi_pocetno(inst) if r["tip"] != "kombi"] == []
+
+    # Selo na 217 min vožnje, s istovarom od 3 h, može se poslužiti, pa ga nijedan seed ne smije odbiti.
+    selo = {"@id": "1", "format": "supermarket", "vrsta_ulice": "primary", "zabrana_kamiona": "ne", "selo": "da"}
+    for seed in range(1, 51):
+        podaci_marketa(random.Random(seed), selo, 0, 217 * 60, 217 * 60, zadano={"istovar_s": 3 * 3600})
+
+    # Poruka navodi samo market koji pravi problem: 1.500 kg ne staje u kombi.
+    z = zahtjev(4)
+    z["marketi"][1].update(samo_kombi=True, kolicina_kg=1500)
+    for i in (0, 2, 3):
+        z["marketi"][i]["samo_kombi"] = False
+    ocekuj_gresku("Nijedan od marketa ['2']", nova_instanca.napravi, z, lambda tekst: None)
+
+    # Slučajno razmješteni marketi su na različitim mjestima dok u području ima slobodnih raskrsnica.
+    tacke = aplikacija.mreza.slucajne_tacke(random.Random(1), 100, [[43.8563, 18.4131]])
+    assert len({tuple(t) for t in tacke}) == 100
+    print("rubni slučajevi: OK")
+
+
 def provjeri_ponovljivost():
     with open(KORIJEN / "rezultati" / "pokretanja.csv", encoding="utf-8", newline="") as f:
         ocekivano = {r["algoritam"]: float(r["trosak"]) for r in csv.DictReader(f)
@@ -269,6 +301,7 @@ def main():
         provjeri_novu()
         provjeri_neuspjehe()
         provjeri_flotu()
+        provjeri_rubne_slucajeve()
         provjeri_skriptu_matrica(Path(folder))
     provjeri_ponovljivost()
 

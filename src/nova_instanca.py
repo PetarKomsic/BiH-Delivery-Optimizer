@@ -15,18 +15,19 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from generisi_podatke import (CENTAR, VOZILA, broj_u_krugu, konstruisi_pocetno, podaci_marketa, ucitaj_csv)
-from prikupi_osm import pitaj
+from generisi_podatke import CENTAR, VOZILA, broj_u_krugu, podaci_marketa, ucitaj_csv
+from pocetno import broj_ruta, konstruisi_pocetno
+from prikupi_osm import pitaj, red_tabele
+from ruta import marketi_po_id, napravi_indeks
 
 KORIJEN = Path(__file__).resolve().parent.parent
 FOLDER = KORIJEN / "data" / "nove_instance"
 KLJUC = KORIJEN / "ors_kljuc.txt"
-# Isti servis i profil s kojim su 16.11.2026 napravljene matrice za vlastite instance.
 ORS = "https://api.heigit.org/openrouteservice/v2/matrix/driving-car"
 BLOK = 50  # ORS dozvoljava najviše 3.500 parova po zahtjevu, a 50 × 50 = 2.500
 NAJVISE_MARKETA = 100
 
-UDIO_SUPERMARKETA = 0.79  # u OSM podacima je 79 od 100 marketa supermarket, a 21 convenience
+UDIO_SUPERMARKETA = 0.79  # u našim podacima je 79 od 100 marketa supermarket
 
 # Dozvoljene granice za ono što korisnik upiše: polje -> (najmanje, najviše).
 GRANICE_MARKETA = {"kolicina_kg": (1, 40000), "istovar_s": (60, 4 * 3600),
@@ -35,8 +36,6 @@ CIJELI = ("broj", "kapacitet_kg")
 GRANICE_VOZILA = {"broj": (0, 200), "kapacitet_kg": (1, 40000),
                   "fiksni_trosak_bam": (0, 10000), "trosak_po_km": (0, 100)}
 
-
-# ---------- provjera onoga što je korisnik poslao ----------
 
 def _brojevi(ulaz, granice, naziv):
     """Uzima samo poznata polja koja su upisana i provjerava da su u granicama."""
@@ -57,7 +56,8 @@ def _brojevi(ulaz, granice, naziv):
 
 def _tacka(ll, naziv):
     """Provjerava par [širina, dužina]. BiH je otprilike između 42,5° i 45,3° N i 15,7° i 19,7° E."""
-    ispravno = isinstance(ll, list) and len(ll) == 2 and all(type(x) in (int, float) for x in ll)
+    ispravno = (type(ll) is list and len(ll) == 2
+                and type(ll[0]) in (int, float) and type(ll[1]) in (int, float))
     if not ispravno or not (42.4 <= ll[0] <= 45.4 and 15.6 <= ll[1] <= 19.8):
         raise ValueError(f"{naziv} nije u BiH.")
     return [round(ll[0], 6), round(ll[1], 6)]
@@ -78,20 +78,24 @@ def procitaj_zahtjev(zahtjev):
             podaci["samo_kombi"] = m["samo_kombi"]
         zadano.append(podaci)
     flota = {}
+    upisana_flota = zahtjev.get("flota") or {}  # {} ako korisnik nije upisao ništa
     for tip in VOZILA:
-        flota[tip] = _brojevi((zahtjev.get("flota") or {}).get(tip) or {}, GRANICE_VOZILA, tip)
+        flota[tip] = _brojevi(upisana_flota.get(tip) or {}, GRANICE_VOZILA, tip)
     return centar, tacke, zadano, flota
 
 
-# ---------- openrouteservice ----------
-
 def ucitaj_kljuc():
-    if not KLJUC.exists() or not KLJUC.read_text(encoding="utf-8").strip():
+    """Čita ORS ključ iz fajla ors_kljuc.txt."""
+    kljuc = ""
+    if KLJUC.exists():
+        kljuc = KLJUC.read_text(encoding="utf-8").strip()
+    if kljuc == "":
         raise ValueError("Nema openrouteservice ključa. Upiši ga u fajl ors_kljuc.txt u folderu projekta.")
-    return KLJUC.read_text(encoding="utf-8").strip()
+    return kljuc
 
 
 def ors_zahtjev(tijelo, kljuc):
+    """Šalje jedan zahtjev openrouteservice-u. Grešku servisa pretvara u razumljivu poruku."""
     zahtjev = urllib.request.Request(ORS, data=json.dumps(tijelo).encode(),
                                      headers={"Authorization": kljuc, "Content-Type": "application/json"})
     try:
@@ -106,32 +110,45 @@ def ors_zahtjev(tijelo, kljuc):
         raise ValueError(f"openrouteservice je vratio grešku {e.code}: {opis}") from e
 
 
+def prazna_matrica(n):
+    """Matrica n × n u kojoj još nema vrijednosti."""
+    matrica = []
+    for _ in range(n):
+        matrica.append([None] * n)
+    return matrica
+
+
 def cestovne_matrice(tacke, kljuc):
     """Matrice km i sekundi između svih tačaka, blok po blok."""
     n = len(tacke)
-    lokacije = [[lon, lat] for lat, lon in tacke]  # ORS traži obrnut redoslijed: dužina pa širina
-    udaljenosti = [[None] * n for _ in range(n)]
-    vremena = [[None] * n for _ in range(n)]
+    udaljenosti = prazna_matrica(n)
+    vremena = prazna_matrica(n)
     for i in range(0, n, BLOK):
         for j in range(0, n, BLOK):
             polazista = list(range(i, min(i + BLOK, n)))
             odredista = list(range(j, min(j + BLOK, n)))
-            # Šalju se samo tačke ovog bloka, a sources i destinations su njihovi redni brojevi u zahtjevu.
+            lokacije = []
+            for k in polazista + odredista:
+                sirina, duzina = tacke[k]
+                lokacije.append([duzina, sirina])  # ORS traži obrnut redoslijed
+            # sources i destinations su redni brojevi u listi locations.
             odgovor = ors_zahtjev({
-                "locations": [lokacije[k] for k in polazista + odredista],
+                "locations": lokacije,
                 "sources": list(range(len(polazista))),
                 "destinations": list(range(len(polazista), len(polazista) + len(odredista))),
                 "metrics": ["distance", "duration"],
                 "units": "km",
             }, kljuc)
-            for a, red_km, red_s in zip(polazista, odgovor["distances"], odgovor["durations"]):
-                udaljenosti[a][j:j + BLOK] = red_km
-                vremena[a][j:j + BLOK] = red_s
+            for r in range(len(polazista)):
+                red = polazista[r]
+                udaljenosti[red][j:j + BLOK] = odgovor["distances"][r]
+                vremena[red][j:j + BLOK] = odgovor["durations"][r]
     for k in range(n):
-        udaljenosti[k][k] = vremena[k][k] = 0.0
+        udaljenosti[k][k] = 0.0
+        vremena[k][k] = 0.0
 
-    # ORS vraća null za tačku koju ne može spojiti na put. Takav market ima null do svih ostalih.
-    if n > 2 and all(v is None for v in vremena[0][1:]):
+    # ORS vraća None za tačku koju ne može spojiti na put.
+    if n > 2 and vremena[0][1:] == [None] * (n - 1):
         raise ValueError("Od centra nema puta ni do jednog marketa. Pomjeri centar bliže cesti.")
     for k in range(1, n):
         if vremena[0][k] is None or vremena[k][0] is None:
@@ -142,8 +159,7 @@ def cestovne_matrice(tacke, kljuc):
     return udaljenosti, vremena
 
 
-# ---------- pravljenje i čuvanje instance ----------
-
+# Ćirilica -> latinica, za nazive iz OSM-a.
 CIRILICA = str.maketrans({
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ђ": "đ", "е": "e", "ж": "ž", "з": "z", "и": "i", "ј": "j",
     "к": "k", "л": "l", "љ": "lj", "м": "m", "н": "n", "њ": "nj", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t",
@@ -180,42 +196,58 @@ def napravi(zahtjev, javi, seed=None):
     """Pravi i čuva novu instancu, vraća njeno ime. javi(tekst) prikazuje dokle se stiglo."""
     centar, tacke, zadano, upisana_flota = procitaj_zahtjev(zahtjev)
     kljuc = ucitaj_kljuc()
-    seed = seed or random.randrange(1, 10**6)
+    if seed is None:
+        seed = random.randrange(1, 10**6)
     rng = random.Random(seed)
 
     javi("Računam cestovne udaljenosti i vremena")
     udaljenosti, vremena = cestovne_matrice([centar] + tacke, kljuc)
 
-    flota = {tip: {**VOZILA[tip], **upisana_flota[tip]} for tip in VOZILA}
-    konzumi = [(float(k["@lat"]), float(k["@lon"])) for k in ucitaj_csv("kandidati_158.csv")]
+    flota = {}
+    for tip in VOZILA:
+        flota[tip] = dict(VOZILA[tip])
+        flota[tip].update(upisana_flota[tip])  # upisane vrijednosti zamjenjuju naše
+    konzumi = []
+    for red in ucitaj_csv("kandidati_158.csv"):
+        konzumi.append((float(red["@lat"]), float(red["@lon"])))
+
     marketi = []
-    for i, (tacka, upisano) in enumerate(zip(tacke, zadano), start=1):
+    for i in range(1, len(tacke) + 1):  # 0 je centar
+        tacka = tacke[i - 1]
         javi(f"Tražim ulicu za market {i} od {len(tacke)}")
         ulica = najbliza_ulica(i, tacka)
         adresa = ulica.get("address", {})
-        format_prodavnice = "supermarket" if rng.random() < UDIO_SUPERMARKETA else "convenience"
-        market = podaci_marketa(rng, str(i), ulica, adresa, broj_u_krugu(tacka, konzumi), format_prodavnice,
-                                vremena[0][i], vremena[i][0], flota, upisano)
+        format_prodavnice = "convenience"
+        if rng.random() < UDIO_SUPERMARKETA:
+            format_prodavnice = "supermarket"
+        opis = red_tabele(str(i), format_prodavnice, adresa, ulica)
+        gustina = broj_u_krugu(tacka, konzumi)
+        market = podaci_marketa(rng, opis, gustina, vremena[0][i], vremena[i][0], flota, zadano[i - 1])
         mjesto, naziv_ulice = naziv_mjesta(adresa)
-        marketi.append({**market, "ll": tacka, "ime": mjesto, "ulica": naziv_ulice})
+        market["ll"] = tacka
+        market["ime"] = mjesto
+        market["ulica"] = naziv_ulice
+        marketi.append(market)
 
+    podaci_centra = dict(CENTAR)
+    podaci_centra["ll"] = centar
     sada = datetime.now()
     inst = {
         "ime": f"nova_{sada:%Y-%m-%d_%H%M%S}",
         "naziv": f"Nova, {sada:%d.%m. u %H:%M}, marketa: {len(marketi)}",
         "seed": seed,
         "izvor": "openrouteservice Matrix API (driving-car), Nominatim, pravila iz generisi_podatke.py",
-        "centar": {**CENTAR, "ll": centar},
+        "centar": podaci_centra,
         "flota": flota,
         "marketi": marketi,
         "udaljenosti": udaljenosti,
         "vremena": vremena,
     }
-    # Broj vozila koji nije upisan računa se kao za vlastite instance: početno rješenje + jedno rezervno.
+    # Ako broj vozila nije upisan: vozila iz početnog rješenja + jedno rezervno, kao za naše instance.
     rute = konstruisi_pocetno(dopuni(inst))
     for tip in flota:
         if "broj" not in flota[tip]:
-            flota[tip]["broj"] = sum(1 for r in rute if r["tip"] == tip) + 1
+            flota[tip]["broj"] = broj_ruta(rute, tip) + 1
 
     FOLDER.mkdir(exist_ok=True)
     with open(FOLDER / f"{inst['ime']}.json", "w", encoding="utf-8") as f:
@@ -224,15 +256,22 @@ def napravi(zahtjev, javi, seed=None):
 
 
 def dopuni(inst):
-    """Dodaje rječnike koje traži simuliraj_rutu, kao ruta.ucitaj_instancu."""
-    ids = ["DEPOT"] + [m["id"] for m in inst["marketi"]]
-    return {**inst, "indeks": {id_: i for i, id_ in enumerate(ids)},
-            "market_po_id": {m["id"]: m for m in inst["marketi"]}}
+    """Vraća kopiju instance s rječnicima koje traži simuliraj_rutu, kao ruta.ucitaj_instancu."""
+    ids = ["DEPOT"]
+    for market in inst["marketi"]:
+        ids.append(market["id"])
+    puna = dict(inst)
+    puna["indeks"] = napravi_indeks(ids)
+    puna["market_po_id"] = marketi_po_id(inst["marketi"])
+    return puna
 
 
 def sacuvane():
     """Imena sačuvanih novih instanci, najnovija prva."""
-    return sorted((f.stem for f in FOLDER.glob("nova_*.json")), reverse=True)
+    imena = []
+    for fajl in FOLDER.glob("nova_*.json"):
+        imena.append(fajl.stem)  # stem = ime bez .json
+    return sorted(imena, reverse=True)
 
 
 def ucitaj_novu(ime):
