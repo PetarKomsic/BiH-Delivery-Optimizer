@@ -77,23 +77,21 @@ class Mreza:
         return unazad[::-1]
 
     def slucajne_tacke(self, rng, broj, mjesta):
-        """Slučajne raskrsnice u krugu od oko 2 km od slučajnog mjesta."""
+        """Različite slučajne raskrsnice, svaka u krugu od oko 2 km od nekog od zadanih mjesta."""
         tacke = []
+        preostala = mjesta[:]  # mjesta oko kojih još ima slobodnih raskrsnica
         while len(tacke) < broj:
-            mjesto = rng.choice(mjesta)
-            blizu = []
-            slobodne = []  # raskrsnice koje još nisu izabrane
+            if not preostala:
+                raise ValueError(f"U ovom području ima mjesta za {len(tacke)} marketa. Izaberi manji broj ili veće područje.")
+            mjesto = rng.choice(preostala)
+            slobodne = []
             for cvor in self.cvorovi:
-                if _udaljenost(cvor, mjesto) < 0.018:
-                    blizu.append(cvor)
-                    if cvor not in tacke:
-                        slobodne.append(cvor)
+                if _udaljenost(cvor, mjesto) < 0.018 and cvor not in tacke:
+                    slobodne.append(cvor)
             if slobodne:
                 tacke.append(rng.choice(slobodne))
-            elif blizu:
-                tacke.append(rng.choice(blizu))  # nema slobodnih, pa se tačka ponavlja
             else:
-                tacke.append(self.cvorovi[self.najblizi(mjesto)])
+                preostala.remove(mjesto)
         return tacke
 
 

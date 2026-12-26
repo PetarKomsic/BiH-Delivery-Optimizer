@@ -126,6 +126,8 @@ Algoritmi:
 	- Složene linije su raspisane u obične petlje i male funkcije, a komentari su skraćeni. Početno rješenje je izdvojeno u pocetno.py.
 	- Uklonjeno: validator.py i main.py (posjete i broj vozila sada broji ocjena.py, a ostalo provjeravaju ruta.py i folder provjere), prikupi_lokacije.py i prikupi_puteve.py (podaci su sačuvani i više se ne preuzimaju, a upit za lokacije je u PODACI.md). Dvije skripte za podešavanje spojene su u podesavanje.py.
 	- Ispravljene su četiri greške u dijelu za nove instance: početno rješenje je biralo najmanje umjesto najjeftinijeg vozila, dalek market je nekad odbijen iako se može poslužiti, poruka o grešci je navodila i markete koji nisu problem, a slučajno razmješteni marketi su mogli pasti na isto mjesto. Vlastite instance nisu bile pogođene. Za sve četiri postoji test u provjera_aplikacije.py.
+	- Dodatni pregled koda (DeepSeek) našao je još dvije greške u istom dijelu, i one su ispravljene: slučajni marketi su se i dalje ponavljali u područjima s malo raskrsnica (Trebinje, Livno), a kad se upiše samo kraj prozora, prozor je mogao ispasti duži nego po pravilu.
+	- Isti pregled je našao da SA zbog dvostruke ocjene početnog rješenja dobije jednog susjeda manje od tabua (na 100.000 ocjena). Ostavljeno, jer je razlika zanemariva, a ispravka bi tražila ponavljanje svih eksperimenata.
 	- Razmatrano i odbačeno: pamćenje već izračunatih ruta. Zajedno s uklanjanjem validatora ubrzalo je algoritme oko 3 puta na vlastitim instancama, ali bi dodalo kod koji treba objasniti, a brzina nije problem.
 	- Provjera: logistika_30.json i logistika_100.json su nepromijenjeni, a seed 1 na svih 10 instanci daje iste rute i trošak kao u rezultati/pokretanja.csv. Svih 400 pokretanja nije ponovljeno.
 	- Rađeno uz pomoć Claudea.

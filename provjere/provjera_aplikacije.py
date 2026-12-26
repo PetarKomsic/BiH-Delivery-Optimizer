@@ -34,7 +34,7 @@ import pokretanje
 import prikupi_matrice
 from generisi_podatke import KOLICINE, podaci_marketa, ucitaj_csv
 from pocetno import konstruisi_pocetno
-from ruta import ucitaj_matricu
+from ruta import haversine_km, ucitaj_matricu
 from sa import pokreni_sa
 
 IDS, KM = ucitaj_matricu("udaljenosti_100_km.csv")
@@ -216,6 +216,22 @@ def provjeri_rubne_slucajeve():
     # Slučajno razmješteni marketi su na različitim mjestima dok u području ima slobodnih raskrsnica.
     tacke = aplikacija.mreza.slucajne_tacke(random.Random(1), 100, [[43.8563, 18.4131]])
     assert len({tuple(t) for t in tacke}) == 100
+    # Okolina Trebinja ima dovoljno raskrsnica za 100 marketa, iako ih pojedino mjesto nema.
+    okolina = []
+    with open(KORIJEN / "web" / "podloga.json", encoding="utf-8") as f:
+        for grad in json.load(f)["gradovi"]:
+            if haversine_km(grad["tacka"], [42.7117, 18.3436]) < 40:  # okolina Trebinja
+                okolina.append(grad["tacka"])
+    for seed in range(1, 6):
+        tacke = aplikacija.mreza.slucajne_tacke(random.Random(seed), 100, okolina)
+        assert len({tuple(t) for t in tacke}) == 100
+    ocekuj_gresku("Izaberi manji broj", aplikacija.mreza.slucajne_tacke, random.Random(1), 100, okolina[:1])
+
+    # Upisan je samo kraj prozora: početak se pomjera, a trajanje ostaje po pravilu za grad (1,5 do 2,5 h).
+    grad = {"@id": "1", "format": "supermarket", "vrsta_ulice": "primary", "zabrana_kamiona": "ne", "selo": "ne"}
+    for seed in range(1, 51):
+        m = podaci_marketa(random.Random(seed), grad, 0, 3600, 3600, zadano={"termin_do_s": 13 * 3600})
+        assert 90 * 60 <= m["termin_do_s"] - m["termin_od_s"] <= 150 * 60
     print("rubni slučajevi: OK")
 
 

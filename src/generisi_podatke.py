@@ -133,10 +133,10 @@ def podaci_marketa(rng, opis, gustina, voznja_od, voznja_do, flota=VOZILA, zadan
     # Vozilo kreće u 06:00 i vraća se do 18:00, pa istovar mora početi između najraniji i najkasniji.
     najraniji = na_cetvrt_gore(CENTAR["otvara_s"] + math.ceil(voznja_od))
     najkasniji = na_cetvrt_dolje(CENTAR["zatvara_s"] - istovar - math.ceil(voznja_do))
+    if "termin_do_s" in zadano:  # korisnik je upisao kraj, pa se početak računa od njega
+        pocetak = zadano["termin_do_s"] - trajanje
     if pocetak > najkasniji:
         pocetak = najkasniji
-    if "termin_do_s" in zadano:  # korisnik je upisao kraj, pa se početak pomjera prema njemu
-        pocetak = min(pocetak, zadano["termin_do_s"] - trajanje)
     if pocetak < najraniji:
         pocetak = najraniji
     if "termin_od_s" in zadano:
