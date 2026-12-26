@@ -24,6 +24,7 @@ from pokretanje import PARAMETRI, Pokretanje, procitaj_parametre, ucitaj_bilo_ko
 from putevi import Mreza
 
 KORIJEN = Path(__file__).resolve().parent.parent
+REZULTATI = KORIJEN / "rezultati" / "pokretanja.csv"
 PORT = 8000
 SACUVANI_SEED = "1"  # na početku se prikazuje sačuvano pokretanje s ovim seedom
 
@@ -86,13 +87,13 @@ def opis_mjesta(ime, inst):
 
 @lru_cache(maxsize=None)
 def sacuvana_rjesenja():
-    """(instanca, algoritam) -> (rute, parametri) iz rezultata eksperimenata."""
+    """(instanca, algoritam) -> (rute, parametri, greške) iz rezultata eksperimenata."""
     rjesenja = {}
-    with open(KORIJEN / "rezultati" / "pokretanja.csv", encoding="utf-8", newline="") as f:
+    with open(REZULTATI, encoding="utf-8", newline="") as f:
         for red in csv.DictReader(f):
             if red["seed"] == SACUVANI_SEED:
                 parametri = procitaj_parametre(red["algoritam"], {"seed": int(red["seed"]), "budzet": int(red["budzet"])})
-                rjesenja[red["instanca"], red["algoritam"]] = (json.loads(red["rute"]), parametri)
+                rjesenja[red["instanca"], red["algoritam"]] = (json.loads(red["rute"]), parametri, json.loads(red["greske"]))
     return rjesenja
 
 
@@ -111,7 +112,10 @@ def instanca_za_stranicu(ime):
     rezultati = {}
     for algoritam in PARAMETRI:
         if (ime, algoritam) in sacuvana_rjesenja():
-            rute, parametri = sacuvana_rjesenja()[ime, algoritam]
+            rute, parametri, greske = sacuvana_rjesenja()[ime, algoritam]
+            if greske:  # neuspjelo pokretanje: rute mogu biti null, pa se prikazuje samo razlog
+                rezultati[algoritam] = {"greske": greske, "rute": []}
+                continue
             rezultati[algoritam] = za_prikaz(inst, rute)
             rezultati[algoritam]["parametri"] = parametri
     objavljeno = None

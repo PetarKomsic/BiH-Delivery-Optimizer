@@ -9,7 +9,8 @@ sačuvanih OSM podataka. Provjerava:
   5. aplikacija sa seedom 1 daje isti trošak kao eksperimenti.py,
   6. rubni slučajevi: jeftinije vozilo, dalek market, poruka o krivom marketu, različite slučajne tačke,
   7. server odbija nepoznatu instancu, loše parametre, tuđu domenu i zahtjev koji nije JSON,
-     a rezultat jednog pokretanja se ne može dobiti pod brojem drugog.
+     a rezultat jednog pokretanja se ne može dobiti pod brojem drugog,
+  8. neuspjelo pokretanje iz pokretanja.csv prikazuje se kao neuspjeh, s razlogom.
 
 Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
 """
@@ -30,6 +31,7 @@ KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "src"))
 
 import aplikacija
+import eksperimenti
 import nova_instanca
 import pokretanje
 import prikupi_matrice
@@ -316,6 +318,28 @@ def provjeri_server():
     print("server: OK")
 
 
+def provjeri_neuspjelo_pokretanje(folder):
+    """Algoritam koji pukne ostavi u CSV-u red bez ruta. Aplikacija i tada mora otvoriti instancu."""
+    def pukni(inst, pocetno, seed, budzet):
+        raise ValueError("algoritam je pukao")
+    pravi_sa = eksperimenti.ALGORITMI["SA"]
+    pravi_csv = aplikacija.REZULTATI
+    eksperimenti.ALGORITMI["SA"] = pukni
+    eksperimenti.FOLDER_REZULTATA = folder
+    eksperimenti.spremi([eksperimenti.jedan_posao(("R101", "SA", 1))])
+    eksperimenti.ALGORITMI["SA"] = pravi_sa
+
+    aplikacija.REZULTATI = folder / "pokretanja.csv"
+    aplikacija.sacuvana_rjesenja.cache_clear()  # zaboravi ono što je već pročitano iz pravog fajla
+    aplikacija.instanca_za_stranicu.cache_clear()
+    rezultat = aplikacija.instanca_za_stranicu("R101")["rezultati"]["SA"]
+    assert rezultat["greske"] == ["ValueError: algoritam je pukao"] and rezultat["rute"] == []
+    aplikacija.REZULTATI = pravi_csv
+    aplikacija.sacuvana_rjesenja.cache_clear()
+    aplikacija.instanca_za_stranicu.cache_clear()
+    print("neuspjelo pokretanje: OK")
+
+
 def provjeri_skriptu_matrica(folder):
     """prikupi_matrice.py mora iz istih ORS odgovora dobiti iste CSV matrice."""
     ids, km = ucitaj_matricu("udaljenosti_100_km.csv")
@@ -340,6 +364,7 @@ def main():
         provjeri_flotu()
         provjeri_rubne_slucajeve()
         provjeri_skriptu_matrica(Path(folder))
+        provjeri_neuspjelo_pokretanje(Path(folder))
     provjeri_ponovljivost()
 
 
