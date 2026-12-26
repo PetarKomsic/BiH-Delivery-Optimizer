@@ -267,7 +267,8 @@ class Zahtjev(SimpleHTTPRequestHandler):
         if self.headers.get("Content-Type") != "application/json":
             return self.posalji(415, b'{"greska": "Ocekujem JSON."}')
         try:
-            tijelo = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            duzina = int(self.headers.get("Content-Length", 0))  # bez zaglavlja je tijelo prazno, pa nije JSON
+            tijelo = json.loads(self.rfile.read(duzina))
         except ValueError:
             return self.posalji(400, b'{"greska": "Neispravan JSON."}')
         self.odgovori(odgovori_post, self.path, tijelo)

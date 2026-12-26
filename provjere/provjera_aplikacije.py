@@ -14,6 +14,7 @@ sačuvanih OSM podataka. Provjerava:
 Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
 """
 import csv
+import http.client
 import json
 import queue
 import random
@@ -291,6 +292,14 @@ def provjeri_server():
     assert pitaj("/api/pokreni", {"ime": "R101", "algoritam": "SA", "parametri": {"budzet": 5}})[0] == 400
     assert pitaj("/api/stani", {}, "text/plain")[0] == 415
     assert pitaj("/api/pocetak", Host="tudja-stranica.com")[0] == 403
+
+    # Zahtjev bez zaglavlja Content-Length mora dobiti poruku o grešci, a ne prekinutu vezu.
+    veza = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=30)
+    veza.putrequest("POST", "/api/stani")
+    veza.putheader("Content-Type", "application/json")
+    veza.endheaders()
+    assert veza.getresponse().status == 400
+    veza.close()
 
     # Dva taba: drugi pokrene isti algoritam na drugoj instanci. Prvi ne smije dobiti njegov rezultat.
     prvi = pitaj("/api/pokreni", {"ime": "R101", "algoritam": "SA"})[1]["broj"]
