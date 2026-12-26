@@ -232,6 +232,14 @@ def provjeri_rubne_slucajeve():
     for seed in range(1, 51):
         m = podaci_marketa(random.Random(seed), grad, 0, 3600, 3600, zadano={"termin_do_s": 13 * 3600})
         assert 90 * 60 <= m["termin_do_s"] - m["termin_od_s"] <= 150 * 60
+
+    # Dalek market: bar 1,5 h prozora mora biti prije zadnjeg trenutka za povratak do 18:00.
+    # Prvi slučaj ima upisan kraj, a kod drugog (5 h i 45 min vožnje) nije upisano ništa.
+    for voznja, zadano in ((4 * 3600, {"termin_do_s": 18 * 3600}), (5 * 3600 + 45 * 60, {})):
+        for seed in range(1, 51):
+            m = podaci_marketa(random.Random(seed), grad, 0, 3600, voznja, zadano=zadano)
+            zadnji_pocetak = 18 * 3600 - voznja - m["istovar_s"]
+            assert min(m["termin_do_s"], zadnji_pocetak) - m["termin_od_s"] >= 90 * 60, (voznja, m)
     print("rubni slučajevi: OK")
 
 
