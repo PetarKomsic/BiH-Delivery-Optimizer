@@ -3,19 +3,23 @@
 Umjesto openrouteservice i Nominatima koriste se zamjene koje odgovaraju iz sačuvanih matrica i
 sačuvanih OSM podataka. Provjerava:
   1. matrice sastavljene iz blokova su iste kao udaljenosti_100_km.csv i vremena_100_s.csv,
-  2. nova instanca poštuje upisane podatke, a ostalo popunjava po pravilima,
+  2. nova instanca poštuje upisane podatke, a ostalo popunjava po pravilima, i preko servera,
   3. premala flota i nemoguć prozor se prikazuju kao neuspjeh, a ne kao rješenje,
-  4. zadani broj vozila i nosivost se poštuju kad god rješenje postoji,
+  4. zadani broj vozila i nosivost se poštuju (na sedam slučajeva za koje se zna da rješenje postoji),
   5. aplikacija sa seedom 1 daje isti trošak kao eksperimenti.py,
   6. rubni slučajevi: jeftinije vozilo, dalek market, poruka o krivom marketu, različite slučajne tačke,
   7. server odbija nepoznatu instancu, loše parametre, tuđu domenu i zahtjev koji nije JSON,
      a rezultat jednog pokretanja se ne može dobiti pod brojem drugog,
-  8. neuspjelo pokretanje iz pokretanja.csv prikazuje se kao neuspjeh, s razlogom.
+  8. neuspjelo pokretanje iz pokretanja.csv prikazuje se kao neuspjeh, s razlogom,
+  9. raspored na stranici ima ista vremena i vozila kao početno rješenje iz JSON-a,
+ 10. loš ključ i loš odgovor servisa daju razumljivu poruku,
+ 11. verzija za GitHub Pages (u_pregledniku.py) odgovara isto kao server.
 
 Pokretanje: python provjere/provjera_aplikacije.py  (oko pola minute)
 """
 import csv
 import http.client
+import io
 import json
 import queue
 import random
@@ -23,6 +27,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -35,8 +40,8 @@ import eksperimenti
 import nova_instanca
 import pokretanje
 import prikupi_matrice
-from generisi_podatke import KOLICINE, PJESACKE_ZONE, podaci_marketa, ucitaj_csv
-from pocetno import konstruisi_pocetno
+from generisi_podatke import CENTAR, KOLICINE, PJESACKE_ZONE, podaci_marketa, tip_lokacije, ucitaj_csv
+from pocetno import broj_ruta, konstruisi_pocetno, pocetno_iz_json
 from provjera_podataka import greske_prozora
 from ruta import haversine_km, ucitaj_matricu
 from sa import pokreni_sa
@@ -47,12 +52,15 @@ with open(KORIJEN / "data" / "osm_marketi_100.json", encoding="utf-8") as f:
     ULICE = json.load(f)["reverse"]
 TACKE = {red["@id"]: [round(float(red["@lat"]), 6), round(float(red["@lon"]), 6)] for red in ucitaj_csv("lokacije_100.csv")}
 TACKE["DEPOT"] = [round(x, 6) for x in aplikacija.centar_konzuma()]
+ORS_ZAHTJEV = nova_instanca.ors_zahtjev  # prave funkcije, jer ih main() zamijeni lažnim
+UCITAJ_KLJUC = nova_instanca.ucitaj_kljuc
 PO_TACKI = {tuple(tacka): id_ for id_, tacka in TACKE.items()}
 
 
 def lazni_ors(tijelo, kljuc):
     """Odgovara kao ORS, ali iz sačuvanih matrica. Odbija prevelik zahtjev, kao i pravi servis."""
     assert len(tijelo["sources"]) * len(tijelo["destinations"]) <= 3500
+    assert tijelo["units"] == "km" and nova_instanca.ORS.endswith("/matrix/driving-car")
     mjesta = [IDS.index(PO_TACKI[(lat, lon)]) for lon, lat in tijelo["locations"]]
     izlaz = {}
     for ime, matrica in (("distances", KM), ("durations", SEKUNDE)):
@@ -66,6 +74,8 @@ def lazni_ors(tijelo, kljuc):
 
 
 def lazni_nominatim(putanja, parametri):
+    # zoom 17 = ulica, a bez extratags u odgovoru nema zabrane za kamione.
+    assert putanja == "reverse" and parametri["zoom"] == 17 and parametri["extratags"] == 1
     return ULICE[PO_TACKI[(parametri["lat"], parametri["lon"])]]
 
 
@@ -103,6 +113,13 @@ def provjeri_matrice():
         return odgovor
     nova_instanca.ors_zahtjev = bez_puta
     ocekuj_gresku("Do marketa 2 nema puta", nova_instanca.cestovne_matrice, tacke[:5], "")
+
+    def bez_puta_izmedju(tijelo, kljuc):
+        odgovor = lazni_ors(tijelo, kljuc)
+        odgovor["distances"][1][2] = None  # između marketa 1 i 2
+        return odgovor
+    nova_instanca.ors_zahtjev = bez_puta_izmedju
+    ocekuj_gresku("između neka dva marketa", nova_instanca.cestovne_matrice, tacke[:5], "")
     nova_instanca.ors_zahtjev = lazni_ors
     print("matrice iz blokova: OK")
 
@@ -129,8 +146,18 @@ def provjeri_novu():
         assert (m["dozvoljena_vozila"] == ["kombi"]) == samo_kombi, m
     rjesenje, _ = pokreni_sa(inst, pocetno, seed=1, budzet=3000)
     assert not pokretanje.za_prikaz(inst, rjesenje)["greske"]
-    isto = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=5))
-    assert isto["marketi"] == inst["marketi"], "isti seed mora dati iste podatke"
+    for tip, vozilo in inst["flota"].items():  # flota nije upisana: početno rješenje i jedno rezervno vozilo
+        assert vozilo["broj"] == broj_ruta(konstruisi_pocetno(inst), tip) + 1
+    isto = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=inst["seed"]))
+    assert isto["marketi"] == inst["marketi"], "seed upisan u fajl mora dati iste podatke"
+
+    # Upisana je samo količina ili nosivost, a ostalo se računa iz nje.
+    z = zahtjev(30, kombi={"kapacitet_kg": 300}, kamion={"kapacitet_kg": 600})
+    z["marketi"][0]["kolicina_kg"] = 100
+    marketi = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=5))["marketi"]
+    assert marketi[0]["istovar_s"] == 10 * 60  # 8 min + 100 / 75 zaokruženo naviše
+    assert max(m["kolicina_kg"] for m in marketi) <= 600
+    assert tip_lokacije(False, 1, True) == "grad" and tip_lokacije(False, 0, True) == "van_grada"
     print("nova instanca: OK")
 
 
@@ -145,6 +172,10 @@ def provjeri_neuspjehe():
     z["marketi"][1].update(termin_od_s=1000, termin_do_s=2000)  # prije otvaranja centra
     ocekuj_gresku("Nijedan od marketa", nova_instanca.napravi, z, lambda tekst: None)
     ocekuj_gresku("nije u BiH", nova_instanca.procitaj_zahtjev, {"centar": [45.8, 15.9], "marketi": [{"ll": [44, 18]}]})
+    for broj in (0, 101):
+        ocekuj_gresku("od 1 do 100", nova_instanca.procitaj_zahtjev, {"centar": TACKE["DEPOT"], "marketi": [{"ll": [44, 18]}] * broj})
+    ocekuj_gresku("Market 1 nije u BiH", nova_instanca.procitaj_zahtjev,
+                  {"centar": TACKE["DEPOT"], "marketi": [{"ll": [18, 44]}]})  # zamijenjene širina i dužina
     ocekuj_gresku("kolicina_kg", nova_instanca.procitaj_zahtjev,
                   {"centar": TACKE["DEPOT"], "marketi": [{"ll": [44, 18], "kolicina_kg": -5}]})
     print("neuspjesi: OK")
@@ -246,6 +277,16 @@ def provjeri_rubne_slucajeve():
         m = podaci_marketa(random.Random(seed), grad, 0, 3600, 3600, zadano={"termin_do_s": 13 * 3600})
         assert 90 * 60 <= m["termin_do_s"] - m["termin_od_s"] <= 150 * 60
 
+    # Selo na 5 h i 26 min vožnje: prozor je kraći od pravila, pa mora početi čim se do sela može stići.
+    voznja = 326 * 60
+    for seed in range(1, 201):
+        m = podaci_marketa(random.Random(seed), selo, 0, voznja, voznja)
+        assert greske_prozora(m, CENTAR, voznja, voznja) == [], m
+
+    # Do marketa 2 vožnja tamo i nazad traje 14 h. To se mora javiti odmah, prije traženja ulica.
+    ocekuj_gresku("Predaleko od centra su marketi: 2.", nova_instanca.provjeri_daljinu,
+                  [[0, 3600, 7 * 3600], [3600, 0, 3600], [7 * 3600, 3600, 0]])
+
     # Dalek market: bar 1,5 h prozora mora biti prije zadnjeg trenutka za povratak do 18:00.
     # Prvi slučaj ima upisan kraj, a kod drugog (5 h i 45 min vožnje) nije upisano ništa.
     for voznja, zadano in ((4 * 3600, {"termin_do_s": 18 * 3600}), (5 * 3600 + 45 * 60, {})):
@@ -273,7 +314,84 @@ def provjeri_ponovljivost():
     p = pokretanje.Pokretanje("logistika_30.json", "SA", pokretanje.procitaj_parametre("SA", {}))
     p.proces.join(timeout=60)
     assert not p.proces.is_alive(), "proces je ostao visiti"
+
+    # Prekinut proces je neuspjeh, a ne pokretanje koje traje zauvijek.
+    p = pokretanje.Pokretanje("R101", "SA", pokretanje.procitaj_parametre("SA", {"budzet": 1000000}))
+    p.stani()
+    assert not p.proces.is_alive() and "neuspjeh" in p.stanje()
     print("isti rezultat kao eksperimenti.py: OK")
+
+
+def provjeri_prikaz():
+    """Raspored na stranici mora imati ista vremena i vozila kao početno rješenje iz JSON-a."""
+    inst = pokretanje.ucitaj_bilo_koju("logistika_30.json")
+    prikaz = pokretanje.za_prikaz(inst, pocetno_iz_json(inst))
+    assert prikaz["vozila"] == {"kombi": 2, "kamion": 9}
+    for prikazana, ruta in zip(prikaz["rute"], inst["pocetne_rute"], strict=True):
+        assert prikazana["povratak"] == ruta["povratak_s"] and prikazana["kg"] == ruta["teret_kg"]
+        assert prikazana["stanice"] == [[d["id"], d["dolazak_s"], d["pocetak_istovara_s"]] for d in ruta["dostave"]]
+    na_stranici = aplikacija.instanca_za_stranicu("logistika_30.json")["marketi"]
+    for m in inst["marketi"]:
+        prikazan = na_stranici[m["id"]]
+        assert (prikazan["od"], prikazan["do"], prikazan["kg"]) == (m["termin_od_s"], m["termin_do_s"], m["kolicina_kg"])
+    print("raspored: OK")
+
+
+def provjeri_poruke(folder):
+    """Loš ključ i loš odgovor servisa moraju dati razumljivu poruku."""
+    pravi_kljuc = nova_instanca.KLJUC
+    nova_instanca.KLJUC = folder / "kljuc.txt"
+    nova_instanca.KLJUC.write_text("KLJUC123\n", encoding="utf-8-sig")  # kao Notepad, s oznakom na početku
+    assert UCITAJ_KLJUC() == "KLJUC123"
+    for sadrzaj, poruka in (("PRVI\nDRUGI", "u jednom redu"), ("ključ", "u jednom redu"), (" ", "Nema openrouteservice")):
+        nova_instanca.KLJUC.write_text(sadrzaj, encoding="utf-8")
+        ocekuj_gresku(poruka, UCITAJ_KLJUC)
+    nova_instanca.KLJUC = pravi_kljuc
+
+    pravi_urlopen = urllib.request.urlopen
+    urllib.request.urlopen = lambda zahtjev, timeout: io.BytesIO(b"<html>Radovi u toku</html>")
+    ocekuj_gresku("nije vratio ispravan odgovor", ORS_ZAHTJEV, {}, "kljuc")
+    urllib.request.urlopen = pravi_urlopen
+
+    def previse_zahtjeva(putanja, parametri):
+        raise urllib.error.HTTPError(putanja, 429, "Too Many Requests", None, None)
+
+    def nije_json(putanja, parametri):
+        return json.loads("<html>")
+    for pitaj, poruka in ((previse_zahtjeva, "grešku 429"), (nije_json, "nije vratio ispravan odgovor"),
+                          (lambda putanja, parametri: {"error": "Unable to geocode"}, "nema ulicu blizu marketa 1")):
+        nova_instanca.pitaj = pitaj
+        ocekuj_gresku(poruka, nova_instanca.najbliza_ulica, 1, TACKE["DEPOT"])
+    nova_instanca.pitaj = lazni_nominatim
+
+    for algoritam, lose in (("SA", {"seed": 1.5}), ("tabu", {"trajanje_tabu": 0.9})):
+        ocekuj_gresku("mora biti cijeli broj", pokretanje.procitaj_parametre, algoritam, lose)
+    print("poruke o greškama: OK")
+
+
+def provjeri_preglednik():
+    """u_pregledniku.py radi samo u Pyodideu, pa se njegovi moduli js i pyodide zamijene praznima."""
+    sys.modules["js"] = types.ModuleType("js")
+    sys.modules["pyodide"] = types.ModuleType("pyodide")
+    sys.modules["pyodide.ffi"] = types.ModuleType("pyodide.ffi")
+    sys.modules["pyodide.ffi"].JsException = Exception
+    sys.modules["pyodide.ffi"].to_js = None
+    pravi_urlopen = urllib.request.urlopen
+    import u_pregledniku
+    urllib.request.urlopen = pravi_urlopen  # u_pregledniku.py ga zamijeni svojim
+
+    assert json.loads(u_pregledniku.odgovori("api/pocetak", None))[0] == 200
+    kod, podaci = json.loads(u_pregledniku.odgovori("api/razmjesti", json.dumps({"broj": 3, "mjesta": [TACKE["DEPOT"]]})))
+    assert kod == 200 and len(podaci) == 3
+    for algoritam in pokretanje.PARAMETRI:
+        poruke = []
+        tijelo = {"ime": "logistika_30.json", "algoritam": algoritam, "parametri": {"budzet": 3000}}
+        u_pregledniku.pokreni(json.dumps(tijelo), poruke.append)
+        assert json.loads(poruke[-1])["rezultat"]["greske"] == []
+    poruke = []
+    u_pregledniku.nova(json.dumps(zahtjev(3)), poruke.append)
+    assert json.loads(poruke[-1])["ime"].startswith("nova_")
+    print("verzija za GitHub Pages: OK")
 
 
 def provjeri_server():
@@ -289,8 +407,19 @@ def provjeri_server():
         except urllib.error.HTTPError as e:
             return e.code, None
 
+    # Nova instanca preko servera: stranica pita dokle je, dok ne dobije ime ili razlog neuspjeha.
+    def napravi_novu(tijelo):
+        assert pitaj("/api/nova", tijelo)[0] == 200
+        while True:
+            stanje = pitaj("/api/nova")[1]
+            if stanje["ime"] or stanje["neuspjeh"]:
+                return stanje
+            time.sleep(0.05)
+    assert "nije u BiH" in napravi_novu({"marketi": [{"ll": [18, 44]}], "centar": TACKE["DEPOT"]})["neuspjeh"]
+    ime_nove = napravi_novu(zahtjev(3))["ime"]
+
     kod, pocetak = pitaj("/api/pocetak")
-    assert kod == 200
+    assert kod == 200 and ime_nove in [ime for ime, _ in pocetak["instance"]]
     for ime, _ in pocetak["instance"]:
         kod, inst = pitaj(f"/api/instanca?ime={ime}")
         assert kod == 200 and inst["marketi"], ime
@@ -300,6 +429,11 @@ def provjeri_server():
     assert pitaj("/api/pokreni", {"ime": "R101", "algoritam": "SA", "parametri": {"budzet": 5}})[0] == 400
     assert pitaj("/api/stani", {}, "text/plain")[0] == 415
     assert pitaj("/api/pocetak", Host="tudja-stranica.com")[0] == 403
+    assert pitaj("/api/stani", {"brojevi": []}, Host="tudja-stranica.com")[0] == 403
+    kod, tacke = pitaj("/api/razmjesti", {"broj": 7, "mjesta": [TACKE["DEPOT"]]})
+    assert kod == 200 and len(tacke) == 7
+    for broj in (0, 101, 3.7, None):
+        assert pitaj("/api/razmjesti", {"broj": broj, "mjesta": [TACKE["DEPOT"]]})[0] == 400
 
     # Zahtjev bez zaglavlja Content-Length mora dobiti poruku o grešci, a ne prekinutu vezu.
     veza = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=30)
@@ -362,15 +496,18 @@ def main():
     nova_instanca.pitaj = lazni_nominatim
     nova_instanca.ucitaj_kljuc = lambda: "nije potreban"
     provjeri_matrice()
-    provjeri_server()
+    provjeri_prikaz()
     with tempfile.TemporaryDirectory() as folder:  # probne instance ne ostaju u nove_instance/
         nova_instanca.FOLDER = Path(folder)
+        provjeri_server()
         provjeri_novu()
         provjeri_neuspjehe()
         provjeri_flotu()
         provjeri_rubne_slucajeve()
         provjeri_skriptu_matrica(Path(folder))
         provjeri_neuspjelo_pokretanje(Path(folder))
+        provjeri_poruke(Path(folder))
+        provjeri_preglednik()
     provjeri_ponovljivost()
 
 

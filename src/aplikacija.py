@@ -206,9 +206,9 @@ def odgovori_post(putanja, tijelo):
     if putanja == "/api/putevi":
         return oblici_puta(poznata(tijelo["ime"]), tijelo["parovi"])
     if putanja == "/api/razmjesti":
-        broj = int(tijelo["broj"])
-        if not 1 <= broj <= NAJVISE_MARKETA:
-            raise ValueError(f"Broj marketa mora biti od 1 do {NAJVISE_MARKETA}.")
+        broj = tijelo["broj"]
+        if type(broj) is not int or not 1 <= broj <= NAJVISE_MARKETA:
+            raise ValueError(f"Broj marketa mora biti cijeli broj od 1 do {NAJVISE_MARKETA}.")
         return mreza.slucajne_tacke(random.Random(), broj, tijelo["mjesta"])
     if putanja == "/api/nova":
         with brava:

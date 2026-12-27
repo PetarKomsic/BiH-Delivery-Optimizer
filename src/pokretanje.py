@@ -43,6 +43,8 @@ def procitaj_parametre(algoritam, upisano):
         if type(vrijednost) not in (int, float) or not najmanje <= vrijednost <= najvise:
             raise ValueError(f"Parametar {ime} mora biti broj od {najmanje} do {najvise}.")
         if ime not in ("p0", "T_kraj"):
+            if vrijednost != int(vrijednost):
+                raise ValueError(f"Parametar {ime} mora biti cijeli broj.")
             vrijednost = int(vrijednost)
         parametri[ime] = vrijednost
     return parametri
@@ -187,21 +189,22 @@ def _radnik(red, ime, algoritam, parametri):
     """Tijelo posebnog procesa. Rezultat ili razlog neuspjeha šalje kroz red."""
     try:
         inst, za_pretragu, pocetno = instanca_i_pocetno(ime)
-        start = time.perf_counter()
-        if algoritam == "SA":
-            sa.ocijeni = Pracenje(red, inst, preskoci=1001)
-            rjesenje, _ = sa.pokreni_sa(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
-                                        parametri["p0"], parametri["T_kraj"])
-        else:
-            tabu.ocijeni = Pracenje(red, inst, preskoci=0)
-            rjesenje, _ = tabu.tabu_pretraga(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
-                                             parametri["broj_kandidata"], parametri["trajanje_tabu"])
-        rezultat = za_prikaz(inst, rjesenje)
-        rezultat["parametri"] = parametri
-        rezultat["sekundi"] = time.perf_counter() - start
-        red.put({"rezultat": rezultat})
     except ValueError as e:  # nema dopustivog početka
         red.put({"neuspjeh": str(e)})
+        return
+    start = time.perf_counter()
+    if algoritam == "SA":
+        sa.ocijeni = Pracenje(red, inst, preskoci=1001)
+        rjesenje, _ = sa.pokreni_sa(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
+                                    parametri["p0"], parametri["T_kraj"])
+    else:
+        tabu.ocijeni = Pracenje(red, inst, preskoci=0)
+        rjesenje, _ = tabu.tabu_pretraga(za_pretragu, pocetno, parametri["seed"], parametri["budzet"],
+                                         parametri["broj_kandidata"], parametri["trajanje_tabu"])
+    rezultat = za_prikaz(inst, rjesenje)
+    rezultat["parametri"] = parametri
+    rezultat["sekundi"] = time.perf_counter() - start
+    red.put({"rezultat": rezultat})
 
 
 class Pokretanje:

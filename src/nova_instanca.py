@@ -88,9 +88,12 @@ def ucitaj_kljuc():
     """Čita ORS ključ iz fajla ors_kljuc.txt."""
     kljuc = ""
     if KLJUC.exists():
-        kljuc = KLJUC.read_text(encoding="utf-8").strip()
+        # utf-8-sig preskače oznaku koju Notepad stavi na početak, a znakovi koji se ne mogu pročitati postaju "\ufffd".
+        kljuc = KLJUC.read_text(encoding="utf-8-sig", errors="replace").strip()
     if kljuc == "":
         raise ValueError("Nema openrouteservice ključa. Upiši ga u fajl ors_kljuc.txt u folderu projekta.")
+    if not kljuc.isascii() or len(kljuc.split()) > 1:
+        raise ValueError("Fajl ors_kljuc.txt nije ispravan. U njemu smije biti samo ključ, u jednom redu.")
     return kljuc
 
 
@@ -108,6 +111,8 @@ def ors_zahtjev(tijelo, kljuc):
             raise ValueError("Potrošen je broj besplatnih openrouteservice zahtjeva. Probaj kasnije.") from e
         opis = e.read().decode("utf-8", "replace")[:300]
         raise ValueError(f"openrouteservice je vratio grešku {e.code}: {opis}") from e
+    except ValueError as e:  # odgovor nije JSON
+        raise ValueError("openrouteservice nije vratio ispravan odgovor. Probaj kasnije.") from e
 
 
 def prazna_matrica(n):
@@ -152,11 +157,25 @@ def cestovne_matrice(tacke, kljuc):
         raise ValueError("Od centra nema puta ni do jednog marketa. Pomjeri centar bliže cesti.")
     for k in range(1, n):
         if vremena[0][k] is None or vremena[k][0] is None:
-            raise ValueError(f"Do marketa {k} nema puta od centra. Pomjeri ga bliže cesti.")
+            raise ValueError(f"Do marketa {k} nema puta od centra. Pomjeri market ili centar bliže cesti.")
     for red in udaljenosti + vremena:
         if None in red:
             raise ValueError("openrouteservice nije našao put između neka dva marketa.")
     return udaljenosti, vremena
+
+
+def provjeri_daljinu(vremena):
+    """Prekida s greškom ako do nekog marketa vožnja tamo i nazad ne stane u radno vrijeme centra.
+
+    Provjerava se prije traženja ulica, jer ono za 100 marketa traje skoro dvije minute.
+    """
+    predaleko = []
+    for i in range(1, len(vremena)):  # 0 je centar
+        if vremena[0][i] + vremena[i][0] > CENTAR["zatvara_s"] - CENTAR["otvara_s"]:
+            predaleko.append(str(i))
+    if predaleko:
+        raise ValueError(f"Predaleko od centra su marketi: {', '.join(predaleko)}. Vožnja tamo i nazad traje duže "
+                         "od radnog vremena centra. Ukloni ih ili pomjeri centar.")
 
 
 # Ćirilica -> latinica, za nazive iz OSM-a.
@@ -186,7 +205,12 @@ def naziv_mjesta(adresa):
 
 
 def najbliza_ulica(i, tacka):
-    ulica = pitaj("reverse", {"lat": tacka[0], "lon": tacka[1], "zoom": 17, "format": "jsonv2", "extratags": 1})
+    try:
+        ulica = pitaj("reverse", {"lat": tacka[0], "lon": tacka[1], "zoom": 17, "format": "jsonv2", "extratags": 1})
+    except urllib.error.HTTPError as e:
+        raise ValueError(f"OpenStreetMap servis je vratio grešku {e.code}. Probaj kasnije.") from e
+    except ValueError as e:  # odgovor nije JSON
+        raise ValueError("OpenStreetMap servis nije vratio ispravan odgovor. Probaj kasnije.") from e
     if "error" in ulica:
         raise ValueError(f"OpenStreetMap nema ulicu blizu marketa {i}. Pomjeri ga bliže cesti.")
     return ulica
@@ -202,6 +226,7 @@ def napravi(zahtjev, javi, seed=None):
 
     javi("Računam cestovne udaljenosti i vremena")
     udaljenosti, vremena = cestovne_matrice([centar] + tacke, kljuc)
+    provjeri_daljinu(vremena)
 
     flota = {}
     for tip in VOZILA:
