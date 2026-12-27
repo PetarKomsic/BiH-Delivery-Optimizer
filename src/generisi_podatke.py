@@ -135,7 +135,7 @@ def podaci_marketa(rng, opis, gustina, voznja_od, voznja_do, flota=VOZILA, zadan
     najkasniji = na_cetvrt_dolje(CENTAR["zatvara_s"] - istovar - math.ceil(voznja_do))
     if "termin_do_s" in zadano:  # korisnik je upisao kraj, pa se početak računa od njega
         pocetak = min(zadano["termin_do_s"], najkasniji) - trajanje  # poslije najkasniji prozor ne vrijedi
-    elif pocetak > najkasniji:
+    elif pocetak + trajanje_min > najkasniji:  # do kraja ne bi ostao ni najkraći prozor, pa počinje ranije
         pocetak = najkasniji - trajanje
     if pocetak < najraniji:
         pocetak = najraniji

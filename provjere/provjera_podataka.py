@@ -10,12 +10,15 @@ Završava s kodom 1 ako ijedna provjera padne.
 import csv
 import json
 import math
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 KORIJEN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KORIJEN / "src"))  # da Python nađe generisi_podatke.py
 
+import generisi_podatke
 from generisi_podatke import (
     CENTAR, CETVRT, GUSTINA_CENTAR, GUSTINA_RADIJUS_KM, KOLICINE, PJESACKE_ZONE, PROZORI, VOZILA, ucitaj_csv)
 from prikupi_osm import red_tabele
@@ -119,7 +122,8 @@ def ocekivana_polja(opis):
 
 def greske_prozora(m, centar, voznja_od, voznja_do):
     """Početak i trajanje prozora moraju biti u granicama za tip lokacije. Izuzeci su zbog dostižnosti:
-    prozor počinje kasnije ako se do marketa ne stiže ranije, a kraći je ako se vozilo mora vratiti do 18:00."""
+    prozor počinje kasnije ako se do marketa ne stiže ranije, a kraći je samo ako počinje čim se može stići,
+    a završava kad se vozilo mora vratiti do 18:00."""
     od_min, od_max, trajanje_min, trajanje_max = PROZORI[m["tip_lokacije"]]
     najraniji = math.ceil((centar["otvara_s"] + voznja_od) / CETVRT) * CETVRT
     najkasniji = (centar["zatvara_s"] - m["istovar_s"] - math.ceil(voznja_do)) // CETVRT * CETVRT
@@ -127,7 +131,10 @@ def greske_prozora(m, centar, voznja_od, voznja_do):
     greske = []
     if not max(od_min, najraniji) <= m["termin_od_s"] <= max(od_max, najraniji):
         greske.append(f"{m['id']}: početak prozora ne prati pravilo za {m['tip_lokacije']}")
-    if trajanje > trajanje_max or (trajanje < trajanje_min and m["termin_do_s"] != najkasniji):
+    if m["termin_do_s"] > najkasniji:
+        greske.append(f"{m['id']}: prozor završava kasnije nego što dopušta povratak do 18:00")
+    mora_biti_kraci = m["termin_od_s"] == najraniji and m["termin_do_s"] == najkasniji
+    if trajanje > trajanje_max or (trajanje < trajanje_min and not mora_biti_kraci):
         greske.append(f"{m['id']}: trajanje prozora ne prati pravilo za {m['tip_lokacije']}")
     return greske
 
@@ -233,6 +240,22 @@ def provjeri_instancu(ime_fajla, broj_marketa, mat, osm, tabela):
     return greske
 
 
+def provjeri_generator():
+    """Generator pokrenut u privremenom folderu mora napraviti iste fajlove kao sačuvani."""
+    greske = []
+    podaci = KORIJEN / "data"
+    with tempfile.TemporaryDirectory() as folder:
+        for ime in ("lokacije_100.csv", "lokacije_30.csv", "kandidati_158.csv", "marketi_osm.csv"):
+            shutil.copy(podaci / ime, folder)
+        generisi_podatke.PODACI = Path(folder)
+        generisi_podatke.main()
+        generisi_podatke.PODACI = podaci
+        for ime in ("logistika_30.json", "logistika_100.json"):
+            if (Path(folder) / ime).read_text(encoding="utf-8") != (podaci / ime).read_text(encoding="utf-8"):
+                greske.append(f"{ime}: generator daje drugačiji fajl od sačuvanog")
+    return greske
+
+
 def main():
     ids, udaljenosti = ucitaj_matricu("udaljenosti_100_km.csv")
     _, vremena = ucitaj_matricu("vremena_100_s.csv")
@@ -241,7 +264,7 @@ def main():
     with open(KORIJEN / "data" / "osm_marketi_100.json", encoding="utf-8") as f:
         osm = json.load(f)
 
-    greske = []
+    greske = provjeri_generator()
     # Tabela koju čita generator mora se slagati sa sačuvanim OSM odgovorom.
     tabela = {red["@id"]: red for red in ucitaj_csv("marketi_osm.csv")}
     for opis in osm["lookup"]:
