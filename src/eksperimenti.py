@@ -194,12 +194,13 @@ def tabela_benchmark(rezultati, imena):
 def tabela_razlika(rezultati, imena):
     redovi = ["| Instanca | SA prosjek | Tabu prosjek | Bolji | p |", "|---|---|---|---|---|"]
     for ime in imena:
-        dopustivi_sa, _ = izaberi(rezultati, ime, "SA")
-        dopustivi_tabu, _ = izaberi(rezultati, ime, "tabu")
+        dopustivi_sa, svih_sa = izaberi(rezultati, ime, "SA")
+        dopustivi_tabu, svih_tabu = izaberi(rezultati, ime, "tabu")
         a = kolona_brojeva(dopustivi_sa, "trosak")
         b = kolona_brojeva(dopustivi_tabu, "trosak")
-        if not a or not b:
-            redovi.append(f"| {ime} | — | — | NEUSPJEH | — |")
+        # Prosjek samo uspjelih pokretanja nije pošteno porediti, pa se tada niko ne proglašava boljim.
+        if not a or not b or len(a) < svih_sa or len(b) < svih_tabu:
+            redovi.append(f"| {ime} | — | — | NEUSPJEH, dopustivih: SA {len(a)}/{svih_sa}, tabu {len(b)}/{svih_tabu} | — |")
             continue
         p = permutacijski_test(a, b)
         if p >= 0.05:
