@@ -131,3 +131,15 @@ Algoritmi:
 	- Razmatrano i odbačeno: pamćenje već izračunatih ruta. Zajedno s uklanjanjem validatora ubrzalo je algoritme oko 3 puta na vlastitim instancama, ali bi dodalo kod koji treba objasniti, a brzina nije problem.
 	- Provjera: logistika_30.json i logistika_100.json su nepromijenjeni, a seed 1 na svih 10 instanci daje iste rute i trošak kao u rezultati/pokretanja.csv. Svih 400 pokretanja nije ponovljeno.
 	- Rađeno uz pomoć Claudea.
+
+27.12.2026. - Pregled cijelog koda i popravke
+	- Pregledani su cijeli src i provjere: rubni slučajevi, slučajni ulazi i namjerno kvarenje koda, da se vidi koje greške testovi ne uhvate. U algoritmima, podacima i sačuvanim rezultatima nije nađena greška.
+	- Na 1.363 male nove instance rezultat je upoređen s potpunom pretragom: nijednom nije prikazan neuspjeh kad rješenje postoji.
+	- Mala flota: kazna od 10.000 BAM po vozilu viška (23.12.) zamijenjena je kaznom po kilogramu robe u tim vozilima, da se pretrazi isplati i prebaciti samo jedan market. Ako je upisano premalo vozila jednog tipa, a drugi tip nije upisan, drugi tip dobija po jedno vozilo za svaki market.
+	- Ispravljeno kod novih instanci: dalek market je mogao dobiti prozor od 0 do 15 minuta iako je mogao početi ranije, a poruke za loš ključ i loš odgovor servisa nisu bile razumljive. Prva popravka prozora nije bila dobra: kod vrlo dugog istovara selo je dobijalo prozor prije 09:00, pa je dodata i ta granica. Predaleki marketi se sada nabroje odmah, prije traženja ulica. Decimalan seed ili budžet se odbija umjesto da se tiho odsiječe.
+	- Ispravljeno na serveru: zahtjev bez dužine tijela prekidao je vezu, a pokretanje koje je puklo nije se prikazivalo kao neuspjeh.
+	- Ispravljeno u poređenju: ako algoritam ne uspije u svim pokretanjima, više se ne proglašava boljim po prosjeku uspjelih. Na sačuvane rezultate nije uticalo, jer je svih 400 uspjelo.
+	- Dodani su testovi za ono što dosad ništa nije provjeravalo: generator podataka, tabele za rad, vremena dolaska, tačne granice ograničenja, isti budžet za oba algoritma i nova instanca preko servera. Isprobani su na namjerno pokvarenom kodu: svih 20 kvarova je uhvaćeno.
+	- Svih 400 pokretanja poređenja je ponovljeno: troškovi, rute i dopustivost isti su kao u pokretanja.csv, razlikuje se samo vrijeme izvršavanja.
+	- Provjereno izvan testova: nova instanca s pravim openrouteservice i Nominatim servisom, verzija za GitHub Pages u pregledniku (seed 2 daje isti trošak kao sačuvani rezultat), a kupci i vozila benchmark instanci i Solomonova najbolja rješenja ponovo su upoređeni s izvorima.
+	- Rađeno uz pomoć Claudea.

@@ -1,5 +1,5 @@
 Početak rada: 13.11.2026.
-Zadnje ažuriranje: 26.12.2026.
+Zadnje ažuriranje: 27.12.2026.
 Trenutna faza: Seminarski rad
 Odbrana: Nepoznat datum
 
@@ -15,10 +15,11 @@ Završeno:
 	- Aplikacija na GitHub Pages: https://petarkomsic.github.io/BiH-Delivery-Optimizer/ (na telefonu ravna 2D karta)
 	- Skripta za ponovno preuzimanje cestovnih matrica (openrouteservice)
 	- Pojednostavljen kod: OSM podaci u jednoj tabeli (marketi_osm.csv), uklonjene nepotrebne skripte, složene linije raspisane u obične petlje i male funkcije
+	- Pregled cijelog koda 27.12.: greške ispravljene, a testovi dopunjeni i isprobani na pokvarenom kodu
 
 Sljedeće:
 	1. Seminarski rad (rok 31.12.2026)
-	2. Još jedan pregled koda prije slanja na GitHub
+	2. Slanje na GitHub i provjera javne stranice
 	3. Priprema za odbranu: ruta.py i ocjena.py, pocetno.py i susjedi.py, sa.py i tabu.py, pa ostali kod
 
 Otvoreno:
