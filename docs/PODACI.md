@@ -89,7 +89,7 @@ Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor j
 | Tip lokacije | **centar**: pješačka zona, ili bar 4 druga Konzuma (od 158 kandidata) u krugu od 1 km. **van grada**: OSM adresa ima selo ili zaselak (`village`, `hamlet`), a u krugu od 1 km nema drugog Konzuma. **grad**: sve ostalo. | Mnogo prodavnica u krugu od 1 km znači gust centar. OSM u adresu zaseoka upisuje i općinski grad, pa se za „van grada“ traži i da je market osamljen. |
 | Početak prozora | centar 06:00–07:00, grad 07:00–10:00, van grada 09:00–12:00, slučajno na četvrt sata | U centru se dostavlja prije gužve i prije otvaranja (07:00). Na Baščaršiji su potopni stubići spušteni samo od 06:00 do 09:00 [1]. Van grada vozilo ionako stiže kasnije. |
 | Trajanje prozora | centar 1,5–2 h, grad 1,5–2,5 h, van grada 2–3 h | Prozor je vrijeme početka istovara, pa istovar u centru počinje najkasnije u 09:00, osim kad se prozor zbog dostižnosti pomjeri. Van grada je širi, jer nema gužve. |
-| Dostižnost | Prozor ne počinje prije najranijeg mogućeg dolaska (06:00 + vožnja iz centra) i ne završava kasnije nego što dopušta povratak do 18:00 poslije istovara. | Do Bihaća se iz Blažuja vozi više od 5 h, pa ni market u centru Bihaća ne može primiti robu u 06:00. Tako se svaki market može poslužiti bar sam, ali neki prozori traju kraće nego u tabeli. |
+| Dostižnost | Prozor ne počinje prije najranijeg mogućeg dolaska (06:00 + vožnja iz centra) i ne završava kasnije nego što dopušta povratak do 18:00 poslije istovara. Ako do tada ne bi ostao ni najkraći prozor iz tabele, početak se pomjera ranije, koliko dostižnost dopušta. | Do Bihaća se iz Blažuja vozi više od 5 h, pa ni market u centru Bihaća ne može primiti robu u 06:00. Tako se svaki market može poslužiti bar sam, ali neki prozori traju kraće nego u tabeli. |
 | Količina | convenience 150–600 kg, supermarket 400–1.500 kg, u koracima od 25 kg. Za market do kojeg smije samo kombi gornja granica je kapacitet kombija (1.100 kg). | Mala prodavnica ima manje skladište i promet [4]. Zadatak traži da roba svakog marketa stane u bar jedno vozilo koje smije doći do njega. |
 | Istovar | 8 min plus 1 min na svakih započetih 75 kg | Fiksni dio je parkiranje, papiri i otvaranje vozila. Primjer: 725 kg → 8 + ⌈725/75⌉ = 18 min. |
 | Flota | Kombi 1.100 kg, 165 BAM fiksno, 0,65 BAM/km. Kamion 4.500 kg, 210 BAM, 1,20 BAM/km. Broj vozila jednak je broju u početnom rješenju plus jedno rezervno vozilo po tipu. | Fiksni trošak = vozilo (45 i 90 BAM po danu) + vozač 120 BAM (oko 2.510 KM mjesečno bruto s doprinosima / 21 radni dan; procjena iz Google AI pregleda, nije provjerena u zvaničnom izvoru). Po km: gorivo je oko pola troška (dizel 3,40 KM/l [2]; kombi 9,5 l/100 km [3], kamion 18 l/100 km, procjena), a ostatak su održavanje i gume. |
@@ -133,7 +133,7 @@ Pravi ih isti generator, pohlepno, rutu po rutu. U rutu se uvijek dodaje market 
 
 ### 4.1 Ispravnost matrica
 Skripta `provjere/provjera_matrica.py` (pokretanje: `python provjere/provjera_matrica.py`):
-- u obje matrice nema nedostajućih ni negativnih vrijednosti, a dijagonala je 0,
+- obje matrice imaju vrijednost za svaki par, dijagonala je 0, a sve ostale vrijednosti su veće od 0,
 - matrica za 30 marketa je jednaka dijelu matrice za 100.
 
 ### 4.2 Cestovna i vazdušna udaljenost
@@ -172,10 +172,12 @@ Pravi ih `nova_instanca.py`. Svaka je jedan JSON fajl `nova_<datum>_<vrijeme>.js
 | Udaljenosti i vremena | openrouteservice Matrix API, profil `driving-car`, u blokovima 50 × 50 (servis prima najviše 3.500 parova po zahtjevu) |
 | Najbliža ulica i naselje | Nominatim, isto kao u tački 3.1 |
 | Format prodavnice | slučajno: 79 % `supermarket`, 21 % `convenience`, koliko ih ima među 100 marketa iz OSM-a |
-| Količina, istovar, prozor i pristup | ono što korisnik upiše, a ostalo po pravilima iz tačke 3.2 (ista funkcija `podaci_marketa`). Ako upiše samo kraj prozora, početak se pomjeri tako da prozor ostane dug koliko i po pravilu |
-| Flota | ono što korisnik upiše, a ostalo iz tačke 3.2. Broj vozila koji nije upisan je broj iz početnog rješenja plus jedno rezervno po tipu, a 0 znači da firma nema taj tip |
+| Količina, istovar, prozor i pristup | ono što korisnik upiše, a ostalo po pravilima iz tačke 3.2 (ista funkcija `podaci_marketa`). Ako upiše samo kraj prozora, početak se pomjeri tako da prozor bude dug koliko i po pravilu. Ako je upisani kraj kasniji od zadnjeg trenutka za povratak do 18:00, dužina se računa do tog trenutka, pa je cijeli upisani prozor duži |
+| Flota | ono što korisnik upiše, a ostalo iz tačke 3.2. Broj vozila koji nije upisan je broj iz početnog rješenja plus jedno rezervno po tipu. Izuzetak: ako je za drugi tip upisano manje vozila nego što traži početno rješenje, ovaj tip dobija po jedno vozilo za svaki market, da može zamijeniti ona koja nedostaju. 0 znači da firma nema taj tip |
 
-Seed za slučajne vrijednosti upisan je u fajl. Uz polja iz tačke 3 fajl ima i `ime`, `naziv`, `izvor`, matrice `udaljenosti` (km) i `vremena` (s), a svaki market koordinate `ll`, `ime` mjesta i `ulica`. U matricama je indeks 0 centar, a dalje idu marketi redom iz `marketi[]`.
+Ako vožnja od centra do nekog marketa i nazad traje duže od radnog vremena centra, aplikacija odmah nabroji takve markete i ne pravi instancu. Od Blažuja je na samoj granici Velika Kladuša: openrouteservice daje 339–347 minuta u jednom smjeru (27.12.2026), pa se 11 od 12 isprobanih mjesta još može poslužiti.
+
+Seed za slučajne vrijednosti upisan je u fajl. Uz `centar`, `flota` i `marketi` iz tačke 3 fajl ima i `ime`, `naziv`, `izvor`, matrice `udaljenosti` (km) i `vremena` (s), a svaki market koordinate `ll`, `ime` mjesta i `ulica`. U matricama je indeks 0 centar, a dalje idu marketi redom iz `marketi[]`. Početno rješenje se ne čuva, nego se pravi pri svakom pokretanju.
 
 Za openrouteservice treba besplatan ključ u fajlu `ors_kljuc.txt`, koji nije u repozitoriju.
 
@@ -192,4 +194,4 @@ Podaci iz OpenStreetMapa su © OpenStreetMap contributors, licenca ODbL.
 
 **Format `putevi_bih.json`:** `cvorovi[]` su `[širina, dužina]`, a `dionice[]` su `[čvor, čvor, klasa, km, međutačke]`. Klase su 0 autoput, 1 magistralni, 2 regionalni i 3 lokalni put. Zadržan je samo najveći povezan dio mreže, a međutačke su prorijeđene na najmanje 80 m.
 
-**Provjera:** `putevi.py` traži oblik puta Dijkstrinim algoritmom. Omjer nacrtane dužine i ORS kilometara ima medijan 0,99, a 90 % dionica je između oko 0,92 i 1,18. Razlike nastaju jer se jednosmjerne ulice ne gledaju i jer je brzina procijenjena po klasi puta.
+**Provjera:** `putevi.py` traži oblik puta Dijkstrinim algoritmom. Na 141 dionici početnih rješenja dužoj od 1 km omjer nacrtane dužine i ORS kilometara ima medijan 0,99, a 90 % ih je između 0,86 i 1,16. Razlike nastaju jer se jednosmjerne ulice ne gledaju i jer je brzina procijenjena po klasi puta.

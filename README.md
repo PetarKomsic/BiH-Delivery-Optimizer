@@ -25,7 +25,7 @@ python provjere/provjera_podataka.py     # podaci i početna rješenja, nezavisa
 python provjere/provjera_algoritama.py   # optimum male instance, nezavisna provjera rješenja (oko 15 sekundi)
 python provjere/provjera_matrica.py      # cestovne matrice
 python provjere/provjera_benchmark.py    # učitane benchmark instance
-python provjere/provjera_eksperimenti.py # program za poređenje, s lažnim algoritmima
+python provjere/provjera_eksperimenti.py # program za poređenje i sačuvani rezultati
 python provjere/provjera_aplikacije.py   # server aplikacije, s lažnim ORS-om i Nominatimom
 
 # podaci (već su u repozitoriju, ovo služi za ponavljanje)
