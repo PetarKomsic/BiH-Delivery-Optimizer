@@ -1,0 +1,40 @@
+SA, logistika_30.json (prosjek / najbolji / najgori, BAM)
+  p0 0.2, T na kraju 0.1: 4718.18 / 4662.60 / 5025.84
+  p0 0.2, T na kraju 1: 4716.70 / 4665.49 / 5021.90
+  p0 0.2, T na kraju 10: 4699.95 / 4669.62 / 4737.04
+  p0 0.5, T na kraju 0.1: 4719.66 / 4662.60 / 4869.95
+  p0 0.5, T na kraju 1: 4696.45 / 4662.98 / 4859.83
+  p0 0.5, T na kraju 10: 4760.55 / 4669.74 / 5068.49
+  p0 0.8, T na kraju 0.1: 4757.90 / 4662.60 / 5065.25
+  p0 0.8, T na kraju 1: 4726.92 / 4675.75 / 4894.55
+  p0 0.8, T na kraju 10: 4818.20 / 4664.99 / 5054.61
+SA, logistika_100.json (prosjek / najbolji / najgori, BAM)
+  p0 0.2, T na kraju 0.1: 13738.05 / 13236.85 / 14253.39
+  p0 0.2, T na kraju 1: 13709.89 / 13072.39 / 14185.97
+  p0 0.2, T na kraju 10: 13984.56 / 13442.63 / 14592.13
+  p0 0.5, T na kraju 0.1: 13933.85 / 13553.13 / 14726.17
+  p0 0.5, T na kraju 1: 13933.14 / 13541.90 / 14548.21
+  p0 0.5, T na kraju 10: 14414.24 / 14090.14 / 14726.17
+  p0 0.8, T na kraju 0.1: 14174.99 / 13385.88 / 14712.26
+  p0 0.8, T na kraju 1: 14130.33 / 13699.85 / 14639.12
+  p0 0.8, T na kraju 10: 14540.68 / 14059.09 / 14726.17
+tabu, logistika_30.json (prosjek / najbolji / najgori, BAM)
+  kandidata 5, zabrana 5: 4730.69 / 4679.71 / 4927.06
+  kandidata 5, zabrana 10: 4740.35 / 4669.08 / 4835.00
+  kandidata 5, zabrana 20: 4773.64 / 4691.53 / 4903.21
+  kandidata 10, zabrana 5: 4710.46 / 4662.98 / 4859.44
+  kandidata 10, zabrana 10: 4747.28 / 4678.91 / 5233.39
+  kandidata 10, zabrana 20: 4746.86 / 4666.35 / 5079.40
+  kandidata 20, zabrana 5: 4747.60 / 4662.60 / 4882.10
+  kandidata 20, zabrana 10: 4708.59 / 4662.60 / 4877.70
+  kandidata 20, zabrana 20: 4710.38 / 4666.92 / 4859.28
+tabu, logistika_100.json (prosjek / najbolji / najgori, BAM)
+  kandidata 5, zabrana 5: 13679.90 / 13400.73 / 13982.44
+  kandidata 5, zabrana 10: 13749.11 / 13192.02 / 14042.41
+  kandidata 5, zabrana 20: 13838.11 / 13441.48 / 14279.30
+  kandidata 10, zabrana 5: 13529.86 / 13290.90 / 13764.92
+  kandidata 10, zabrana 10: 13550.90 / 13351.62 / 13971.88
+  kandidata 10, zabrana 20: 13622.20 / 13212.81 / 13990.51
+  kandidata 20, zabrana 5: 13420.95 / 13121.89 / 13927.44
+  kandidata 20, zabrana 10: 13409.58 / 12930.85 / 13833.23
+  kandidata 20, zabrana 20: 13376.58 / 12918.95 / 13833.23
