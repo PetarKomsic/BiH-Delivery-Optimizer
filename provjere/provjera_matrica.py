@@ -1,7 +1,7 @@
 """Provjera cestovnih matrica za instancu sa 100 marketa.
 
 Ispisuje:
-  - da li matrice imaju nedostajuće ili negativne vrijednosti i da li je dijagonala 0,
+  - da li matrice imaju vrijednost za svaki par, da li je dijagonala 0, a sve ostalo veće od 0,
   - da li se udaljenosti i vremena za 30 marketa (ORS JSON) poklapaju s odgovarajućim dijelom matrica za 100,
   - omjer cestovne i vazdušne udaljenosti (haversine) za sve parove udaljenije od 1 km,
   - koliko parova ima različitu udaljenost A->B i B->A,
@@ -41,12 +41,16 @@ def main():
 
     lose = []
     for matrica in (udaljenosti, vremena):
-        for (od_id, do_id), vrijednost in matrica.items():
-            if not vrijednost >= 0:  # hvata negativne i nan
-                lose.append((od_id, do_id))
-            elif od_id == do_id and vrijednost != 0:
-                lose.append((od_id, do_id))
-    print(f"Lokacija: {len(ids)}, nedostajućih, negativnih ili pogrešnih vrijednosti na dijagonali: {len(lose)}")
+        for od_id in ids:
+            for do_id in ids:
+                vrijednost = matrica.get((od_id, do_id), -1)  # -1 = para nema u fajlu
+                if od_id == do_id:
+                    ispravno = vrijednost == 0
+                else:
+                    ispravno = vrijednost > 0  # netačno i za nan
+                if not ispravno:
+                    lose.append((od_id, do_id))
+    print(f"Lokacija: {len(ids)}, nedostajućih ili pogrešnih vrijednosti: {len(lose)}")
 
     # Matrica za 30 marketa nema ID-jeve; redoslijed je isti kao u lokacije_30.csv, s centrom na početku.
     with open(PODACI / "lokacije_30.csv", encoding="utf-8") as f:
@@ -56,6 +60,9 @@ def main():
                 ids_30.append(red["@id"])
     with open(PODACI / "matrix_30_response.json", encoding="utf-8") as f:
         odgovor = json.load(f)
+    if lose:
+        print("PALO: matrice nisu ispravne", lose[:5])
+        sys.exit(1)
     razlika_km = 0.0
     razlika_s = 0.0
     for i, a in enumerate(ids_30):
@@ -63,8 +70,8 @@ def main():
             razlika_km = max(razlika_km, abs(odgovor["distances"][i][j] - udaljenosti[(a, b)]))
             razlika_s = max(razlika_s, abs(odgovor["durations"][i][j] - vremena[(a, b)]))
     print(f"Najveća razlika matrica za 30 i dijela matrica za 100: {razlika_km} km, {razlika_s} s")
-    if lose or razlika_km > 0 or razlika_s > 0:
-        print("PALO: matrice nisu ispravne", lose[:5])
+    if razlika_km > 0 or razlika_s > 0:
+        print("PALO: matrica za 30 marketa nije dio matrice za 100")
         sys.exit(1)
 
     koordinate = {}
