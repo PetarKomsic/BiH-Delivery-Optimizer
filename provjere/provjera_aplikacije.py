@@ -74,6 +74,18 @@ def lazni_ors(tijelo, kljuc):
     return izlaz
 
 
+def daleki_ors(tijelo, kljuc):
+    """Kao lazni_ors, ali vožnja tamo i nazad traje 11 h do marketa 1 i 3, a 13 h do marketa 2."""
+    odgovor = lazni_ors(tijelo, kljuc)
+    odgovor["durations"][0][1] = 7 * 3600
+    odgovor["durations"][1][0] = 4 * 3600
+    odgovor["durations"][0][2] = 5 * 3600
+    odgovor["durations"][2][0] = 8 * 3600
+    odgovor["durations"][0][3] = 4 * 3600
+    odgovor["durations"][3][0] = 7 * 3600
+    return odgovor
+
+
 def lazni_nominatim(putanja, parametri):
     # zoom 17 = ulica, a bez extratags u odgovoru nema zabrane za kamione.
     assert putanja == "reverse" and parametri["zoom"] == 17 and parametri["extratags"] == 1
@@ -300,9 +312,12 @@ def provjeri_rubne_slucajeve():
     for seed in range(1, 51):
         podaci_marketa(random.Random(seed), selo, 0, 3600, 3600, zadano={"kolicina_kg": 40000})
 
-    # Do marketa 2 vožnja tamo i nazad traje 14 h. To se mora javiti odmah, prije traženja ulica.
-    ocekuj_gresku("Predaleko od centra su marketi: 2.", nova_instanca.provjeri_daljinu,
-                  [[0, 3600, 7 * 3600], [3600, 0, 3600], [7 * 3600, 3600, 0]])
+    # Vožnja do marketa 2 i nazad ne stane u 12 h rada. To se mora javiti odmah, prije traženja ulica.
+    nova_instanca.ors_zahtjev = daleki_ors
+    nova_instanca.pitaj = None  # test pada ako se ulice ipak traže
+    ocekuj_gresku("Predaleko od centra su marketi: 2.", nova_instanca.napravi, zahtjev(3), bez_poruke)
+    nova_instanca.ors_zahtjev = lazni_ors
+    nova_instanca.pitaj = lazni_nominatim
 
     # Dalek market: bar 1,5 h prozora mora biti prije zadnjeg trenutka za povratak do 18:00.
     # Prvi slučaj ima upisan kraj, a kod drugog (5 h i 45 min vožnje) nije upisano ništa.

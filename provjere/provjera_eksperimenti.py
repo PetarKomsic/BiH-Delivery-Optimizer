@@ -59,9 +59,11 @@ def procitaj_pokretanja():
             for kolona in ("vozila_po_tipu", "greske", "rute"):
                 red[kolona] = json.loads(red[kolona])
             for kolona in ("pocetni_trosak", "trosak", "udaljenost"):
-                red[kolona] = float(red[kolona])
+                if red[kolona] != "":  # prazno je kod neuspjelog pokretanja
+                    red[kolona] = float(red[kolona])
             for kolona in ("seed", "budzet", "vozila"):
-                red[kolona] = int(red[kolona])
+                if red[kolona] != "":
+                    red[kolona] = int(red[kolona])
             red["dopustivo"] = red["dopustivo"] == "True"
             rezultati.append(red)
     return rezultati
@@ -79,10 +81,13 @@ def provjeri_sacuvane_rezultate():
                 greske.append(f"{ime} {algoritam}: seedovi nisu 1-20")
 
     for r in rezultati:
+        if not r["dopustivo"]:
+            greske.append(f"pokretanja.csv: {r['instanca']} {r['algoritam']} seed {r['seed']} nije uspjelo: {r['greske']}")
+            continue
         inst = instance[r["instanca"]]
         mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
         greske_rute, trosak = eksperimenti.greske_rjesenja(inst, mat, r["rute"])
-        if greske_rute or not r["dopustivo"] or abs(trosak - r["trosak"]) > 0.01 or r["budzet"] != eksperimenti.BUDZET:
+        if greske_rute or abs(trosak - r["trosak"]) > 0.01 or r["budzet"] != eksperimenti.BUDZET:
             greske.append(f"pokretanja.csv: {r['instanca']} {r['algoritam']} seed {r['seed']} nije ispravno")
 
     pravi_folder = eksperimenti.FOLDER_REZULTATA
@@ -126,8 +131,11 @@ def main():
             greske.append(f"{algoritam.__name__} nije prikazan kao neuspjeh")
 
     # Algoritam koji uspije samo ponekad ne smije biti proglašen boljim po prosjeku uspjelih pokretanja.
-    if "NEUSPJEH" not in tabela_razlika([dobar, los, dict(dobar, algoritam="tabu")], ["C101"]):
-        greske.append("tabela_razlika poredi algoritam koji nije uvijek uspio")
+    dobar_tabu = dict(dobar, algoritam="tabu")  # kopija istog rezultata pod drugim imenom
+    los_sa = dict(los, algoritam="SA")
+    for neuspio in (los, los_sa):
+        if "NEUSPJEH" not in tabela_razlika([dobar, dobar_tabu, neuspio], ["C101"]):
+            greske.append(f"tabela_razlika poredi iako {neuspio['algoritam']} nije uvijek uspio")
 
     # Oba algoritma moraju dobiti zadani seed i isti budžet.
     for algoritam in eksperimenti.ALGORITMI:
