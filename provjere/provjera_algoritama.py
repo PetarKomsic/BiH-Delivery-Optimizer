@@ -79,7 +79,9 @@ def provjeri_malu_instancu():
     # Početno: svaki market sam, kombijem ako roba stane, inače kamionom.
     pocetno = []
     for m in inst["marketi"]:
-        tip = "kombi" if m["kolicina_kg"] <= inst["flota"]["kombi"]["kapacitet_kg"] else "kamion"
+        tip = "kombi"
+        if m["kolicina_kg"] > inst["flota"]["kombi"]["kapacitet_kg"]:
+            tip = "kamion"
         pocetno.append({"tip": tip, "marketi": [m["id"]]})
     pocetno = dodaj_prazne_rute(inst, pocetno)
     trosak_pocetnog = ocijeni(inst, pocetno)["trosak"]
@@ -95,7 +97,10 @@ def provjeri_malu_instancu():
             if ocijeni(inst, rjesenje)["greske"]:
                 greske.append(f"{ime}, seed {seed}: konačno rješenje male instance nije dopustivo")
             rezultati.append(trosak)
-        pogodaka = sum(1 for t in rezultati if abs(t - najbolji_trosak) < 0.01)
+        pogodaka = 0
+        for trosak in rezultati:
+            if abs(trosak - najbolji_trosak) < 0.01:
+                pogodaka += 1
         print(f"  {ime}: našao optimum u {pogodaka} od 5 seedova, najgori {max(rezultati):.2f} BAM")
         # Ispravan kod nalazi optimum sa svih 5 seedova. Pokvarene verzije (tabu bez tabu liste,
         # SA koji vraća trenutno umjesto najboljeg) nalaze ga u 1-4, pa traženje 5 od 5 njih hvata.
@@ -124,9 +129,11 @@ def provjeri_prave_instance():
                                   f"nezavisno {nezavisni_trosak:.2f}")
                 if trosak > trosak_pocetnog + 0.01:
                     greske.append(f"{ime_fajla} {ime} seed {seed}: gore od početnog rješenja")
-                napomena = " (bez poboljšanja: budžet je mali)" if abs(trosak - trosak_pocetnog) < 0.01 else ""
-                print(f"{ime_fajla} {ime} seed {seed}: {trosak:.2f} BAM, nezavisna provjera "
-                      f"{'OK' if not nezavisne_greske else 'PALA'}{napomena}")
+                napomena = ""
+                if abs(trosak - trosak_pocetnog) < 0.01:
+                    napomena = " (bez poboljšanja: budžet je mali)"
+                print(f"{ime_fajla} {ime} seed {seed}: {trosak:.2f} BAM, "
+                      f"grešaka u nezavisnoj provjeri: {len(nezavisne_greske)}{napomena}")
             # Isti seed dva puta mora dati isto (ponovljivost svakog broja u radu).
             _, ponovo = algoritam(inst, pocetno, 1, 10000)
             prvi = algoritam(inst, pocetno, 1, 10000)[1]
@@ -153,8 +160,12 @@ def provjeri_pokvarena_rjesenja():
         podaci = json.load(f)
     mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
     dobro = pocetno_iz_json(inst)
-    samo_kombi = [m["id"] for m in inst["marketi"] if m["dozvoljena_vozila"] == ["kombi"]][0]
-    kamion = [r for r in dobro if r["tip"] == "kamion" and r["marketi"]][0]
+    for m in inst["marketi"]:
+        if m["dozvoljena_vozila"] == ["kombi"]:
+            samo_kombi = m["id"]  # jedan market do kojeg smije samo kombi
+    for ruta in dobro:
+        if ruta["tip"] == "kamion" and ruta["marketi"]:
+            kamion = ruta  # jedna ruta koju vozi kamion
 
     slucajevi = []  # (opis, ključna riječ, rješenje, instanca za ocijeni, podaci za nezavisnu provjeru)
     r = copy.deepcopy(dobro)
@@ -196,10 +207,10 @@ def provjeri_pokvarena_rjesenja():
     for opis, kljuc, rjesenje, inst_slucaja, podaci_slucaja in slucajevi:
         u_ocjeni = ima_poruku(ocijeni(inst_slucaja, rjesenje)["greske"], kljuc)
         nezavisno = ima_poruku(greske_rjesenja(podaci_slucaja, mat, rjesenje)[0], kljuc)
-        print(f"Pokvareno ({opis}): ocijeni {'hvata' if u_ocjeni else 'NE HVATA'}, "
-              f"nezavisna provjera {'hvata' if nezavisno else 'NE HVATA'}")
-        if not u_ocjeni or not nezavisno:
-            greske.append(f"nije uhvaćeno: {opis}")
+        if u_ocjeni and nezavisno:
+            print(f"Pokvareno ({opis}): hvataju i ocijeni i nezavisna provjera")
+        else:
+            greske.append(f"nije uhvaćeno: {opis} (ocijeni: {u_ocjeni}, nezavisna provjera: {nezavisno})")
     return greske
 
 
@@ -208,7 +219,10 @@ def provjeri_vremena_i_granice():
     for ime_fajla in ("logistika_30.json", "logistika_100.json"):
         inst = ucitaj_instancu(ime_fajla)
         mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
-        rute = [ruta for ruta in pocetno_iz_json(inst) if ruta["marketi"]]
+        rute = []
+        for ruta in pocetno_iz_json(inst):
+            if ruta["marketi"]:
+                rute.append(ruta)
         for ruta in rute:
             r = simuliraj_rutu(inst, ruta["tip"], ruta["marketi"])
             dobijeno = ([d["dolazak_s"] for d in r["dostave"]], [d["pocetak_istovara_s"] for d in r["dostave"]],
@@ -232,7 +246,7 @@ def provjeri_vremena_i_granice():
             if u_ruti != treba_greska or nezavisno != treba_greska:
                 greske.append(f"{polje} = {vrijednost}: greška treba biti {treba_greska}, a ruta.py kaže {u_ruti}")
         podaci[polje] = staro
-    print(f"Vremena i granice: {'OK' if not greske else 'PALO'}")
+    print(f"Vremena i granice: grešaka {len(greske)}")
     return greske
 
 
@@ -287,7 +301,7 @@ def provjeri_benchmark():
                 greske.append(f"{ime_instance} {ime}: {g}")
             if abs(nezavisni_trosak - trosak) > 0.01:
                 greske.append(f"{ime_instance} {ime}: trošak {trosak:.2f}, nezavisno {nezavisni_trosak:.2f}")
-            print(f"{ime_instance} {ime}: {trosak:.2f}, nezavisna provjera {'OK' if not nezavisne_greske else 'PALA'}")
+            print(f"{ime_instance} {ime}: {trosak:.2f}, grešaka u nezavisnoj provjeri: {len(nezavisne_greske)}")
     return greske
 
 

@@ -16,9 +16,15 @@ def provjeri_instancu(inst):
 
     if inst["ids"][0] != "DEPOT" or inst["indeks"]["DEPOT"] != 0:
         greske.append("Centar nije na indeksu 0.")
-    if len(d) != n or any(len(red) != n for red in d):
-        greske.append(f"Matrica nije {n} × {n}.")
+    if len(d) != n:
+        greske.append(f"Matrica nema {n} redova.")
         return greske
+    for red in d:
+        if len(red) != n:
+            greske.append(f"Matrica nije {n} × {n}.")
+            return greske
+    if n != 101:
+        greske.append(f"Instanca ima {n - 1} kupaca umjesto 100.")
 
     for i in range(n):
         if d[i][i] != 0:

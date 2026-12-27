@@ -52,7 +52,9 @@ def provozaj(podaci, mat, tip, market_ids):
     for market_id in market_ids:
         sljedece = indeks[market_id]
         voznja = vremena[mjesto][sljedece]
-        sada += math.ceil(voznja) if zaokruzi else voznja
+        if zaokruzi:
+            voznja = math.ceil(voznja)
+        sada += voznja
         km += udaljenosti[mjesto][sljedece]
         dolasci.append(sada)
         sada = max(sada, marketi[market_id]["termin_od_s"])  # čeka ako je stigao prije prozora
@@ -61,7 +63,9 @@ def provozaj(podaci, mat, tip, market_ids):
         teret += marketi[market_id]["kolicina_kg"]
         mjesto = sljedece
     voznja = vremena[mjesto][indeks["DEPOT"]]
-    sada += math.ceil(voznja) if zaokruzi else voznja
+    if zaokruzi:
+        voznja = math.ceil(voznja)
+    sada += voznja
     km += udaljenosti[mjesto][indeks["DEPOT"]]
     trosak = vozilo["fiksni_trosak_bam"] + vozilo["trosak_po_km"] * km
     return dolasci, pocetci, sada, teret, km, trosak
@@ -202,8 +206,10 @@ def provjeri_instancu(ime_fajla, broj_marketa, mat, osm, tabela):
                 greske.append(f"{mid}: {polje} je {m[polje]}, a po pravilu je {vrijednost}")
         greske += greske_prozora(m, centar, vremena[depot][indeks[mid]], vremena[indeks[mid]][depot])
         ulica = osm["reverse"][mid]
-        oznake = ulica.get("extratags") or {}
-        treba_kombi = ulica["type"] in PJESACKE_ZONE or oznake.get("hgv") == "no"
+        oznake = ulica.get("extratags")  # None ako ulica nema dodatnih oznaka
+        treba_kombi = ulica["type"] in PJESACKE_ZONE
+        if oznake and oznake.get("hgv") == "no":
+            treba_kombi = True
         if treba_kombi != (m["dozvoljena_vozila"] == ["kombi"]):
             greske.append(f"{mid}: pristup se ne slaže s OSM ulicom ({ulica['type']})")
 
@@ -228,7 +234,10 @@ def provjeri_instancu(ime_fajla, broj_marketa, mat, osm, tabela):
 
     # Flota = vozila iz početnog rješenja + jedno rezervno po tipu.
     for tip, vozilo in podaci["flota"].items():
-        koristeno = sum(1 for r in rute if r["tip"] == tip)
+        koristeno = 0
+        for ruta in rute:
+            if ruta["tip"] == tip:
+                koristeno += 1
         if vozilo["broj"] != koristeno + 1:
             greske.append(f"flota {tip}: {vozilo['broj']} vozila, a početno rješenje koristi {koristeno}")
         for polje, vrijednost in VOZILA[tip].items():

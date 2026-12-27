@@ -21,6 +21,7 @@ import csv
 import http.client
 import io
 import json
+import math
 import queue
 import random
 import sys
@@ -84,6 +85,15 @@ def zahtjev(broj, **flota):
     return {"centar": TACKE["DEPOT"], "marketi": marketi, "flota": flota}
 
 
+def bez_poruke(tekst):
+    """Zamjena za funkciju koja u aplikaciji prikazuje dokle se stiglo."""
+
+
+def nova_od(z, seed=5):
+    """Pravi novu instancu od zahtjeva i učitava je."""
+    return nova_instanca.ucitaj_novu(nova_instanca.napravi(z, bez_poruke, seed))
+
+
 def ocekuj_gresku(tekst, funkcija, *argumenti):
     try:
         funkcija(*argumenti)
@@ -128,33 +138,35 @@ def provjeri_novu():
     z = zahtjev(12)
     z["marketi"].append({"ll": TACKE["2849505901"]})  # jedini market u običnoj ulici sa zabranom za kamione
     z["marketi"][0].update(kolicina_kg=777, istovar_s=1200, termin_od_s=36000, termin_do_s=43200, samo_kombi=True)
-    ime = nova_instanca.napravi(z, lambda tekst: None, seed=5)
+    ime = nova_instanca.napravi(z, bez_poruke, seed=5)
     inst, _, pocetno = pokretanje.instanca_i_pocetno(ime)
     prvi = inst["marketi"][0]
     assert (prvi["kolicina_kg"], prvi["istovar_s"], prvi["termin_od_s"], prvi["termin_do_s"]) == (777, 1200, 36000, 43200)
     assert prvi["dozvoljena_vozila"] == ["kombi"]
     for m in inst["marketi"][1:]:
         assert KOLICINE[m["format"]][0] <= m["kolicina_kg"] <= KOLICINE[m["format"]][1]
-        assert m["istovar_s"] == (8 + -(-m["kolicina_kg"] // 75)) * 60
+        assert m["istovar_s"] == (8 + math.ceil(m["kolicina_kg"] / 75)) * 60
         i = int(m["id"])
         assert greske_prozora(m, inst["centar"], inst["vremena"][0][i], inst["vremena"][i][0]) == []
         # Pristup zavisi samo od ulice: samo kombi u pješačkoj zoni i u ulici sa zabranom za kamione.
         ulica = ULICE[PO_TACKI[tuple(m["ll"])]]
-        oznake = ulica.get("extratags") or {}
-        samo_kombi = ulica["type"] in PJESACKE_ZONE or oznake.get("hgv") == "no"
+        oznake = ulica.get("extratags")  # None ako ulica nema dodatnih oznaka
+        samo_kombi = ulica["type"] in PJESACKE_ZONE
+        if oznake and oznake.get("hgv") == "no":
+            samo_kombi = True
         assert m["osm_ulica"] == ulica["type"]
         assert (m["dozvoljena_vozila"] == ["kombi"]) == samo_kombi, m
     rjesenje, _ = pokreni_sa(inst, pocetno, seed=1, budzet=3000)
     assert not pokretanje.za_prikaz(inst, rjesenje)["greske"]
     for tip, vozilo in inst["flota"].items():  # flota nije upisana: početno rješenje i jedno rezervno vozilo
         assert vozilo["broj"] == broj_ruta(konstruisi_pocetno(inst), tip) + 1
-    isto = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=inst["seed"]))
+    isto = nova_od(z, inst["seed"])
     assert isto["marketi"] == inst["marketi"], "seed upisan u fajl mora dati iste podatke"
 
     # Upisana je samo količina ili nosivost, a ostalo se računa iz nje.
     z = zahtjev(30, kombi={"kapacitet_kg": 300}, kamion={"kapacitet_kg": 600})
     z["marketi"][0]["kolicina_kg"] = 100
-    marketi = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=5))["marketi"]
+    marketi = nova_od(z)["marketi"]
     assert marketi[0]["istovar_s"] == 10 * 60  # 8 min + 100 / 75 zaokruženo naviše
     assert max(m["kolicina_kg"] for m in marketi) <= 600
     assert tip_lokacije(False, 1, True) == "grad" and tip_lokacije(False, 0, True) == "van_grada"
@@ -162,15 +174,15 @@ def provjeri_novu():
 
 
 def provjeri_neuspjehe():
-    ime = nova_instanca.napravi(zahtjev(12, kombi={"broj": 1}, kamion={"broj": 1}), lambda tekst: None, seed=5)
+    ime = nova_instanca.napravi(zahtjev(12, kombi={"broj": 1}, kamion={"broj": 1}), bez_poruke, seed=5)
     inst, za_pretragu, pocetno = pokretanje.instanca_i_pocetno(ime)
     rjesenje, _ = pokreni_sa(za_pretragu, pocetno, seed=1, budzet=3000)
     greske = pokretanje.za_prikaz(inst, rjesenje)["greske"]
-    assert any("raspoloživo je 1" in g for g in greske), greske
+    assert "raspoloživo je 1 vozila" in greske[-1], greske
 
     z = zahtjev(3)
     z["marketi"][1].update(termin_od_s=1000, termin_do_s=2000)  # prije otvaranja centra
-    ocekuj_gresku("Nijedan od marketa", nova_instanca.napravi, z, lambda tekst: None)
+    ocekuj_gresku("Nijedan od marketa", nova_instanca.napravi, z, bez_poruke)
     ocekuj_gresku("nije u BiH", nova_instanca.procitaj_zahtjev, {"centar": [45.8, 15.9], "marketi": [{"ll": [44, 18]}]})
     for broj in (0, 101):
         ocekuj_gresku("od 1 do 100", nova_instanca.procitaj_zahtjev, {"centar": TACKE["DEPOT"], "marketi": [{"ll": [44, 18]}] * broj})
@@ -197,7 +209,7 @@ def provjeri_flotu():
         z = zahtjev(broj, **flota)
         for m in z["marketi"]:
             m.update(kolicina_kg=kg, samo_kombi=False)
-        ime = nova_instanca.napravi(z, lambda tekst: None, seed=5)
+        ime = nova_instanca.napravi(z, bez_poruke, seed=5)
         for algoritam in pokretanje.PARAMETRI:
             red = queue.Queue()
             pokretanje._radnik(red, ime, algoritam, pokretanje.procitaj_parametre(algoritam, {"budzet": 20000}))
@@ -211,21 +223,21 @@ def provjeri_flotu():
         for m in z["marketi"]:
             m["samo_kombi"] = True
         red = queue.Queue()
-        pokretanje._radnik(red, nova_instanca.napravi(z, lambda tekst: None, seed=5), "SA",
+        pokretanje._radnik(red, nova_instanca.napravi(z, bez_poruke, seed=5), "SA",
                            pokretanje.procitaj_parametre("SA", {"budzet": 5000}))
         while not red.empty():
             poruka = red.get()
         assert "rezultat" in poruka and not poruka["rezultat"]["greske"], (broj, poruka)
 
     # Kad nema kamiona, slučajna količina mora stati u kombi.
-    inst = nova_instanca.ucitaj_novu(nova_instanca.napravi(zahtjev(30, kamion={"broj": 0}), lambda tekst: None, seed=5))
+    inst = nova_od(zahtjev(30, kamion={"broj": 0}))
     assert max(m["kolicina_kg"] for m in inst["marketi"]) <= inst["flota"]["kombi"]["kapacitet_kg"]
 
     z = zahtjev(3, kombi={"broj": 0})
     z["marketi"][0]["samo_kombi"] = True
-    ocekuj_gresku("takvog vozila nema u floti", nova_instanca.napravi, z, lambda tekst: None)
+    ocekuj_gresku("takvog vozila nema u floti", nova_instanca.napravi, z, bez_poruke)
     for lose in ({"broj": 2.5}, {"kapacitet_kg": 999.5}):
-        ocekuj_gresku("mora biti cijeli broj", nova_instanca.napravi, zahtjev(3, kombi=lose), lambda tekst: None)
+        ocekuj_gresku("mora biti cijeli broj", nova_instanca.napravi, zahtjev(3, kombi=lose), bez_poruke)
 
     # Upisan samo jedan kraj prozora: drugi se popuni tako da se market može poslužiti.
     for upisano in ({"termin_do_s": 13 * 3600}, {"termin_od_s": 6 * 3600}):
@@ -233,7 +245,7 @@ def provjeri_flotu():
             z = zahtjev(10)
             for m in z["marketi"]:
                 m.update(upisano)
-            inst = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=seed))
+            inst = nova_od(z, seed)
             for m in inst["marketi"]:
                 assert m["termin_od_s"] <= m["termin_do_s"] and upisano.items() <= m.items()
     print("zadana flota i prozori: OK")
@@ -242,8 +254,8 @@ def provjeri_flotu():
 def provjeri_rubne_slucajeve():
     # Početno rješenje bira jeftinije vozilo, a ne manje: kombi od 5.000 kg jeftiniji je od kamiona.
     z = zahtjev(12, kombi={"kapacitet_kg": 5000})
-    inst = nova_instanca.ucitaj_novu(nova_instanca.napravi(z, lambda tekst: None, seed=5))
-    assert [r["tip"] for r in konstruisi_pocetno(inst) if r["tip"] != "kombi"] == []
+    inst = nova_od(z)
+    assert broj_ruta(konstruisi_pocetno(inst), "kamion") == 0
 
     # Selo na 217 min vožnje, s istovarom od 3 h, može se poslužiti, pa ga nijedan seed ne smije odbiti.
     selo = {"@id": "1", "format": "supermarket", "vrsta_ulice": "primary", "zabrana_kamiona": "ne", "selo": "da"}
@@ -255,7 +267,7 @@ def provjeri_rubne_slucajeve():
     z["marketi"][1].update(samo_kombi=True, kolicina_kg=1500)
     for i in (0, 2, 3):
         z["marketi"][i]["samo_kombi"] = False
-    ocekuj_gresku("Nijedan od marketa ['2']", nova_instanca.napravi, z, lambda tekst: None)
+    ocekuj_gresku("Nijedan od marketa ['2']", nova_instanca.napravi, z, bez_poruke)
 
     # Slučajno razmješteni marketi su na različitim mjestima dok u području ima slobodnih raskrsnica.
     tacke = aplikacija.mreza.slucajne_tacke(random.Random(1), 100, [[43.8563, 18.4131]])
@@ -349,7 +361,10 @@ def provjeri_poruke(folder):
     nova_instanca.KLJUC = pravi_kljuc
 
     pravi_urlopen = urllib.request.urlopen
-    urllib.request.urlopen = lambda zahtjev, timeout: io.BytesIO(b"<html>Radovi u toku</html>")
+
+    def vrati_html(zahtjev, timeout):
+        return io.BytesIO(b"<html>Radovi u toku</html>")
+    urllib.request.urlopen = vrati_html
     ocekuj_gresku("nije vratio ispravan odgovor", ORS_ZAHTJEV, {}, "kljuc")
     urllib.request.urlopen = pravi_urlopen
 
@@ -358,8 +373,11 @@ def provjeri_poruke(folder):
 
     def nije_json(putanja, parametri):
         return json.loads("<html>")
+
+    def nema_ulice(putanja, parametri):
+        return {"error": "Unable to geocode"}
     for pitaj, poruka in ((previse_zahtjeva, "grešku 429"), (nije_json, "nije vratio ispravan odgovor"),
-                          (lambda putanja, parametri: {"error": "Unable to geocode"}, "nema ulicu blizu marketa 1")):
+                          (nema_ulice, "nema ulicu blizu marketa 1")):
         nova_instanca.pitaj = pitaj
         ocekuj_gresku(poruka, nova_instanca.najbliza_ulica, 1, TACKE["DEPOT"])
     nova_instanca.pitaj = lazni_nominatim
@@ -399,7 +417,9 @@ def provjeri_server():
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     def pitaj(putanja, tijelo=None, vrsta="application/json", **zaglavlja):
-        podaci = None if tijelo is None else json.dumps(tijelo).encode()
+        podaci = None  # bez tijela je GET, a s tijelom POST
+        if tijelo is not None:
+            podaci = json.dumps(tijelo).encode()
         z = urllib.request.Request(f"http://127.0.0.1:{server.server_port}{putanja}", data=podaci, headers={"Content-Type": vrsta, **zaglavlja})
         try:
             with urllib.request.urlopen(z, timeout=30) as odgovor:
@@ -491,10 +511,14 @@ def provjeri_skriptu_matrica(folder):
     print("skripta za matrice: OK")
 
 
+def lazni_kljuc():
+    return "nije potreban"
+
+
 def main():
     nova_instanca.ors_zahtjev = lazni_ors
     nova_instanca.pitaj = lazni_nominatim
-    nova_instanca.ucitaj_kljuc = lambda: "nije potreban"
+    nova_instanca.ucitaj_kljuc = lazni_kljuc
     provjeri_matrice()
     provjeri_prikaz()
     with tempfile.TemporaryDirectory() as folder:  # probne instance ne ostaju u nove_instance/
