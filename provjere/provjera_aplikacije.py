@@ -289,11 +289,16 @@ def provjeri_rubne_slucajeve():
         m = podaci_marketa(random.Random(seed), grad, 0, 3600, 3600, zadano={"termin_do_s": 13 * 3600})
         assert 90 * 60 <= m["termin_do_s"] - m["termin_od_s"] <= 150 * 60
 
-    # Selo na 5 h i 26 min vožnje: prozor je kraći od pravila, pa mora početi čim se do sela može stići.
-    voznja = 326 * 60
-    for seed in range(1, 201):
-        m = podaci_marketa(random.Random(seed), selo, 0, voznja, voznja)
-        assert greske_prozora(m, CENTAR, voznja, voznja) == [], m
+    # Selo na 5 h i 26 min vožnje, pa selo na 2,5 h s istovarom od 4 h: prozor je kraći od pravila,
+    # pa mora početi čim se do sela može stići, ali ne prije 09:00.
+    for voznja, zadano in ((326 * 60, {}), (150 * 60, {"istovar_s": 4 * 3600})):
+        for seed in range(1, 201):
+            m = podaci_marketa(random.Random(seed), selo, 0, voznja, voznja, zadano=zadano)
+            assert greske_prozora(m, CENTAR, voznja, voznja) == [], m
+
+    # 40.000 kg se istovara oko 9 h, pa istovar mora početi prije 09:00. Market se ipak može poslužiti.
+    for seed in range(1, 51):
+        podaci_marketa(random.Random(seed), selo, 0, 3600, 3600, zadano={"kolicina_kg": 40000})
 
     # Do marketa 2 vožnja tamo i nazad traje 14 h. To se mora javiti odmah, prije traženja ulica.
     ocekuj_gresku("Predaleko od centra su marketi: 2.", nova_instanca.provjeri_daljinu,

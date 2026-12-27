@@ -126,7 +126,7 @@ def ocekivana_polja(opis):
 
 def greske_prozora(m, centar, voznja_od, voznja_do):
     """Početak i trajanje prozora moraju biti u granicama za tip lokacije. Izuzeci su zbog dostižnosti:
-    prozor počinje kasnije ako se do marketa ne stiže ranije, a kraći je samo ako počinje čim se može stići,
+    prozor počinje kasnije ako se do marketa ne stiže ranije, a kraći je samo ako počinje najranije što smije,
     a završava kad se vozilo mora vratiti do 18:00."""
     od_min, od_max, trajanje_min, trajanje_max = PROZORI[m["tip_lokacije"]]
     najraniji = math.ceil((centar["otvara_s"] + voznja_od) / CETVRT) * CETVRT
@@ -137,7 +137,7 @@ def greske_prozora(m, centar, voznja_od, voznja_do):
         greske.append(f"{m['id']}: početak prozora ne prati pravilo za {m['tip_lokacije']}")
     if m["termin_do_s"] > najkasniji:
         greske.append(f"{m['id']}: prozor završava kasnije nego što dopušta povratak do 18:00")
-    mora_biti_kraci = m["termin_od_s"] == najraniji and m["termin_do_s"] == najkasniji
+    mora_biti_kraci = m["termin_od_s"] == max(od_min, najraniji) and m["termin_do_s"] == najkasniji
     if trajanje > trajanje_max or (trajanje < trajanje_min and not mora_biti_kraci):
         greske.append(f"{m['id']}: trajanje prozora ne prati pravilo za {m['tip_lokacije']}")
     return greske

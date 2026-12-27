@@ -137,6 +137,8 @@ def podaci_marketa(rng, opis, gustina, voznja_od, voznja_do, flota=VOZILA, zadan
         pocetak = min(zadano["termin_do_s"], najkasniji) - trajanje  # poslije najkasniji prozor ne vrijedi
     elif pocetak + trajanje_min > najkasniji:  # do kraja ne bi ostao ni najkraći prozor, pa počinje ranije
         pocetak = najkasniji - trajanje
+        if pocetak < od_min < najkasniji:  # ranije od pravila samo ako drugačije ne može
+            pocetak = od_min
     if pocetak < najraniji:
         pocetak = najraniji
     if "termin_od_s" in zadano:
