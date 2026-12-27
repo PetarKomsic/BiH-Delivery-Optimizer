@@ -95,7 +95,7 @@ def ucitaj_kljuc():
     if kljuc == "":
         raise ValueError("Nema openrouteservice ključa. Upiši ga u fajl ors_kljuc.txt u folderu projekta.")
     if not kljuc.isascii() or len(kljuc.split()) > 1:
-        raise ValueError("Fajl ors_kljuc.txt nije ispravan. U njemu smije biti samo ključ, u jednom redu.")
+        raise ValueError("openrouteservice ključ nije ispravan. Upiši samo ključ, bez razmaka i drugog teksta.")
     return kljuc
 
 

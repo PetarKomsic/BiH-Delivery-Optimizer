@@ -355,7 +355,7 @@ def provjeri_poruke(folder):
     nova_instanca.KLJUC = folder / "kljuc.txt"
     nova_instanca.KLJUC.write_text("KLJUC123\n", encoding="utf-8-sig")  # kao Notepad, s oznakom na početku
     assert UCITAJ_KLJUC() == "KLJUC123"
-    for sadrzaj, poruka in (("PRVI\nDRUGI", "u jednom redu"), ("ključ", "u jednom redu"), (" ", "Nema openrouteservice")):
+    for sadrzaj, poruka in (("PRVI\nDRUGI", "ključ nije ispravan"), ("ključ", "ključ nije ispravan"), (" ", "Nema openrouteservice")):
         nova_instanca.KLJUC.write_text(sadrzaj, encoding="utf-8")
         ocekuj_gresku(poruka, UCITAJ_KLJUC)
     nova_instanca.KLJUC = pravi_kljuc
