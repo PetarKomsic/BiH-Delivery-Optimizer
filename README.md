@@ -79,7 +79,7 @@ Dokumentacija: [dnevnik odluka](docs/DNEVNIK.md), [podaci](docs/PODACI.md), [sta
 
 ## Izjava o upotrebi alata vještačke inteligencije
 
-Projekat je rađen uz pomoć AI asistenata: do 10.12.2026. korišten je ChatGPT, a od 11.12.2026. Claude (Anthropic).
+Projekat je rađen uz pomoć AI asistenata: do 10.12.2026. korišten je ChatGPT, a od 11.12.2026. Claude (Anthropic). Za dodatni pregled koda korišteni su i DeepSeek i MiMo.
 
 | Dio projekta | Alat | Za šta je korišten |
 |---|---|---|
@@ -88,6 +88,7 @@ Projekat je rađen uz pomoć AI asistenata: do 10.12.2026. korišten je ChatGPT,
 | Simulacija rute, SA i tabu | ChatGPT, Claude | pisanje koda, ispravljanje grešaka, podešavanje parametara |
 | Benchmark i poređenje | Claude | učitavanje instanci i program za eksperimente |
 | Provjere | Claude | pisanje provjera i pregled koda |
+| Dodatni pregled koda | DeepSeek, MiMo | DeepSeek je našao dvije greške u dijelu za nove instance, a MiMo netačan opis u `tabu.py`; sve je ispravljeno |
 | Aplikacija s mapom | Claude | prototipi dizajna, server i stranica |
 | Dokumentacija | ChatGPT, Claude | pomoć pri pisanju |
 
