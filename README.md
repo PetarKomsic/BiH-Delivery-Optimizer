@@ -8,7 +8,12 @@ GitHub Pages ne može pokretati server, pa tu isti Python kod radi u pregledniku
 
 ## Pokretanje
 
-Potreban je Python 3.11 ili noviji. Projekat ne koristi vanjske biblioteke.
+Potreban je Python 3.11 ili noviji. Projekat ne koristi vanjske biblioteke, osim skripte za slike iz seminarskog rada:
+
+```bash
+# slike 1, 3, 4 i 5 u rezultati/slike/ (nekoliko minuta)
+uv run --with matplotlib python src/slike.py
+```
 
 Komande rade iz bilo kojeg foldera; ovdje su napisane za korijen repozitorija:
 
@@ -34,10 +39,13 @@ python src/prikupi_matrice.py    # ponovo preuzima cestovne matrice i poredi ih 
 python src/prikupi_osm.py        # tabela marketi_osm.csv iz sačuvanog OSM odgovora (ako odgovora nema, preuzima ga, oko 4 min)
 
 # podešavanje parametara (oba algoritma, oko 2 minute na 12 jezgara)
-python src/podesavanje.py
+python src/podesavanje.py        # ispis je sačuvan u rezultati/podesavanje.txt
 
 # poređenje SA i tabua na svih 10 instanci (oko 13 min na 12 jezgara), pravi rezultati/
 python src/eksperimenti.py
+
+# koliko poređenje zavisi od parametara (oko 20 min na 12 jezgara), pravi rezultati/osjetljivost.md
+python src/osjetljivost.py
 ```
 
 Za pravljenje nove instance u aplikaciji treba internet i besplatan openrouteservice ključ (https://account.heigit.org), upisan u fajl `ors_kljuc.txt` u korijenu repozitorija. Na GitHub Pages ključ se upisuje u formu, šalje se samo openrouteserviceu i ne sprema se. Sve ostalo radi bez ključa i bez interneta.
@@ -49,7 +57,7 @@ src/        Python kod: algoritmi, generator podataka, eksperimenti i server apl
 web/        stranica aplikacije (HTML, CSS, JavaScript)
 data/       podaci, cestovne matrice i benchmark instance
 provjere/   programi koji provjeravaju podatke, algoritme i aplikaciju
-rezultati/  poređenje SA i tabua: sva pokretanja (pokretanja.csv) i tabele (tabele.md)
+rezultati/  poređenje SA i tabua (pokretanja.csv, tabele.md), podešavanje, osjetljivost i slike za rad
 docs/       dnevnik odluka, opis podataka i trenutno stanje
 ```
 
@@ -64,6 +72,7 @@ docs/       dnevnik odluka, opis podataka i trenutno stanje
 | `podesavanje.py` | izbor parametara za SA i tabu na posebnim seedovima |
 | `benchmark.py` | učitavanje Solomon i Liu–Shen instanci iz `data/benchmark/` |
 | `eksperimenti.py` | poređenje algoritama, pravi folder `rezultati/` |
+| `osjetljivost.py` | isto poređenje s drugim parametrima, da se vidi koliko rezultat zavisi od njih |
 | `aplikacija.py` | server aplikacije s mapom |
 | `u_pregledniku.py` | aplikacija bez servera, za GitHub Pages |
 | `pokretanje.py` | pokreće algoritam u posebnom procesu i javlja napredak aplikaciji |
@@ -91,6 +100,7 @@ Projekat je rađen uz pomoć AI asistenata: do 10.12.2026. korišten je ChatGPT,
 | Dodatni pregled koda | DeepSeek, MiMo | DeepSeek je našao dvije greške u dijelu za nove instance, a MiMo netačan opis u `tabu.py`; sve je ispravljeno |
 | Aplikacija s mapom | Claude | prototipi dizajna, server i stranica |
 | Dokumentacija | ChatGPT, Claude | pomoć pri pisanju |
+| Seminarski rad | Claude | pisan uz pomoć Claudea: provjera informacija, prepravljanje rečenica i provjera seminarskog rada, kao i generisanje slika i tabela |
 
 Kod se provjerava programima iz foldera `provjere/`.
 

@@ -144,3 +144,11 @@ Algoritmi:
 	- Svih 400 pokretanja poređenja je ponovljeno: troškovi, rute i dopustivost isti su kao u pokretanja.csv, razlikuje se samo vrijeme izvršavanja.
 	- Provjereno izvan testova: nova instanca s pravim openrouteservice i Nominatim servisom, verzija za GitHub Pages u pregledniku (seed 2 daje isti trošak kao sačuvani rezultat), a kupci i vozila benchmark instanci i Solomonova najbolja rješenja ponovo su upoređeni s izvorima.
 	- Rađeno uz pomoć Claudea.
+
+27.12.2026. - Osjetljivost na parametre i slike za rad
+	- Izabrani p0 i broj kandidata bili su na rubu ispitanog raspona, pa je provjereno koliko poređenje zavisi od njih: osjetljivost.py pušta SA s p0 = 0,01 i 0,0001 i tabu s 5 i 60 kandidata na svih 10 instanci (još 800 pokretanja, isti seedovi i budžet).
+	- Niži p0 popravlja SA na svim instancama osim na 30 marketa i C201. Na 100 marketa se tada više ne razlikuje pouzdano od tabua. Tabu sa 60 kandidata bolji je na benchmark instancama osim C201, ali na 100 marketa je lošiji.
+	- Pretpostavka da tabu zaostaje jer napravi premalo koraka nije potvrđena: s 5 kandidata napravi ih više, a rezultat je na R101a, RC101a i RC201a lošiji.
+	- Parametri glavnog poređenja nisu mijenjani, jer bi tada bili birani na istim seedovima na kojima se algoritmi porede.
+	- Podešavanje je ponovljeno i ispis je sačuvan u rezultati/podesavanje.txt. Dodana je skripta slike.py za slike u radu.
+	- Rađeno uz pomoć Claudea.
