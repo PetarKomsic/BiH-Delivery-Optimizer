@@ -65,8 +65,8 @@ def _tacka(ll, naziv):
 
 def procitaj_zahtjev(zahtjev):
     """Provjerava zahtjev iz aplikacije. Vraća (centar, tačke marketa, upisani podaci marketa, upisana flota)."""
-    marketi = zahtjev.get("marketi") or []
-    if not 1 <= len(marketi) <= NAJVISE_MARKETA:
+    marketi = zahtjev.get("marketi")
+    if not marketi or len(marketi) > NAJVISE_MARKETA:
         raise ValueError(f"Broj marketa mora biti od 1 do {NAJVISE_MARKETA}.")
     centar = _tacka(zahtjev.get("centar"), "Centar")
     tacke = []
@@ -78,9 +78,11 @@ def procitaj_zahtjev(zahtjev):
             podaci["samo_kombi"] = m["samo_kombi"]
         zadano.append(podaci)
     flota = {}
-    upisana_flota = zahtjev.get("flota") or {}  # {} ako korisnik nije upisao ništa
+    upisana_flota = zahtjev.get("flota")
     for tip in VOZILA:
-        flota[tip] = _brojevi(upisana_flota.get(tip) or {}, GRANICE_VOZILA, tip)
+        flota[tip] = {}  # ostaje prazno ako korisnik nije upisao ništa za ovaj tip
+        if upisana_flota and upisana_flota.get(tip):
+            flota[tip] = _brojevi(upisana_flota[tip], GRANICE_VOZILA, tip)
     return centar, tacke, zadano, flota
 
 

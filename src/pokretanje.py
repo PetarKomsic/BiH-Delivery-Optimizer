@@ -101,7 +101,9 @@ def za_prikaz(inst, rjesenje):
     # Druga, nezavisna provjera istih ograničenja.
     mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
     nezavisne_greske, nezavisni_trosak = greske_rjesenja(inst, mat, rjesenje)
-    greske = ocjena["greske"] or nezavisne_greske
+    greske = ocjena["greske"]
+    if not greske:
+        greske = nezavisne_greske
     if abs(nezavisni_trosak - ocjena["trosak"]) > 0.01:
         greske = greske + ["Dvije provjere ne daju isti trošak."]
     return {"trosak": ocjena["trosak"], "km": ocjena["udaljenost"], "vozila": vozila, "greske": greske, "rute": rute}

@@ -163,8 +163,8 @@ def podrazumijevani_parametri():
     svi = {}
     for algoritam in PARAMETRI:
         svi[algoritam] = {}
-        for ime, (_, _, obicno) in PARAMETRI[algoritam].items():
-            svi[algoritam][ime] = obicno
+        for ime, granice in PARAMETRI[algoritam].items():
+            svi[algoritam][ime] = granice[2]  # (najmanje, najviše, podrazumijevano)
     return svi
 
 
