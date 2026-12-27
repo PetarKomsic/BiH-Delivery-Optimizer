@@ -1,12 +1,14 @@
 """Provjera da SA i tabu pretraga rade ispravno.
 
 1. Mala instanca (5 marketa iz instance 30): provjera SVIH mogućih rješenja daje pravi
-   optimum, a SA i tabu ga moraju naći bar s jednim od pet seedova.
+   optimum, a SA i tabu ga moraju naći sa svih pet seedova.
 2. Prave instance: svako konačno rješenje SA i tabua provjerava nezavisni proračun iz
    provjera_podataka.py (ne ruta.py), trošak se mora slagati, a isti seed mora dati isti rezultat.
 3. Namjerno pokvarena rješenja: ocijeni (sudija koju algoritmi koriste) i nezavisna provjera
    moraju prijaviti baš to kršenje (traži se ključna riječ u poruci, ne bilo koja greška).
 4. Budžet: algoritam ne smije pozvati ocijeni više puta nego što mu budžet dozvoljava.
+5. Vremena i granice: ruta.py mora dati ista vremena kao nezavisni proračun, a dolazak tačno na kraj prozora,
+   povratak tačno u trenutku zatvaranja i teret jednak kapacitetu su dozvoljeni.
 
 Pokretanje iz bilo kojeg foldera:  python provjere/provjera_algoritama.py   (oko 15 sekundi)
 Završava s kodom 1 ako ijedna provjera padne.
@@ -26,8 +28,8 @@ import tabu
 from benchmark import ucitaj_benchmark
 from ocjena import ocijeni
 from pocetno import dodaj_prazne_rute, konstruisi_pocetno, pocetno_iz_json
-from provjera_podataka import greske_rjesenja
-from ruta import ucitaj_instancu
+from provjera_podataka import greske_rjesenja, provozaj
+from ruta import simuliraj_rutu, ucitaj_instancu
 from sa import pokreni_sa
 from tabu import tabu_pretraga
 
@@ -201,6 +203,39 @@ def provjeri_pokvarena_rjesenja():
     return greske
 
 
+def provjeri_vremena_i_granice():
+    greske = []
+    for ime_fajla in ("logistika_30.json", "logistika_100.json"):
+        inst = ucitaj_instancu(ime_fajla)
+        mat = (inst["indeks"], inst["udaljenosti"], inst["vremena"])
+        rute = [ruta for ruta in pocetno_iz_json(inst) if ruta["marketi"]]
+        for ruta in rute:
+            r = simuliraj_rutu(inst, ruta["tip"], ruta["marketi"])
+            dobijeno = ([d["dolazak_s"] for d in r["dostave"]], [d["pocetak_istovara_s"] for d in r["dostave"]],
+                        r["povratak_s"], r["teret_kg"], r["udaljenost_km"], r["trosak_bam"])
+            if dobijeno != provozaj(inst, mat, ruta["tip"], ruta["marketi"]):
+                greske.append(f"{ime_fajla}: ruta.py i nezavisni proračun ne daju isto za {ruta['marketi']}")
+
+    # Zadnja ruta: svako ograničenje se spusti tačno na granicu (dozvoljeno), pa za 1 ispod nje (kršenje).
+    zadnji = inst["market_po_id"][r["dostave"][-1]["id"]]
+    granice = [
+        (zadnji, "termin_do_s", r["dostave"][-1]["pocetak_istovara_s"], "prozora"),
+        (inst["centar"], "zatvara_s", r["povratak_s"], "povratak"),
+        (inst["flota"][ruta["tip"]], "kapacitet_kg", r["teret_kg"], "kapacitet"),
+    ]
+    for podaci, polje, granica, kljuc in granice:
+        staro = podaci[polje]
+        for vrijednost, treba_greska in ((granica, False), (granica - 1, True)):
+            podaci[polje] = vrijednost
+            u_ruti = ima_poruku(simuliraj_rutu(inst, ruta["tip"], ruta["marketi"])["greske"], kljuc)
+            nezavisno = ima_poruku(greske_rjesenja(inst, mat, [ruta])[0], kljuc)
+            if u_ruti != treba_greska or nezavisno != treba_greska:
+                greske.append(f"{polje} = {vrijednost}: greška treba biti {treba_greska}, a ruta.py kaže {u_ruti}")
+        podaci[polje] = staro
+    print(f"Vremena i granice: {'OK' if not greske else 'PALO'}")
+    return greske
+
+
 def brojeca_ocjena(inst, rjesenje):
     """Ista kao ocijeni, ali broji pozive u BROJ_POZIVA."""
     global BROJ_POZIVA
@@ -257,7 +292,7 @@ def provjeri_benchmark():
 
 
 def main():
-    greske = provjeri_pokvarena_rjesenja() + provjeri_budzet() + provjeri_malu_instancu()
+    greske = provjeri_vremena_i_granice() + provjeri_pokvarena_rjesenja() + provjeri_budzet() + provjeri_malu_instancu()
     greske += provjeri_prave_instance() + provjeri_benchmark()
     if greske:
         print(f"PALO: {len(greske)} grešaka")
