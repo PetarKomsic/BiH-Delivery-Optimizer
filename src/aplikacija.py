@@ -173,7 +173,7 @@ def podrazumijevani_parametri():
 def odgovori_get(putanja, upit):
     if putanja == "/api/pocetak":
         return {"instance": nazivi_instanci(), "vozila": VOZILA, "najvise_marketa": NAJVISE_MARKETA,
-                "parametri": podrazumijevani_parametri()}
+                "parametri": podrazumijevani_parametri(), "centar": centar_konzuma()}
     if putanja == "/api/instanca":
         return instanca_za_stranicu(poznata(upit["ime"]))
     if putanja == "/api/stanje":

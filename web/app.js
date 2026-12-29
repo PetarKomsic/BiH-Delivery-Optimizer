@@ -90,7 +90,7 @@ async function ucitaj(ime) {
     return javi(e.message);
   }
   if (moje !== ucitavanje) return;
-  $('#pokreni').disabled = false;
+  $('#pokreni').disabled = $('#nova-otvori').disabled = false;
   inst = nova_instanca;
   rezultati = inst.rezultati;
   putevi = {};
@@ -404,7 +404,6 @@ async function pocetak() {
   const podaci = await server('api/pocetak');
   javi('');
   parametri = podaci.parametri;
-  await osvjeziListu();
   await maketa.pokreniMaketu({
     naIzbor: izaberi,
     naMapu: nova.klikNaMapu,
@@ -412,14 +411,14 @@ async function pocetak() {
     naVrijeme: t => { pustiDan(false); postaviVrijeme(t); },
     naStanicu: k => $$('#karton [data-red]').forEach((red, i) => red.classList.toggle('izabran', i === k)),
   });
-  await ucitaj('logistika_30.json');
   await nova.pripremiNovu({
     vozila: podaci.vozila,
-    pocetniCentar: inst.centar.tacka,
+    pocetniCentar: podaci.centar,
     gotova: async ime => { await osvjeziListu(); ucitaj(ime); },
     zatvorena: () => ucitaj($('#instanca').value),
   });
-  $('#nova-otvori').disabled = false; // tek sad forma ima gradove i vozila
+  await osvjeziListu(); // tek sad korisnik može birati instancu, jer su mapa i forma spremne
+  await ucitaj('logistika_30.json');
 }
 
 pocetak().catch(e => javi(e.message));
