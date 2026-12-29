@@ -579,7 +579,7 @@ function povuciSunce([x, y]) {
 }
 
 scena.addEventListener('pointerdown', e => {
-  if (e.target.closest('#komande')) return;
+  if (e.button !== 0 || e.target.closest('#komande')) return; // poslije desnog klika pointerup nekad ne stigne
   prsti.set(e.pointerId, naSceni(e));
   if (prsti.size === 1) pomjereno = false;
   vuceSunce = !!e.target.closest('#sunce');
