@@ -159,6 +159,9 @@ async function prikazi() {
 function poredjenje(a) {
   const moj = rezultati[a], drugi = rezultati[a === 'SA' ? 'tabu' : 'SA'];
   if (!uspjeh(drugi)) return '';
+  if (moj.parametri.budzet !== drugi.parametri.budzet || moj.parametri.seed !== drugi.parametri.seed) {
+    return 'drugi algoritam ima drugi seed ili broj ocjena'; // poređenje ne bi bilo pošteno
+  }
   const razlika = moj.trosak - drugi.trosak;
   if (Math.abs(razlika) < 0.005) return 'isti trošak kao drugi algoritam';
   return `${razlika < 0 ? 'jeftinije' : 'skuplje'} za ${novac(Math.abs(razlika))}`;
