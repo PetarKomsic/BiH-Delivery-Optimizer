@@ -18,6 +18,20 @@ def _udaljenost(a, b):
     return math.hypot(a[0] - b[0], (a[1] - b[1]) * 0.72)
 
 
+def u_granici(tacka, granica):
+    """Da li je tačka unutar granice: broji se koliko puta linija prema istoku siječe granicu (neparno = unutra)."""
+    sirina, duzina = tacka
+    unutra = False
+    for i in range(len(granica)):
+        s1, d1 = granica[i - 1]  # za i = 0 to je zadnja tačka, pa je granica zatvorena
+        s2, d2 = granica[i]
+        if (s1 > sirina) != (s2 > sirina):  # krajevi ivice su na različitim stranama linije
+            presjek = d1 + (d2 - d1) * (sirina - s1) / (s2 - s1)
+            if duzina < presjek:
+                unutra = not unutra
+    return unutra
+
+
 class Mreza:
     def __init__(self):
         with open(PODACI / "putevi_bih.json", encoding="utf-8") as f:
@@ -76,9 +90,10 @@ class Mreza:
             unazad.append(self.cvorovi[cvor])
         return unazad[::-1]
 
-    def slucajne_tacke(self, rng, broj, mjesta):
-        """Različite slučajne raskrsnice, svaka u krugu od oko 2 km od nekog od zadanih mjesta."""
+    def slucajne_tacke(self, rng, broj, mjesta, granica):
+        """Različite slučajne raskrsnice u BiH, svaka u krugu od oko 2 km od nekog od zadanih mjesta."""
         tacke = []
+        preko_granice = []  # mreža ima i raskrsnice s druge strane Une i Save
         preostala = mjesta[:]  # mjesta oko kojih još ima slobodnih raskrsnica
         while len(tacke) < broj:
             if not preostala:
@@ -86,12 +101,16 @@ class Mreza:
             mjesto = rng.choice(preostala)
             slobodne = []
             for cvor in self.cvorovi:
-                if _udaljenost(cvor, mjesto) < 0.018 and cvor not in tacke:
+                if _udaljenost(cvor, mjesto) < 0.018 and cvor not in tacke and cvor not in preko_granice:
                     slobodne.append(cvor)
-            if slobodne:
-                tacke.append(rng.choice(slobodne))
-            else:
+            if not slobodne:
                 preostala.remove(mjesto)
+                continue
+            izabrana = rng.choice(slobodne)
+            if u_granici(izabrana, granica):
+                tacke.append(izabrana)
+            else:
+                preko_granice.append(izabrana)
         return tacke
 
 
@@ -106,5 +125,7 @@ if __name__ == "__main__":
     km = stepeni * 111.2
     assert put[0] == sarajevo and put[-1] == mostar
     assert 110 < km < 150, km
-    assert len(mreza.slucajne_tacke(random.Random(1), 5, [sarajevo])) == 5
+    okvir = [[43, 17], [43, 19], [44, 19], [44, 17]]  # pravougaonik oko Sarajeva umjesto prave granice
+    assert u_granici(sarajevo, okvir) and not u_granici([45.8, 16.0], okvir)
+    assert len(mreza.slucajne_tacke(random.Random(1), 5, [sarajevo], okvir)) == 5
     print(f"putevi: OK (Sarajevo–Mostar {km:.0f} km po nacrtanoj liniji)")

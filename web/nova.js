@@ -7,14 +7,14 @@ const PODRUCJA = ['Sarajevo', 'Banja Luka', 'Mostar', 'Tuzla', 'Zenica', 'Bihać
 const PODRUCJE_KM = 40;
 const forma = $('#nova'), poljaMarketa = $('#jedan-market'), poruka = $('#nova-poruka');
 
-let centar, marketi = [], izabran = null, gradovi = [], gotovo;
+let centar, marketi = [], izabran = null, gradovi = [], granica = [], gotovo;
 let pravi = false; // dok server pravi instancu, marketi na mapi se ne mijenjaju
 
 /** gotova(ime) se poziva kad server napravi instancu, a zatvorena() kad korisnik odustane. */
 export async function pripremiNovu({ vozila, pocetniCentar, gotova, zatvorena }) {
   centar = pocetniCentar;
   gotovo = gotova;
-  gradovi = (await (await fetch('podloga.json')).json()).gradovi;
+  ({ gradovi, granica } = await (await fetch('podloga.json')).json());
   forma.podrucje.innerHTML = '<option value="">Cijela BiH</option>' + PODRUCJA.map(g => `<option value="${g}">${g}, ${PODRUCJE_KM} km</option>`).join('');
   $('.flota tbody').innerHTML = Object.entries(vozila).map(([tip, v]) => {
     const polje = (ime, obicno, naziv) => `<td><input type="number" min="0" step="${ime === 'broj' || ime === 'kapacitet_kg' ? 1 : 'any'}" data-tip="${tip}" data-polje="${ime}" placeholder="${obicno}" aria-label="${tip}: ${naziv}"></td>`;
@@ -73,7 +73,7 @@ $('#razmjesti').onclick = async () => {
   const kmOdGrada = g => Math.hypot((g.tacka[0] - grad.tacka[0]) * 111, (g.tacka[1] - grad.tacka[1]) * 80);
   const mjesta = gradovi.filter(g => !grad || kmOdGrada(g) <= PODRUCJE_KM).map(g => g.tacka);
   try {
-    const tacke = await server('api/razmjesti', { broj: +forma.broj.value, mjesta });
+    const tacke = await server('api/razmjesti', { broj: +forma.broj.value, mjesta, granica });
     marketi = tacke.map(ll => ({ ll }));
     izabran = null;
     osvjezi();

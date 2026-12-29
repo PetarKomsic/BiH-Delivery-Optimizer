@@ -211,7 +211,7 @@ def odgovori_post(putanja, tijelo):
         broj = tijelo["broj"]
         if type(broj) is not int or not 1 <= broj <= NAJVISE_MARKETA:
             raise ValueError(f"Broj marketa mora biti cijeli broj od 1 do {NAJVISE_MARKETA}.")
-        return mreza.slucajne_tacke(random.Random(), broj, tijelo["mjesta"])
+        return mreza.slucajne_tacke(random.Random(), broj, tijelo["mjesta"], tijelo["granica"])
     if putanja == "/api/nova":
         with brava:
             if nova["poruka"] and not nova["ime"] and not nova["neuspjeh"]:
