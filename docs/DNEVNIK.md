@@ -179,3 +179,14 @@ Algoritmi:
 	- Ravna linija znači da algoritam nije popravio početno rješenje: na C201 je ono već jednako objavljenom, a na C201a SA zaglavi.
 	- Dugme Pokreni je sada isključeno dok se stranica ne učita, jer je raniji klik pravio grešku.
 	- Rađeno uz pomoć Claudea.
+
+29.12.2026. - Popravke aplikacije poslije pregleda koda
+	- Pregledani su src, provjere i web. Ispravljeno je 12 grešaka, sve u aplikaciji. Algoritmi, podaci i rezultati eksperimenata nisu mijenjani.
+	- Poređenje na karticama: iznos „skuplje/jeftinije za“ računao se i kad su algoritmi radili s različitim brojem ocjena ili seedom. Sada se tada ispisuje da uslovi nisu isti.
+	- Rute su nekad ostajale nacrtane pravim linijama, jer je stranica put smatrala poznatim čim ga zatraži. Sada čeka zahtjev koji je u toku, a neuspjeli traži ponovo.
+	- Nova instanca: prevelika količina, obrnut prozor i tip vozila kojeg nema odbijaju se prije slanja servisima, a ne poslije skoro dvije minute. Dok se instanca pravi, klik na mapu ne radi ništa.
+	- Granica: slučajno razmještanje je u 8 od 2.000 slučajeva biralo raskrsnicu preko Une ili Save, pa se sada provjerava granica. Pojednostavljena granica ostavlja centar Kozarske Dubice 200 m van BiH, pa se klik prihvata i do 2 km od takvog grada. Veće odstupanje za cijelu granicu je odbačeno, jer bi se tada mogao izabrati Slavonski Brod.
+	- Ostalo: izbor instance dok se prva učitava, promjena veličine prozora pri povratku s vozila, desni klik na karti, dan koji se sam pusti usred novog računanja i tip .js fajlova na Windowsu.
+	- Jedan nalaz je odbačen: tipka Enter u postavkama ne prekida računanje.
+	- Provjera: svaka greška je ponovljena na staroj verziji, pa isprobana na novoj, lokalno i u verziji za GitHub Pages. Nova instanca je isprobana s lažnim servisima, a Windows je samo simuliran.
+	- Rađeno uz pomoć Claudea.
