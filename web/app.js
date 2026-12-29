@@ -20,7 +20,8 @@ let napredak = {};           // algoritam -> stanje pokretanja koje je u toku
 let izbor = null;            // redni broj izabranog vozila
 let grafOtvoren = false;     // da li je desno graf napretka umjesto dugmadi vozila
 let nacrtano = false;        // da li su na mapi rute koje se vide na dugmadima vozila
-let putevi = {};             // "od>do" -> tačke puta, da se isti put ne traži dvaput
+let putevi = {};             // "od>do" -> tačke puta; prava linija dok ne stigne pravi put
+let zahtjevi = {};           // "od>do" -> zahtjev kojim je put tražen, da se isti put ne traži dvaput
 let ucitavanje = 0;          // raste sa svakom novom instancom, da zakašnjeli odgovori ne prepišu novi prikaz
 
 // ---------- mali pomoćnici za tekst ----------
@@ -94,6 +95,7 @@ async function ucitaj(ime) {
   inst = nova_instanca;
   rezultati = inst.rezultati;
   putevi = {};
+  zahtjevi = {};
   izbor = null;
   grafOtvoren = false;
   $('#instanca').value = ime;
@@ -104,22 +106,29 @@ async function ucitaj(ime) {
   if (!rezultati.SA && !rezultati.tabu && moje === ucitavanje) pokreni(['SA', 'tabu']); // nova instanca još nema rješenja
 }
 
-/** Traži od servera puteve koji još nisu poznati. */
+/** Traži od servera puteve koji još nisu traženi i čeka da svi putevi iz liste stignu. */
 async function dopuniPuteve(lista) {
-  const parovi = [];
+  const svi = [], novi = {}; // novi: "od>do" -> [od, do]
   for (const r of lista) {
     const mjesta = ['DEPOT', ...r.stanice.map(s => s[0]), 'DEPOT'];
     for (let i = 1; i < mjesta.length; i++) {
-      const kljuc = `${mjesta[i - 1]}>${mjesta[i]}`;
-      if (putevi[kljuc]) continue;
-      putevi[kljuc] = [mjesta[i - 1], mjesta[i]].map(id => (id === 'DEPOT' ? inst.centar.tacka : inst.marketi[id].tacka)); // prava linija dok ne stigne put
-      parovi.push([mjesta[i - 1], mjesta[i]]);
+      const par = [mjesta[i - 1], mjesta[i]], kljuc = par.join('>');
+      svi.push(kljuc);
+      if (zahtjevi[kljuc]) continue;
+      novi[kljuc] = par;
+      putevi[kljuc] = par.map(id => (id === 'DEPOT' ? inst.centar.tacka : inst.marketi[id].tacka)); // prava linija
     }
   }
-  if (inst.ravan || !parovi.length) return;
-  const moji = putevi;
-  const oblici = await server('api/putevi', { ime: inst.ime, parovi });
-  parovi.forEach(([od, kraj], i) => { moji[`${od}>${kraj}`] = oblici[i]; });
+  if (inst.ravan) return;
+  const kljucevi = Object.keys(novi), moji = putevi, mojiZahtjevi = zahtjevi;
+  if (kljucevi.length) {
+    const zahtjev = server('api/putevi', { ime: inst.ime, parovi: Object.values(novi) })
+      .then(oblici => kljucevi.forEach((kljuc, i) => { moji[kljuc] = oblici[i]; }));
+    kljucevi.forEach(kljuc => { mojiZahtjevi[kljuc] = zahtjev; });
+    // Neuspjeli zahtjev se zaboravi, pa se isti putevi sljedeći put traže ponovo.
+    zahtjev.catch(() => kljucevi.forEach(kljuc => { delete mojiZahtjevi[kljuc]; }));
+  }
+  await Promise.all(svi.map(kljuc => mojiZahtjevi[kljuc]));
 }
 
 /** Prikaži rezultat izabranog algoritma: rute na mapi, kartice i vozila. */
