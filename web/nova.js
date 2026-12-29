@@ -8,6 +8,7 @@ const PODRUCJE_KM = 40;
 const forma = $('#nova'), poljaMarketa = $('#jedan-market'), poruka = $('#nova-poruka');
 
 let centar, marketi = [], izabran = null, gradovi = [], gotovo;
+let pravi = false; // dok server pravi instancu, marketi na mapi se ne mijenjaju
 
 /** gotova(ime) se poziva kad server napravi instancu, a zatvorena() kad korisnik odustane. */
 export async function pripremiNovu({ vozila, pocetniCentar, gotova, zatvorena }) {
@@ -49,6 +50,7 @@ function osvjezi(tekst = '') {
 
 /** Klik na mapu. tacka je null kad je klik van BiH. */
 export function klikNaMapu(tacka) {
+  if (pravi) return;
   if (!tacka) return osvjezi('To mjesto nije u BiH.');
   if (forma.klik.value === 'centar') centar = tacka;
   else marketi.push({ ll: tacka });
@@ -57,6 +59,7 @@ export function klikNaMapu(tacka) {
 }
 
 export function klikNaMarker(i) {
+  if (pravi) return;
   izabran = izabran === i ? null : i;
   osvjezi();
 }
@@ -78,6 +81,13 @@ $('#razmjesti').onclick = async () => {
     osvjezi(e.message);
   }
 };
+
+// Enter u formi inače klikne "Izračunaj rute", a uz ovo polje se očekuje "Razmjesti".
+forma.broj.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  $('#razmjesti').click();
+});
 
 // ---------- slanje serveru ----------
 
@@ -108,6 +118,7 @@ forma.addEventListener('submit', async e => {
   e.preventDefault();
   const dugmad = $$('button', forma);
   dugmad.forEach(d => { d.disabled = true; });
+  pravi = true;
   try {
     await server('api/nova', zahtjev());
     let stanje;
@@ -124,6 +135,7 @@ forma.addEventListener('submit', async e => {
   } catch (greska) {
     poruka.textContent = greska.message;
   } finally {
+    pravi = false;
     dugmad.forEach(d => { d.disabled = false; });
     $('#izracunaj').disabled = !marketi.length;
   }
