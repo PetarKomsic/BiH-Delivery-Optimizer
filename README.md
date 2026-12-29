@@ -72,6 +72,7 @@ docs/       seminarski rad, dnevnik odluka, opis podataka i trenutno stanje
 | `benchmark.py` | učitavanje Solomon i Liu–Shen instanci iz `data/benchmark/` |
 | `eksperimenti.py` | poređenje algoritama, pravi folder `rezultati/` |
 | `osjetljivost.py` | isto poređenje s drugim parametrima, da se vidi koliko rezultat zavisi od njih |
+| `slike.py` | slike 1, 3, 4 i 5 za seminarski rad; jedina skripta kojoj treba matplotlib |
 | `aplikacija.py` | server aplikacije s mapom |
 | `u_pregledniku.py` | aplikacija bez servera, za GitHub Pages |
 | `pokretanje.py` | pokreće algoritam u posebnom procesu i javlja napredak aplikaciji |

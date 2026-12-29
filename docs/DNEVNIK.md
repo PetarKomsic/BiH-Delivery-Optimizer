@@ -190,3 +190,13 @@ Algoritmi:
 	- Jedan nalaz je odbačen: tipka Enter u postavkama ne prekida računanje.
 	- Provjera: svaka greška je ponovljena na staroj verziji, pa isprobana na novoj, lokalno i u verziji za GitHub Pages. Nova instanca je isprobana s lažnim servisima, a Windows je samo simuliran.
 	- Rađeno uz pomoć Claudea.
+
+29.12.2026. - Pregled prema zadatku i seminaru, greška s praznim rutama
+	- Upoređeni su zadatak, seminarski rad i kod. Tabele 4, 5, 6, 7 i 9 iste su kao fajlovi u rezultati/, a svih 400 sačuvanih rješenja je dopustivo i ima tačan trošak.
+	- Nađena je greška u pretrazi: promjena tipa mijenja i to koliko praznih ruta svakog tipa ostaje. Zato slobodno vozilo nekad nema praznu rutu, pa ga premještanje i razmjena repova ne mogu otvoriti.
+	- Koliko se dešava: kod SA na 100 marketa u oko 35 % koraka nema prazne rute za slobodan kamion, a na 30 marketa u oko 21 % koraka za slobodan kombi. Kod tabua se to skoro ne dešava. Solomonove instance imaju samo jedan tip, a u probi na Liu–Shen instancama (seed 1) nije se desilo nijednom.
+	- Probna ispravka: za svaki tip uvijek ima dovoljno praznih ruta, a ocijeni i dalje odbija višak vozila. S istih 20 seedova prosjek SA je 4.667,66 umjesto 4.669,11 (30 marketa) i 13.289,94 umjesto 13.246,56 (100), a tabua 4.688,96 umjesto 4.703,51 i 12.966,02 umjesto 12.960,39. Na 30 marketa i dalje je bolji SA (p = 0,0066), a na 100 tabu (p = 0,0001).
+	- Odluka: kod se ne mijenja. Rješenja su dopustiva i zaključak je isti, a ispravka bi tražila novo podešavanje, sva pokretanja i nove tabele pred sam rok. Greška je navedena u seminarskom radu (5.3). Skripta za probu nije u repozitoriju.
+	- Ispitana je i zabrana duža od 20 iteracija, istim postupkom kao podešavanje: za 40 i 80 prosjek je 4.736,24 i 4.739,95 KM na 30 marketa i 13.427,68 i 13.439,73 KM na 100, a za 20 je 4.710,38 i 13.376,58. Izbor zato ostaje.
+	- Ispravljeno u radu: u 4.2 je pisalo da je u 4.9 ispitano i trajanje zabrane, a nije. U 4.3 je dodano da se kod Liu–Shen instanci koristi varijanta s udaljenošću (FD).
+	- Rađeno uz pomoć Claudea.
