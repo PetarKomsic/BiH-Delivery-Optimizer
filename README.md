@@ -40,6 +40,9 @@ python src/podesavanje.py        # ispis je sačuvan u rezultati/podesavanje.txt
 # poređenje SA i tabua na svih 10 instanci (oko 13 min na 12 jezgara), pravi rezultati/
 python src/eksperimenti.py
 
+# krive za graf napretka u aplikaciji (oko 1 min na 12 jezgara), pravi rezultati/tokovi.json
+python src/pokretanje.py
+
 # koliko poređenje zavisi od parametara (oko 20 min na 12 jezgara), pravi rezultati/osjetljivost.md
 python src/osjetljivost.py
 ```
@@ -53,7 +56,7 @@ src/        Python kod: algoritmi, generator podataka, eksperimenti i server apl
 web/        stranica aplikacije (HTML, CSS, JavaScript)
 data/       podaci, cestovne matrice i benchmark instance
 provjere/   programi koji provjeravaju matrice, početna rješenja i algoritme
-rezultati/  poređenje SA i tabua (pokretanja.csv, tabele.md), podešavanje, osjetljivost i slike za rad
+rezultati/  poređenje SA i tabua (pokretanja.csv, tabele.md), podešavanje, osjetljivost, krive za graf (tokovi.json) i slike za rad
 docs/       seminarski rad, dnevnik odluka, opis podataka i trenutno stanje
 ```
 
@@ -77,7 +80,7 @@ docs/       seminarski rad, dnevnik odluka, opis podataka i trenutno stanje
 | `generisi_podatke.py` | generator logističkih podataka |
 | `prikupi_osm.py` | OSM podaci o marketima i ulicama (Nominatim), pravi tabelu `marketi_osm.csv` |
 
-U `web/` `app.js` vodi stranicu, `maketa.js` crta mapu, `crtac.js` puteve ispod nje, a `nova.js` je forma za novu instancu.
+U `web/` `app.js` vodi stranicu, `maketa.js` crta mapu, `crtac.js` puteve ispod nje, `graf.js` graf napretka, a `nova.js` je forma za novu instancu.
 
 Dokumentacija: [seminarski rad](docs/Seminarski%20rad%20-%20Uvod%20u%20AI.pdf), [video](https://youtu.be/cRKKCVRvUNc), [dnevnik odluka](docs/DNEVNIK.md), [podaci](docs/PODACI.md), [stanje i plan](docs/STATUS.md).
 

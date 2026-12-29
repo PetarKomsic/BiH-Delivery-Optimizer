@@ -198,7 +198,20 @@ summary::-webkit-details-marker { display: none; }
 /* Klik uvijek pogađa cijelo dugme, a ne tekst u njemu koji se osvježava. */
 #algoritmi button > :not(.razlozi) { pointer-events: none; }
 
-#vozila h2 { font-size: 1rem; font-stretch: 100%; font-weight: 650; letter-spacing: 0; margin-bottom: 9px; }
+.naslov { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; margin-bottom: 6px; }
+#vozila h2 { font-size: 1rem; font-stretch: 100%; font-weight: 650; letter-spacing: 0; }
+#graf-dugme { height: 30px; padding: 0 12px; font-size: .875rem; }
+#graf p { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: .875rem; }
+#graf span::before { content: ""; display: inline-block; width: 16px; height: 3px; margin-right: 7px; border-radius: 2px; vertical-align: middle; background: var(--c); }
+#graf svg { display: block; width: 100%; height: 112px; }
+#graf text { font-size: 12px; fill: var(--siva); }
+#graf path { fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+#graf path:is(.mreza, .osa) { stroke: var(--rub); stroke-width: 1; }
+#graf circle { fill: var(--c); }
+.linija-SA { --c: #1f5f99; }   /* iste boje kao na slikama u radu, tabu malo tamniji zbog pozadine */
+.linija-tabu { --c: #b85c12; }
+#graf path.linija-tabu { stroke-dasharray: 7 6; } /* isprekidana, da se ispod nje vidi SA kad se poklope */
+#graf span.linija-tabu::before { background: linear-gradient(90deg, var(--c) 6px, transparent 6px 10px, var(--c) 10px); }
 #kocke { display: flex; flex-wrap: wrap; gap: 8px; max-height: 172px; overflow: auto; padding: 3px; margin: -3px; scrollbar-width: thin; }
 #kocke button { width: 48px; height: 46px; margin-bottom: 5px; border: 0; border-radius: 7px; background: var(--c); color: #fff; font-weight: 750; font-size: 1.125rem; box-shadow: 0 5px 0 color-mix(in oklab, var(--c), #000 32%); transition: var(--pritisak), box-shadow .12s, opacity .2s; }
 #kocke button:is(:active, [aria-pressed=true]) { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in oklab, var(--c), #000 32%); }

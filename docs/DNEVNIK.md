@@ -170,3 +170,12 @@ Algoritmi:
 	- Slika 4 je ponovo nacrtana zbog oznake na osi: svih 80 pokretanja dalo je iste troškove kao u pokretanja.csv. Ponovo su snimljene i slike aplikacije u radu.
 	- U seminarski rad je dodan link na video, a uz .docx je sada i PDF.
 	- Rađeno uz pomoć Claudea.
+
+29.12.2026. - Graf napretka u aplikaciji
+	- Dodan je graf koji pokazuje kako najbolji nađeni trošak pada dok algoritam troši ocjene (web/graf.js). SA i tabu su na istom grafu.
+	- Prva verzija je crtala samo ono što stranica dobije svakih 250 ms. Na maloj instanci linija je zato bila ravna, a gotova rješenja nisu imala graf. Sada pokretanje.py pamti početni trošak i svako poboljšanje.
+	- Krive za gotova rješenja (seed 1) su u rezultati/tokovi.json, a pravi ih python src/pokretanje.py. Ako se promijene algoritmi ili podaci, treba ih ponovo napraviti.
+	- sa.py, tabu.py i rezultati eksperimenata nisu mijenjani. Svih 20 krivih počinje i završava na troškovima iz pokretanja.csv.
+	- Ravna linija znači da algoritam nije popravio početno rješenje: na C201 je ono već jednako objavljenom, a na C201a SA zaglavi.
+	- Dugme Pokreni je sada isključeno dok se stranica ne učita, jer je raniji klik pravio grešku.
+	- Rađeno uz pomoć Claudea.

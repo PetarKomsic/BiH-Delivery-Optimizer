@@ -3,6 +3,7 @@
 import { $, $$, LOKALNO, broj, cekaj, cist, koliko, sat, server } from './pomoc.js';
 import * as maketa from './maketa.js';
 import * as nova from './nova.js';
+import { nacrtajGraf } from './graf.js';
 
 const IMENA = { SA: 'Simulirano kaljenje', tabu: 'Tabu pretraga' };
 const NAZIV_PARAMETRA = {
@@ -17,6 +18,7 @@ let algoritam = 'SA';        // čije se rješenje gleda na mapi
 let rezultati = {};          // algoritam -> rezultat, ili {neuspjeh: "razlog"}
 let napredak = {};           // algoritam -> stanje pokretanja koje je u toku
 let izbor = null;            // redni broj izabranog vozila
+let grafOtvoren = false;     // da li je desno graf napretka umjesto dugmadi vozila
 let nacrtano = false;        // da li su na mapi rute koje se vide na dugmadima vozila
 let putevi = {};             // "od>do" -> tačke puta, da se isti put ne traži dvaput
 let ucitavanje = 0;          // raste sa svakom novom instancom, da zakašnjeli odgovori ne prepišu novi prikaz
@@ -93,6 +95,7 @@ async function ucitaj(ime) {
   rezultati = inst.rezultati;
   putevi = {};
   izbor = null;
+  grafOtvoren = false;
   $('#instanca').value = ime;
   Object.assign($('#dan'), { min: inst.centar.od, max: inst.centar.do, step: inst.ravan ? 1 : 60 });
   maketa.prikaziInstancu(inst);
@@ -191,7 +194,30 @@ function crtajKartice() {
     dugme.innerHTML = sadrzajKartice(dugme.dataset.algoritam);
   }
   $('#pokreni').textContent = Object.keys(napredak).length ? 'Prekini' : 'Pokreni';
+  crtajDesno();
 }
+
+/** Desno su dugmad vozila ili graf napretka. */
+function crtajDesno() {
+  const linije = [];
+  for (const [a, ime] of Object.entries(IMENA)) {
+    const n = napredak[a], r = rezultati[a];
+    if (n) linije.push({ algoritam: a, ime, budzet: n.budzet, doSada: n.ocjena, tacke: n.tacke });
+    else if (uspjeh(r)) linije.push({ algoritam: a, ime, budzet: r.parametri.budzet, doSada: r.parametri.budzet, tacke: r.tacke });
+  }
+  const imaVozila = !napredak[algoritam] && uspjeh(rezultati[algoritam]);
+  const graf = linije.length > 0 && (grafOtvoren || !imaVozila);
+  $('#vozila').hidden = !imaVozila && !graf;
+  $('#kocke').hidden = graf;
+  $('#graf').hidden = !graf;
+  $('#vozila h2').textContent = graf ? `Najbolji nađeni trošak${inst.ravan ? '' : ', KM'}` : 'Izaberi vozilo za njegov raspored';
+  $('#graf-dugme').hidden = !imaVozila || !linije.length;
+  $('#graf-dugme').textContent = graf ? 'Vozila' : 'Graf';
+  if (graf) nacrtajGraf(linije);
+}
+
+$('#graf-dugme').onclick = () => { grafOtvoren = !grafOtvoren; crtajDesno(); };
+new ResizeObserver(() => { if (inst) crtajDesno(); }).observe($('#graf'));
 
 $('#algoritmi').onclick = e => {
   const a = e.target.closest('button')?.dataset.algoritam;
@@ -204,7 +230,6 @@ $('#algoritmi').onclick = e => {
 
 function crtajVozila() {
   const lista = uspjeh(rezultati[algoritam]) ? rute() : [], boje = maketa.bojeRuta(lista.length);
-  $('#vozila').hidden = !lista.length;
   $('#kocke').className = lista.length > 16 ? 'puno' : '';
   $('#kocke').innerHTML = lista.map((r, i) => {
     const mjesta = [...new Set(r.stanice.map(([id]) => inst.marketi[id].ime))];
@@ -298,13 +323,14 @@ async function pokreni(koji) {
   pustiDan(false);
   if (izbor !== null) izaberi(null);
   javi('');
+  grafOtvoren = true;
   // Oba algoritma rade istovremeno, svaki u svom procesu na serveru.
   await Promise.all(koji.map(a => prati(a, ucitavanje)));
 }
 
 /** Pokreni jedan algoritam i prikazuj njegov napredak dok ne završi. */
 async function prati(a, moje) {
-  const ovo = napredak[a] = { ocjena: 0, budzet: parametri[a].budzet };
+  const ovo = napredak[a] = { ocjena: 0, budzet: parametri[a].budzet, tacke: [] };
   const vazi = () => moje === ucitavanje && napredak[a] === ovo; // false kad je prekinuto ili je otvorena druga instanca
   crtajKartice();
   try {
@@ -348,7 +374,6 @@ async function prikaziNapredak(lista, vazi) {
   const bezVremena = lista.map(r => ({ stanice: r.marketi.map(id => [id, od, od]), povratak: od }));
   await dopuniPuteve(bezVremena);
   if (!vazi()) return;
-  $('#vozila').hidden = true;
   dan.t = (od + kraj) / 2;
   maketa.prikaziRute(bezVremena, putevi);
   postaviVrijeme(dan.t);

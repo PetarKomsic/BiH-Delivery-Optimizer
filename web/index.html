@@ -80,12 +80,16 @@
       <select id="instanca" aria-label="Instanca"></select>
       <button class="dugme" id="nova-otvori" disabled>Nova instanca</button>
       <details id="postavke"><summary class="dugme">Postavke</summary><form id="parametri"></form></details>
-      <button class="dugme glavno" id="pokreni">Pokreni</button>
+      <button class="dugme glavno" id="pokreni" disabled>Pokreni</button>
     </div>
     <p class="izvor">Podaci karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
   </div>
   <div id="algoritmi"></div>
-  <div id="vozila"><h2>Izaberi vozilo za njegov raspored</h2><div id="kocke"></div></div>
+  <div id="vozila">
+    <div class="naslov"><h2>Izaberi vozilo za njegov raspored</h2><button class="dugme" id="graf-dugme" hidden></button></div>
+    <div id="kocke"></div>
+    <div id="graf" hidden><p></p><svg role="img" aria-label="Graf najboljeg troška tokom pretrage"></svg></div>
+  </div>
 </section>
 
 <script type="module" src="app.js"></script>

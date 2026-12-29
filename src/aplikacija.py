@@ -20,7 +20,7 @@ from benchmark import LIU_SHEN_INSTANCE, SOLOMON_INSTANCE, SVE_INSTANCE, najbolj
 from eksperimenti import VLASTITE
 from generisi_podatke import VOZILA, ucitaj_csv
 from nova_instanca import NAJVISE_MARKETA, napravi, naziv_mjesta, sacuvane, ucitaj_novu
-from pokretanje import PARAMETRI, Pokretanje, procitaj_parametre, ucitaj_bilo_koju, za_prikaz
+from pokretanje import PARAMETRI, TOKOVI, Pokretanje, procitaj_parametre, ucitaj_bilo_koju, za_prikaz
 from putevi import Mreza
 
 KORIJEN = Path(__file__).resolve().parent.parent
@@ -109,6 +109,7 @@ def instanca_za_stranicu(ime):
             "kg": m["kolicina_kg"], "istovar": m["istovar_s"],
             "od": m["termin_od_s"], "do": m["termin_do_s"], "vozila": m["dozvoljena_vozila"],
         }
+    tokovi = json.loads(TOKOVI.read_text(encoding="utf-8"))
     rezultati = {}
     for algoritam in PARAMETRI:
         if (ime, algoritam) in sacuvana_rjesenja():
@@ -118,6 +119,7 @@ def instanca_za_stranicu(ime):
                 continue
             rezultati[algoritam] = za_prikaz(inst, rute)
             rezultati[algoritam]["parametri"] = parametri
+            rezultati[algoritam]["tacke"] = tokovi[ime][algoritam]
     objavljeno = None
     if ime in SVE_INSTANCE:
         objavljeno = najbolje_objavljeno(ime)
