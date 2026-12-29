@@ -79,7 +79,7 @@ docs/       seminarski rad, dnevnik odluka, opis podataka i trenutno stanje
 
 U `web/` `app.js` vodi stranicu, `maketa.js` crta mapu, `crtac.js` puteve ispod nje, a `nova.js` je forma za novu instancu.
 
-Dokumentacija: [seminarski rad](docs/Seminarski%20rad%20-%20Uvod%20u%20AI.docx), [dnevnik odluka](docs/DNEVNIK.md), [podaci](docs/PODACI.md), [stanje i plan](docs/STATUS.md).
+Dokumentacija: [seminarski rad](docs/Seminarski%20rad%20-%20Uvod%20u%20AI.pdf), [video](https://youtu.be/cRKKCVRvUNc), [dnevnik odluka](docs/DNEVNIK.md), [podaci](docs/PODACI.md), [stanje i plan](docs/STATUS.md).
 
 ## Izjava o upotrebi alata vještačke inteligencije
 

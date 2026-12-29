@@ -60,7 +60,7 @@ Udaljenost i vrijeme od A do B ne moraju biti isti kao od B do A. Ista matrica `
 
 Od 21.12.2026 ih pravi skripta `generisi_podatke.py` (seed 21122026) po pravilima ispod. Isti seed uvijek daje iste datoteke. Zašto je zamijenjena prethodna verzija (16.11.2026), piše u DNEVNIK.md.
 
-**Jedinice:** vrijeme u sekundama od ponoći, roba u kg, udaljenost u km, novac u BAM. Polja s novcem završavaju na `_bam`, a `trosak_po_km` je cijena u BAM po pređenom kilometru.
+**Jedinice:** vrijeme u sekundama od ponoći, roba u kg, udaljenost u km, novac u KM. Polja s novcem završavaju na `_bam`, a `trosak_po_km` je cijena u KM po pređenom kilometru.
 
 ### 3.1 Podaci iz OpenStreetMapa (`marketi_osm.csv`)
 
@@ -92,7 +92,7 @@ Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor j
 | Dostižnost | Prozor ne počinje prije najranijeg mogućeg dolaska (06:00 + vožnja iz centra) i ne završava kasnije nego što dopušta povratak do 18:00 poslije istovara. Ako do tada ne bi ostao ni najkraći prozor iz tabele, početak se pomjera ranije, ali ne prije dolaska. Prije najranijeg početka iz tabele pomjera se samo kad se market drugačije ne može poslužiti (vrlo dug istovar koji upiše korisnik). | Do Bihaća se iz Blažuja vozi više od 5 h, pa ni market u centru Bihaća ne može primiti robu u 06:00. Tako se svaki market može poslužiti bar sam, ali neki prozori traju kraće nego u tabeli. |
 | Količina | convenience 150–600 kg, supermarket 400–1.500 kg, u koracima od 25 kg. Za market do kojeg smije samo kombi gornja granica je kapacitet kombija (1.100 kg). | Mala prodavnica ima manje skladište i promet [4]. Zadatak traži da roba svakog marketa stane u bar jedno vozilo koje smije doći do njega. |
 | Istovar | 8 min plus 1 min na svakih započetih 75 kg | Fiksni dio je parkiranje, papiri i otvaranje vozila. Primjer: 725 kg → 8 + ⌈725/75⌉ = 18 min. |
-| Flota | Kombi 1.100 kg, 165 BAM fiksno, 0,65 BAM/km. Kamion 4.500 kg, 210 BAM, 1,20 BAM/km. Broj vozila jednak je broju u početnom rješenju plus jedno rezervno vozilo po tipu. | Fiksni trošak = vozilo (45 i 90 BAM po danu) + vozač 120 BAM (oko 2.510 KM mjesečno bruto s doprinosima / 21 radni dan; procjena iz Google AI pregleda, nije provjerena u zvaničnom izvoru). Po km: gorivo je oko pola troška (dizel 3,40 KM/l [2]; kombi 9,5 l/100 km [3], kamion 18 l/100 km, procjena), a ostatak su održavanje i gume. |
+| Flota | Kombi 1.100 kg, 165 KM fiksno, 0,65 KM/km. Kamion 4.500 kg, 210 KM, 1,20 KM/km. Broj vozila jednak je broju u početnom rješenju plus jedno rezervno vozilo po tipu. | Fiksni trošak = vozilo (45 i 90 KM po danu) + vozač 120 KM (oko 2.510 KM mjesečno bruto s doprinosima / 21 radni dan; procjena iz Google AI pregleda, nije provjerena u zvaničnom izvoru). Po km: gorivo je oko pola troška (dizel 3,40 KM/l [2]; kombi 9,5 l/100 km [3], kamion 18 l/100 km, procjena), a ostatak su održavanje i gume. |
 
 Isti market ima iste podatke u obje instance, jer se marketi generišu jednom za svih 100, a instanca s 30 je njihov podskup. Vrijeme vožnje po dionici zaokružuje se naviše na cijelu sekundu. Pauze vozača nisu u modelu.
 
@@ -119,8 +119,8 @@ Pravi ih isti generator, pohlepno, rutu po rutu. U rutu se uvijek dodaje market 
 
 | Instanca | Rute | Kombi | Kamion | Flota (kombi / kamion) | Ukupni trošak | Zadnji povratak |
 |---|---|---|---|---|---|---|
-| 30 marketa | 11 | 2 | 9 | 3 / 10 | 5.778,98 BAM | 15:45:19 |
-| 100 marketa | 28 | 7 | 21 | 8 / 22 | 14.726,17 BAM | 17:24:23 |
+| 30 marketa | 11 | 2 | 9 | 3 / 10 | 5.778,98 KM | 15:45:19 |
+| 100 marketa | 28 | 7 | 21 | 8 / 22 | 14.726,17 KM | 17:24:23 |
 
 `python src/ruta.py` ponavlja oba troška iz matrica bez razlika i ispisuje svako prekršeno ograničenje, a `python provjere/provjera_podataka.py` potvrđuje dopustivost nezavisnim računom.
 

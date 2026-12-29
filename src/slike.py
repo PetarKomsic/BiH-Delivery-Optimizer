@@ -135,7 +135,7 @@ def slika4(tokovi, redovi):
             prosjek = [sum(kolona) / len(kolona) for kolona in zip(*linije)]
             ax.plot(range(0, len(prosjek) * KORAK, KORAK), prosjek, color=BOJE[algoritam], label=algoritam)
         ax.set_title(naslov)
-        ax.set_ylabel("najbolji trošak (BAM)")
+        ax.set_ylabel("najbolji trošak (KM)")
         ax.spines[["top", "right"]].set_visible(False)
         ax.legend(frameon=False)
     ose[1].set_xlabel("broj ocjena (prosjek 20 pokretanja)")

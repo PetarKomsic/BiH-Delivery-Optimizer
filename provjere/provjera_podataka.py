@@ -104,7 +104,7 @@ def main():
             if m["dozvoljena_vozila"] == ["kombi"]:
                 samo_kombi += 1
         print(f"{ime_fajla}: {len(inst['marketi'])} marketa, {len(prozori)} različitih prozora, "
-              f"samo kombi {samo_kombi}, početno rješenje {trosak:.2f} BAM, grešaka {len(greske)}")
+              f"samo kombi {samo_kombi}, početno rješenje {trosak:.2f} KM, grešaka {len(greske)}")
 
     if sve_greske:
         for g in sve_greske:

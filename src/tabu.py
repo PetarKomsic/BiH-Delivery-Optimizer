@@ -146,4 +146,4 @@ if __name__ == "__main__":
         for g in greske:
             print("  -", g)
     else:
-        print(f"Dopustivo rješenje, trošak {trosak:.2f} BAM")
+        print(f"Dopustivo rješenje, trošak {trosak:.2f} KM")

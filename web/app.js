@@ -24,7 +24,7 @@ let ucitavanje = 0;          // raste sa svakom novom instancom, da zakašnjeli 
 // ---------- mali pomoćnici za tekst ----------
 
 const vrijeme = t => (inst.ravan ? broj(t) : sat(t));
-const novac = x => broj(x, 2) + (inst.ravan ? '' : ' BAM');
+const novac = x => broj(x, 2) + (inst.ravan ? '' : ' KM');
 const daljina = x => (inst.ravan ? `udaljenost ${broj(x, 2)}` : `${broj(x)}\u00a0km`); // razmak koji se ne prelama
 const nazivMarketa = id => { const m = inst.marketi[id]; return m.ime + (m.ulica ? `, ${m.ulica}` : ''); };
 /** U porukama provjere stoji ID marketa; korisniku više znači naziv. */
@@ -96,7 +96,7 @@ async function ucitaj(ime) {
   $('#instanca').value = ime;
   Object.assign($('#dan'), { min: inst.centar.od, max: inst.centar.do, step: inst.ravan ? 1 : 60 });
   maketa.prikaziInstancu(inst);
-  postaviVrijeme(inst.centar.od + (inst.centar.do - inst.centar.od) * 0.3);
+  postaviVrijeme(inst.centar.od);
   await prikazi();
   if (!rezultati.SA && !rezultati.tabu && moje === ucitavanje) pokreni(['SA', 'tabu']); // nova instanca još nema rješenja
 }
@@ -162,7 +162,7 @@ function odstupanje(r) {
   return `${r.rute.length} vozila, a objavljeno je ${o.vozila}`;
 }
 
-const cijena = x => `<span class="cijena">${broj(x, 2)}${inst.ravan ? '' : '<small> BAM</small>'}</span>`;
+const cijena = x => `<span class="cijena">${broj(x, 2)}${inst.ravan ? '' : '<small> KM</small>'}</span>`;
 
 function sadrzajKartice(a) {
   const r = rezultati[a], n = napredak[a];

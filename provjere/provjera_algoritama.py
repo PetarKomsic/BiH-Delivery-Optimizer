@@ -57,7 +57,7 @@ def provjeri_malu_instancu():
         ocjena = ocijeni(inst, rjesenje)
         if not ocjena["greske"] and (optimum is None or ocjena["trosak"] < optimum):
             optimum = ocjena["trosak"]
-    print(f"Mala instanca: {len(rjesenja)} rješenja ispitano, optimum {optimum:.2f} BAM")
+    print(f"Mala instanca: {len(rjesenja)} rješenja ispitano, optimum {optimum:.2f} KM")
 
     # Početno: svaki market sam, kombijem ako roba stane, inače kamionom.
     pocetno = []

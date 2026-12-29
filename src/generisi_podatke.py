@@ -254,7 +254,7 @@ def napravi_instancu(ime_fajla, ime_lokacija, marketi, udaljenosti, vremena, ind
             samo_kombi += 1
     print(f"{ime_fajla}: {len(izabrani)} marketa {broj_po_tipu}, samo kombi {samo_kombi}; "
           f"{len(rute)} ruta (kombi {redni_broj['kombi']}, kamion {redni_broj['kamion']}), "
-          f"trošak {trosak:.2f} BAM, flota: kombi {inst['flota']['kombi']['broj']}, "
+          f"trošak {trosak:.2f} KM, flota: kombi {inst['flota']['kombi']['broj']}, "
           f"kamion {inst['flota']['kamion']['broj']}")
 
 

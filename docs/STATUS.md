@@ -17,11 +17,11 @@ Završeno:
 	- Pojednostavljen kod: OSM podaci u jednoj tabeli (marketi_osm.csv), uklonjene nepotrebne skripte, složene linije raspisane u obične petlje i male funkcije
 	- Pregled cijelog koda 27.12.: greške ispravljene, a testovi dopunjeni i isprobani na pokvarenom kodu
 	- Skraćene provjere (29.12.): tri programa umjesto šest
-	- Seminarski rad (docs/Seminarski rad - Uvod u AI.docx), osim linka na video
+	- Seminarski rad (docs/Seminarski rad - Uvod u AI, .docx i .pdf)
+	- Video prikaz aplikacije: https://youtu.be/cRKKCVRvUNc
 
 Sljedeće:
-	1. Video prikaz aplikacije i link u seminarskom radu (rok 31.12.2026)
-	2. Priprema za odbranu: ruta.py i ocjena.py, pocetno.py i susjedi.py, sa.py i tabu.py, pa ostali kod
+	1. Priprema za odbranu: ruta.py i ocjena.py, pocetno.py i susjedi.py, sa.py i tabu.py, pa ostali kod
 
 Otvoreno:
 	- Provjeriti par 679782248 / 679782249 i uparivanje sa službenim popisom Konzuma

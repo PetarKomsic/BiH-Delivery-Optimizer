@@ -131,7 +131,7 @@ def kg_viska(inst, rjesenje):
 
 
 def kazna_po_kg(inst):
-    """Kazna u BAM za svaki kg u vozilima viška.
+    """Kazna u KM za svaki kg u vozilima viška.
 
     Tolika je da i najlakši market u vozilu viška košta više od najskupljeg mogućeg plana, pa je plan
     bez viška uvijek jeftiniji. Plan ima najviše jedno vozilo i dvije dionice puta po marketu.

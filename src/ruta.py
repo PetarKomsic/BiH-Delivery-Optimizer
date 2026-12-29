@@ -142,7 +142,7 @@ def testiraj(ime_json):
         for greska in rezultat["greske"]:
             print(f"  {ruta['vozilo_id']}: {greska}")
 
-    print(f"{ime_json}: ukupni trošak {ukupno:.2f} BAM")
+    print(f"{ime_json}: ukupni trošak {ukupno:.2f} KM")
 
 
 if __name__ == "__main__":

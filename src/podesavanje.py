@@ -28,7 +28,7 @@ def jedno_pokretanje(posao):
 def podesi(procesi, algoritam, funkcija, ime1, vrijednosti1, ime2, vrijednosti2):
     """Isprobava sve kombinacije dva parametra jednog algoritma na obje vlastite instance."""
     for ime_fajla in ("logistika_30.json", "logistika_100.json"):
-        print(f"{algoritam}, {ime_fajla} (prosjek / najbolji / najgori, BAM)")
+        print(f"{algoritam}, {ime_fajla} (prosjek / najbolji / najgori, KM)")
         for prvi in vrijednosti1:
             for drugi in vrijednosti2:
                 poslovi = []

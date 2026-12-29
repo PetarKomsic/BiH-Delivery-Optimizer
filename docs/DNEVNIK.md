@@ -163,3 +163,10 @@ Algoritmi:
 	- Provjera: novi račun daje isto kao stari za svih 400 sačuvanih rješenja. Od šest namjernih kvarova uhvaćeno je pet. Tabu bez zabrane poteza prolazi, jer na maloj instanci i tada nađe optimum.
 	- Seminarski rad je dodan u docs. Pri poređenju s kodom ispravljena su dva broja za instancu s 30 marketa: nedopustivo je oko 83 % susjeda (pisalo je 85 %), a početna temperatura je oko 150 (pisalo je 130).
 	- Rađeno uz pomoć Claudea.
+
+29.12.2026. - Oznaka valute, početak dana i video
+	- U aplikaciji, ispisima, opisu podataka i seminarskom radu umjesto BAM piše KM. Iznosi su isti. Nazivi polja (_bam) i oznaka valute u JSON fajlovima nisu mijenjani, da podaci ostanu isti.
+	- Kad se instanca učita, dan sada kreće od početka radnog vremena centra (06:00), a ne od 30 % dana (09:36).
+	- Slika 4 je ponovo nacrtana zbog oznake na osi: svih 80 pokretanja dalo je iste troškove kao u pokretanja.csv. Ponovo su snimljene i slike aplikacije u radu.
+	- U seminarski rad je dodan link na video, a uz .docx je sada i PDF.
+	- Rađeno uz pomoć Claudea.
