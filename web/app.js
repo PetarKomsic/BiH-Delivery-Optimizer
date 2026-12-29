@@ -375,7 +375,8 @@ async function prati(a, moje) {
   }
   if (a !== algoritam) return crtajKartice();
   await prikazi();
-  if (vazi() || !uspjeh(rezultati[a]) || moje !== ucitavanje) return;
+  // Dok su se čekali putevi, korisnik je mogao pokrenuti novo računanje ili otvoriti nešto drugo.
+  if (napredak[a] || a !== algoritam || !uspjeh(rezultati[a]) || moje !== ucitavanje) return;
   postaviVrijeme(inst.centar.od);
   pustiDan(true);
 }
