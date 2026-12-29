@@ -541,6 +541,14 @@ function uBiH([x, y]) {
   return unutra;
 }
 
+/** Granica na karti je pojednostavljena, pa je centar Kozarske Dubice 200 m van nje. Zato se prihvata
+ *  i klik do 2 km (1,8 jedinica svijeta) od grada koji je ispao iz granice. */
+function smijeMarket(tacka) {
+  if (uBiH(tacka)) return true;
+  const ispali = podloga.gradovi.map(g => uSvijet(g.tacka)).filter(g => !uBiH(g));
+  return ispali.some(([x, y]) => Math.hypot(x - tacka[0], y - tacka[1]) < 1.8);
+}
+
 // ---------- miš, prsti i točkić ----------
 
 const prsti = new Map(); // pointerId -> [x, y]; dva prsta istovremeno znače zumiranje
@@ -632,7 +640,7 @@ scena.addEventListener('click', e => {
     const marker = e.target.closest('[data-marker]');
     if (marker) return uzivo.naMarker(+marker.dataset.marker);
     const tacka = saEkrana(naSceni(e));
-    return uzivo.naMapu(uBiH(tacka) ? izSvijeta(tacka) : null);
+    return uzivo.naMapu(smijeMarket(tacka) ? izSvijeta(tacka) : null);
   }
   const stanica = e.target.closest('[data-stanica]');
   if (stanica) return prikaziStanicu(+stanica.dataset.stanica);
