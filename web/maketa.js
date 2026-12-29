@@ -658,6 +658,7 @@ function promijeniVelicinu() {
   izmjeri();
   crtajSjenu();
   $('#luk')?.replaceChildren();
+  if (scena.classList.contains('vraca')) oznaciIzabranu(); // povratak s vozila se ovdje prekida, pa ga treba završiti
   idi(ciljKamere(), 0);
 }
 
@@ -699,17 +700,19 @@ function pokaziKartu() {
   if (uzak.matches) scena.scrollIntoView({ behavior: MIRNO ? 'auto' : 'smooth' });
 }
 
+/** Prikaži samo izabranu rutu, ili sve ako nijedna nije izabrana. */
+function oznaciIzabranu() {
+  scena.classList.remove('vraca');
+  samo = izabrana;
+  $$('[data-ruta]', scena).forEach(e => e.classList.toggle('izabrana', e.dataset.ruta === String(izabrana)));
+}
+
 export function izaberiRutu(i) {
   izabrana = i;
-  const oznaci = () => {
-    scena.classList.remove('vraca');
-    samo = izabrana;
-    $$('[data-ruta]', scena).forEach(e => e.classList.toggle('izabrana', e.dataset.ruta === String(izabrana)));
-  };
   if (i === null) {
     scena.classList.add('vraca'); // dok se kamera vraća crta se samo stara ruta, a ostale se pojave na kraju
   } else {
-    oznaci();
+    oznaciIzabranu();
     pokaziKartu();
     const r = rute[i];
     r.dionice = pripremi(r, r.putevi, 0); // na ravnoj karti se vidi svaka krivina
@@ -721,7 +724,7 @@ export function izaberiRutu(i) {
   $('#stanice').replaceChildren();
   idi(ciljKamere(), 700, () => {
     if (i !== null) return;
-    oznaci();
+    oznaciIzabranu();
     scena.classList.add('vraceno'); // ostale rute se pojave postepeno, umjesto da iskoče
     crtajKameru(); // sad i sve ostale rute
   });
