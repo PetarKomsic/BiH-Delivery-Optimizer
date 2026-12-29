@@ -63,6 +63,31 @@ def _tacka(ll, naziv):
     return [round(ll[0], 6), round(ll[1], 6)]
 
 
+def provjeri_upisano(zadano, flota):
+    """Prekida s greškom ako se upisani podaci međusobno isključuju.
+
+    Provjerava se na početku, jer pravljenje instance sa 100 marketa traje skoro dvije minute.
+    """
+    nosivost = {}  # tip -> koliko kg nosi, 0 ako firma nema taj tip
+    for tip in VOZILA:
+        nosivost[tip] = flota[tip].get("kapacitet_kg", VOZILA[tip]["kapacitet_kg"])
+        if flota[tip].get("broj") == 0:
+            nosivost[tip] = 0
+
+    for i, podaci in enumerate(zadano, start=1):
+        najvise = max(nosivost.values())
+        if podaci.get("samo_kombi"):
+            najvise = nosivost["kombi"]
+        if najvise == 0:
+            raise ValueError(f"Market {i}: u floti nema vozila koje smije do njega.")
+        if podaci.get("kolicina_kg", 0) > najvise:
+            raise ValueError(f"Market {i}: količina {podaci['kolicina_kg']} kg ne staje u vozilo. "
+                             f"Do njega se može dovesti najviše {najvise} kg.")
+        if "termin_od_s" in podaci and "termin_do_s" in podaci:
+            if podaci["termin_od_s"] > podaci["termin_do_s"]:
+                raise ValueError(f"Market {i}: početak prozora je poslije kraja.")
+
+
 def procitaj_zahtjev(zahtjev):
     """Provjerava zahtjev iz aplikacije. Vraća (centar, tačke marketa, upisani podaci marketa, upisana flota)."""
     marketi = zahtjev.get("marketi")
@@ -83,6 +108,7 @@ def procitaj_zahtjev(zahtjev):
         flota[tip] = {}  # ostaje prazno ako korisnik nije upisao ništa za ovaj tip
         if upisana_flota and upisana_flota.get(tip):
             flota[tip] = _brojevi(upisana_flota[tip], GRANICE_VOZILA, tip)
+    provjeri_upisano(zadano, flota)
     return centar, tacke, zadano, flota
 
 
