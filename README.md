@@ -26,16 +26,12 @@ python src/sa.py              # simulirano kaljenje
 python src/tabu.py            # tabu pretraga
 
 # provjere (završavaju s kodom 1 ako nešto padne)
-python provjere/provjera_podataka.py     # podaci i početna rješenja, nezavisan proračun ruta
-python provjere/provjera_algoritama.py   # optimum male instance, nezavisna provjera rješenja (oko 15 sekundi)
+python provjere/provjera_podataka.py     # početna rješenja, nezavisnim računom ruta i ograničenja
+python provjere/provjera_algoritama.py   # optimum male instance i namjerno pokvarena rješenja
 python provjere/provjera_matrica.py      # cestovne matrice
-python provjere/provjera_benchmark.py    # učitane benchmark instance
-python provjere/provjera_eksperimenti.py # program za poređenje i sačuvani rezultati
-python provjere/provjera_aplikacije.py   # server aplikacije, s lažnim ORS-om i Nominatimom
 
 # podaci (već su u repozitoriju, ovo služi za ponavljanje)
 python src/generisi_podatke.py   # logistika_30.json i logistika_100.json iz pravila (seed 21122026)
-python src/prikupi_matrice.py    # ponovo preuzima cestovne matrice i poredi ih (internet i ORS ključ)
 python src/prikupi_osm.py        # tabela marketi_osm.csv iz sačuvanog OSM odgovora (ako odgovora nema, preuzima ga, oko 4 min)
 
 # podešavanje parametara (oba algoritma, oko 2 minute na 12 jezgara)
@@ -56,9 +52,9 @@ Za pravljenje nove instance u aplikaciji treba internet i besplatan openrouteser
 src/        Python kod: algoritmi, generator podataka, eksperimenti i server aplikacije
 web/        stranica aplikacije (HTML, CSS, JavaScript)
 data/       podaci, cestovne matrice i benchmark instance
-provjere/   programi koji provjeravaju podatke, algoritme i aplikaciju
+provjere/   programi koji provjeravaju matrice, početna rješenja i algoritme
 rezultati/  poređenje SA i tabua (pokretanja.csv, tabele.md), podešavanje, osjetljivost i slike za rad
-docs/       dnevnik odluka, opis podataka i trenutno stanje
+docs/       seminarski rad, dnevnik odluka, opis podataka i trenutno stanje
 ```
 
 | Kod u `src/` | Opis |
@@ -79,12 +75,11 @@ docs/       dnevnik odluka, opis podataka i trenutno stanje
 | `nova_instanca.py` | nova instanca iz aplikacije: matrice iz openrouteservicea, ulice iz OSM-a, ostalo po pravilima generatora |
 | `putevi.py` | Dijkstra po mreži puteva iz `data/putevi_bih.json`, samo za crtanje ruta na mapi |
 | `generisi_podatke.py` | generator logističkih podataka |
-| `prikupi_matrice.py` | cestovne matrice iz openrouteservicea, poredi ih sa sačuvanim |
 | `prikupi_osm.py` | OSM podaci o marketima i ulicama (Nominatim), pravi tabelu `marketi_osm.csv` |
 
 U `web/` `app.js` vodi stranicu, `maketa.js` crta mapu, `crtac.js` puteve ispod nje, a `nova.js` je forma za novu instancu.
 
-Dokumentacija: [dnevnik odluka](docs/DNEVNIK.md), [podaci](docs/PODACI.md), [stanje i plan](docs/STATUS.md).
+Dokumentacija: [seminarski rad](docs/Seminarski%20rad%20-%20Uvod%20u%20AI.docx), [dnevnik odluka](docs/DNEVNIK.md), [podaci](docs/PODACI.md), [stanje i plan](docs/STATUS.md).
 
 ## Izjava o upotrebi alata vještačke inteligencije
 

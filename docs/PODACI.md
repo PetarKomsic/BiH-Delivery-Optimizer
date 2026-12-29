@@ -52,7 +52,7 @@ Matrica za 30 marketa nema ID-jeve. Indeks 0 je centar, a indeksi 1–30 idu red
 
 Udaljenost i vrijeme od A do B ne moraju biti isti kao od B do A. Ista matrica `driving-car` koristi se za kombi i kamion.
 
-**Ponavljanje:** `python src/prikupi_matrice.py` (treba ORS ključ) ponovo preuzima matrice u `data/ponovo/` i ispisuje koliko se razlikuju od sačuvanih. Dana 24.12.2026. najviše 1 % razlikovalo se 9.846 od 10.100 udaljenosti i 9.592 od 10.100 vremena.
+**Ponavljanje:** matrice su 24.12.2026. još jednom preuzete s istog servisa i upoređene sa sačuvanim. Najviše 1 % razlikovalo se 9.846 od 10.100 udaljenosti i 9.592 od 10.100 vremena.
 
 **Adresa servisa:** `https://api.heigit.org/openrouteservice/v2/matrix/driving-car`. Stara adresa `api.openrouteservice.org` ugašena je 24.11.2026. Nove instance iz aplikacije koriste isti servis i profil, ali noviji OSM graf, pa se vrijednosti mogu malo razlikovati od sačuvanih.
 
@@ -64,7 +64,7 @@ Od 21.12.2026 ih pravi skripta `generisi_podatke.py` (seed 21122026) po pravilim
 
 ### 3.1 Podaci iz OpenStreetMapa (`marketi_osm.csv`)
 
-Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor je sačuvan u `osm_marketi_100.json`. Skripta iz njega pravi tabelu `marketi_osm.csv`, jedan red po marketu, i generator čita samo nju, bez interneta. `provjera_podataka.py` provjerava da se tabela slaže sa sirovim odgovorom.
+Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor je sačuvan u `osm_marketi_100.json`. Skripta iz njega pravi tabelu `marketi_osm.csv`, jedan red po marketu, i generator čita samo nju, bez interneta.
 
 | Kolona | Značenje |
 |---|---|

@@ -152,3 +152,14 @@ Algoritmi:
 	- Parametri glavnog poređenja nisu mijenjani, jer bi tada bili birani na istim seedovima na kojima se algoritmi porede.
 	- Podešavanje je ponovljeno i ispis je sačuvan u rezultati/podesavanje.txt. Dodana je skripta slike.py za slike u radu.
 	- Rađeno uz pomoć Claudea.
+
+29.12.2026. - Skraćivanje provjera i seminarski rad
+	- Razlog: folder provjere imao je šest programa i 1.542 linije, više nego svi algoritmi zajedno, a svaki dio koda treba znati objasniti.
+	- Uklonjeno: provjera_aplikacije.py, provjera_eksperimenti.py i provjera_benchmark.py. Greške koje su našle već su ispravljene, a eksperimenti.py i aplikacija i dalje svako konačno rješenje provjeravaju nezavisnim računom.
+	- Uklonjena je i skripta prikupi_matrice.py. Služila je da se matrice jednom ponovo preuzmu i uporede sa sačuvanim (24.12.).
+	- Ostalo: provjera_podataka.py (nezavisan račun ruta i ograničenja), provjera_algoritama.py (optimum male instance i namjerno pokvarena rješenja) i provjera_matrica.py.
+	- Razmatrano i odbačeno: skraćivanje algoritama i spajanje fajlova u src. Koda za objasniti ne bi bilo manje, a bio bi teži za čitanje.
+	- Mana: aplikacija više nema automatski test, pa se poslije izmjene mora isprobati ručno.
+	- Provjera: novi račun daje isto kao stari za svih 400 sačuvanih rješenja. Od šest namjernih kvarova uhvaćeno je pet. Tabu bez zabrane poteza prolazi, jer na maloj instanci i tada nađe optimum.
+	- Seminarski rad je dodan u docs. Pri poređenju s kodom ispravljena su dva broja za instancu s 30 marketa: nedopustivo je oko 83 % susjeda (pisalo je 85 %), a početna temperatura je oko 150 (pisalo je 130).
+	- Rađeno uz pomoć Claudea.
