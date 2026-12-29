@@ -244,6 +244,10 @@ def poznata(ime):
 
 
 class Zahtjev(SimpleHTTPRequestHandler):
+    # Na nekim Windows računarima .js je upisan kao običan tekst, pa ga preglednik ne bi pokrenuo.
+    extensions_map = dict(SimpleHTTPRequestHandler.extensions_map)
+    extensions_map[".js"] = "text/javascript"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(KORIJEN / "web"), **kwargs)
 
