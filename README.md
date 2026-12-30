@@ -101,6 +101,8 @@ Projekat je rađen uz pomoć AI asistenata: do 10.12.2026. korišten je ChatGPT,
 | Dokumentacija | ChatGPT, Claude | pomoć pri pisanju |
 | Seminarski rad | Claude | pisan uz pomoć Claudea: provjera informacija, prepravljanje rečenica i provjera seminarskog rada, kao i generisanje slika i tabela |
 
+Kod nastao prije tabu pretrage (validator, simulacija rute, ocjena i simulirano kaljenje) je miješan: nešto sam pisao sam, a nešto AI asistenti. O tabu pretrazi sam prvo odgovarao na pitanja u web verziji Claudea, a zatim je Claude po mom zahtjevu napisao `tabu.py`, dijelom preuzimajući iz simuliranog kaljenja na kojem sam radio; kod sam poslije ručno provjerio. Claude je napisao i generator podataka, program za eksperimente, provjere i aplikaciju, a kasnije je preradio i pojednostavio i raniji Python kod. Ja sam pratio rad, testirao i tražio ispravke, a konačne odluke sam donosio ja.
+
 Kod se provjerava programima iz foldera `provjere/`.
 
 **Šta je promijenjeno ili odbačeno:**
