@@ -110,3 +110,10 @@ Kod se provjerava programima iz foldera `provjere/`.
 - Od 12 prototipa aplikacije izabran je jedan, a okretanje makete mišem je odbačeno jer je bilo sporo.
 
 Ostale odluke su u [DNEVNIK.md](docs/DNEVNIK.md).
+
+## Moguća proširenja
+
+Ovo nije implementirano niti mjereno.
+
+- **Rust:** ocjena rješenja poziva se za svakog susjeda, pa bi njeno prepisivanje u Rust (npr. preko PyO3) moglo ubrzati pretragu.
+- **Kvantno računanje:** pojednostavljen i vrlo mali primjer rutiranja može se zapisati za kvantne algoritme (npr. QAOA). Za instance ove veličine to danas nije praktično i nije dokazano da bi bilo brže od klasičnih metoda.
