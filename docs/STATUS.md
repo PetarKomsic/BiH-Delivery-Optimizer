@@ -1,5 +1,5 @@
 Početak rada: 13.11.2026.
-Zadnje ažuriranje: 29.12.2026.
+Zadnje ažuriranje: 31.12.2026.
 Trenutna faza: Priprema za odbranu
 Odbrana: Nepoznat datum
 
@@ -17,7 +17,7 @@ Završeno:
 	- Pojednostavljen kod: OSM podaci u jednoj tabeli (marketi_osm.csv), uklonjene nepotrebne skripte, složene linije raspisane u obične petlje i male funkcije
 	- Pregled cijelog koda 27.12.: greške ispravljene, a testovi dopunjeni i isprobani na pokvarenom kodu
 	- Skraćene provjere (29.12.): tri programa umjesto šest
-	- Seminarski rad (docs/Seminarski rad - Uvod u AI, .docx i .pdf)
+	- Seminarski rad (docs/Seminarski rad - Uvod u AI.pdf)
 	- Video prikaz aplikacije: https://youtu.be/cRKKCVRvUNc
 
 Sljedeće:
