@@ -93,15 +93,19 @@ Projekat je rađen uz pomoć AI asistenata: do 10.12.2026. korišten je ChatGPT,
 |---|---|---|
 | Plan i izvori podataka | ChatGPT | prijedlozi plana rada i izvora |
 | Logistički podaci | ChatGPT, zatim Claude | prva verzija podataka, zatim generator po pravilima |
-| Simulacija rute, SA i tabu | ChatGPT, Claude | pisanje koda, ispravljanje grešaka, podešavanje parametara |
+| Validator, simulacija rute, ocjena i kaljenje | ja, ChatGPT, Claude | miješano: dio koda sam pisao sam, a dio AI asistenti |
+| Prva tri poteza | ja, Claude | zamjenu, premještanje i promjenu tipa (`susjedi.py`) pisao sam uz Claudeovu pomoć |
+| Početno rješenje, razmjena repova, podešavanje i osjetljivost | Claude | napisao `pocetno.py`, četvrti potez u `susjedi.py`, `podesavanje.py` i `osjetljivost.py` |
+| Tabu pretraga | Claude | napisao `tabu.py` poslije mojih odgovora na pitanja, dijelom prema kodu kaljenja; kod sam poslije ručno provjerio |
 | Benchmark i poređenje | Claude | učitavanje instanci i program za eksperimente |
 | Provjere | Claude | pisanje provjera i pregled koda |
 | Dodatni pregled koda | DeepSeek, MiMo | DeepSeek je našao dvije greške u dijelu za nove instance, a MiMo netačan opis u `tabu.py`; sve je ispravljeno |
 | Aplikacija s mapom | Claude | prototipi dizajna, server i stranica |
-| Dokumentacija | ChatGPT, Claude | pomoć pri pisanju |
-| Seminarski rad | Claude | pisan uz pomoć Claudea: provjera informacija, prepravljanje rečenica i provjera seminarskog rada, kao i generisanje slika i tabela |
+| Kasnija dorada koda | Claude | preradio i pojednostavio raniji Python kod |
+| Dokumentacija | ChatGPT, Claude | Claude je pisao i skraćivao dnevnik po mojim uputama; pomoć ChatGPT-a i Claudea oko ostale dokumentacije |
+| Seminarski rad | Claude | napisao tekst na osnovu mojih odgovora, koda i dnevnika; provjerio brojke i izvore, napravio slike i tabele i složio raspored poglavlja. Dio rečenica sam u ranijoj fazi prepravljao, a konačnu verziju sam pregledao |
 
-Kod nastao prije tabu pretrage (validator, simulacija rute, ocjena i simulirano kaljenje) je miješan: nešto sam pisao sam, a nešto AI asistenti. O tabu pretrazi sam prvo odgovarao na pitanja u web verziji Claudea, a zatim je Claude po mom zahtjevu napisao `tabu.py`, dijelom preuzimajući iz simuliranog kaljenja na kojem sam radio; kod sam poslije ručno provjerio. Claude je napisao i generator podataka, program za eksperimente, provjere i aplikaciju, a kasnije je preradio i pojednostavio i raniji Python kod. Ja sam pratio rad, testirao i tražio ispravke, a konačne odluke sam donosio ja.
+Kod nastao prije tabu pretrage (validator, simulacija rute, ocjena, prva tri poteza i simulirano kaljenje) je miješan: nešto sam pisao sam, a nešto AI asistenti. O tabu pretrazi sam prvo odgovarao na pitanja u web verziji Claudea, a zatim je Claude po mom zahtjevu napisao `tabu.py`, dijelom preuzimajući iz simuliranog kaljenja na kojem sam radio; kod sam poslije ručno provjerio. Claude je napisao i generator podataka, početno rješenje, razmjenu repova, podešavanje i osjetljivost, program za eksperimente, provjere i aplikaciju, a kasnije je preradio i pojednostavio i raniji Python kod. Ja sam pratio rad, testirao i tražio ispravke, a konačne odluke sam donosio ja.
 
 Kod se provjerava programima iz foldera `provjere/`.
 

@@ -152,3 +152,12 @@
 - Za početak sam mislio da u dnevniku ima premalo teksta, pa sam rekao Claudeu da ga piše više kao izvještaj, a ne samo kao dnevnik. Zato je ispao ovako dug.
 - Danas sam mu rekao da ga skrati, jer više liči na izvještaj nego na moj dnevnik rada. Duža verzija ostaje u git historiji.
 - Rađeno uz pomoć Claudea.
+
+31.12.2026. - Provjera seminarskog rada i izvora
+- Seminarski rad ima novi raspored poglavlja. U docs ostaje samo PDF, a stari docx je uklonjen.
+- Ispravka unosa od 29.12.: zabrana od 40 i 80 iteracija jeste ispitana. Istim postupkom kao podešavanje prosjek je 4.736,24 i 4.739,95 KM na 30 marketa i 13.427,68 i 13.439,73 KM na 100, a za 20 iteracija 4.710,38 i 13.376,58 KM. To sada piše u radu (5.2).
+- Greška s praznim rutama sada je u odjeljku 9.2 seminarskog rada, a ne u 5.3.
+- Provjereni su izvori. Stubići: strana 3, a ne 4, pravilo je iz 2016. i postoji i termin 23:00–01:00. Potrošnja kombija: navedena stranica daje 11,32 l/100 km, a ne 9,5, i ne spominje 313 CDI. Cijena dizela od 3,40 KM potvrđena je u Oslobođenju, jer nafta.hr prikazuje samo trenutnu cijenu.
+- Trošak kombija po kilometru (0,65 KM) nije mijenjan, pa su podaci i rezultati isti. Gorivo je sada oko 60 % tog troška, a ne pola.
+- U radu sada jasno piše da su kapaciteti, troškovi, radno vrijeme centra i pravila za narudžbe i prozore pretpostavke.
+- Rađeno uz pomoć Claudea.

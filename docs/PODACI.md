@@ -17,7 +17,7 @@ out center;
 
 **Duplikat:** tačka Maxi Konzuma u Ilijašu (node 2038703361) i obris zgrade (way 194066758) označavaju isti objekat. Zadržana je tačka s adresom, pa je ostalo 158 kandidata.
 
-**Distributivni centar:** Kamenolom 10, Blažuj, Ilidža (43.83524860448132, 18.264567158809943). Na toj adresi Konzum navodi sjedište i poslovnicu 0292. Centar se koristi samo kao polazište simulacije i nije stvarno skladište.
+**Distributivni centar:** Kamenolom 10, Blažuj, Ilidža (43.83524860448132, 18.264567158809943). Na toj adresi Konzum navodi sjedište (https://konzum.co.ba/o-nama) i poslovnicu 0292 (https://konzum.co.ba/prodavnice). Centar se koristi samo kao polazište simulacije i nije stvarno skladište.
 
 | Datoteka | Sadržaj |
 |---|---|
@@ -87,22 +87,22 @@ Preuzeti 21.12.2026 skriptom `prikupi_osm.py` preko Nominatima. Sirovi odgovor j
 |---|---|---|
 | Pristup | Samo kombi ako je najbliža ulica pješačka zona (pješačka ulica, zona s prednošću pješaka, pješačka staza ili trg) ili ako ima `hgv=no`. | Kamion ne može ući u pješačku zonu ni na trg, a `hgv=no` je izričita zabrana za teretna vozila. Servisni prilaz (`service`) nije dovoljan znak, jer neki vode kroz parking, gdje kamion može. |
 | Tip lokacije | **centar**: pješačka zona, ili bar 4 druga Konzuma (od 158 kandidata) u krugu od 1 km. **van grada**: OSM adresa ima selo ili zaselak (`village`, `hamlet`), a u krugu od 1 km nema drugog Konzuma. **grad**: sve ostalo. | Mnogo prodavnica u krugu od 1 km znači gust centar. OSM u adresu zaseoka upisuje i općinski grad, pa se za „van grada“ traži i da je market osamljen. |
-| Početak prozora | centar 06:00–07:00, grad 07:00–10:00, van grada 09:00–12:00, slučajno na četvrt sata | U centru se dostavlja prije gužve i prije otvaranja (07:00). Na Baščaršiji su potopni stubići spušteni samo od 06:00 do 09:00 [1]. Van grada vozilo ionako stiže kasnije. |
+| Početak prozora | centar 06:00–07:00, grad 07:00–10:00, van grada 09:00–12:00, slučajno na četvrt sata | U centru se dostavlja prije gužve i prije otvaranja (07:00). Na Baščaršiji je prema općinskom listu iz 2016. prolaz vozila kod potopnih stubića dozvoljen samo od 06:00 do 09:00 i od 23:00 do 01:00 [1]; u modelu se koristi samo jutarnji termin. Van grada vozilo ionako stiže kasnije. |
 | Trajanje prozora | centar 1,5–2 h, grad 1,5–2,5 h, van grada 2–3 h | Prozor je vrijeme početka istovara, pa istovar u centru počinje najkasnije u 09:00, osim kad se prozor zbog dostižnosti pomjeri. Van grada je širi, jer nema gužve. |
 | Dostižnost | Prozor ne počinje prije najranijeg mogućeg dolaska (06:00 + vožnja iz centra) i ne završava kasnije nego što dopušta povratak do 18:00 poslije istovara. Ako do tada ne bi ostao ni najkraći prozor iz tabele, početak se pomjera ranije, ali ne prije dolaska. Prije najranijeg početka iz tabele pomjera se samo kad se market drugačije ne može poslužiti (vrlo dug istovar koji upiše korisnik). | Do Bihaća se iz Blažuja vozi više od 5 h, pa ni market u centru Bihaća ne može primiti robu u 06:00. Tako se svaki market može poslužiti bar sam, ali neki prozori traju kraće nego u tabeli. |
-| Količina | convenience 150–600 kg, supermarket 400–1.500 kg, u koracima od 25 kg. Za market do kojeg smije samo kombi gornja granica je kapacitet kombija (1.100 kg). | Mala prodavnica ima manje skladište i promet [4]. Zadatak traži da roba svakog marketa stane u bar jedno vozilo koje smije doći do njega. |
+| Količina | convenience 150–600 kg, supermarket 400–1.500 kg, u koracima od 25 kg. Za market do kojeg smije samo kombi gornja granica je kapacitet kombija (1.100 kg). | Pretpostavka: mala prodavnica ima manje skladište i promet. Da broj dostava zavisi od skladišta i prometa, piše u [4]. Zadatak traži da roba svakog marketa stane u bar jedno vozilo koje smije doći do njega. |
 | Istovar | 8 min plus 1 min na svakih započetih 75 kg | Fiksni dio je parkiranje, papiri i otvaranje vozila. Primjer: 725 kg → 8 + ⌈725/75⌉ = 18 min. |
-| Flota | Kombi 1.100 kg, 165 KM fiksno, 0,65 KM/km. Kamion 4.500 kg, 210 KM, 1,20 KM/km. Broj vozila jednak je broju u početnom rješenju plus jedno rezervno vozilo po tipu. | Fiksni trošak = vozilo (45 i 90 KM po danu) + vozač 120 KM (oko 2.510 KM mjesečno bruto s doprinosima / 21 radni dan; procjena iz Google AI pregleda, nije provjerena u zvaničnom izvoru). Po km: gorivo je oko pola troška (dizel 3,40 KM/l [2]; kombi 9,5 l/100 km [3], kamion 18 l/100 km, procjena), a ostatak su održavanje i gume. |
+| Flota | Kombi 1.100 kg, 165 KM fiksno, 0,65 KM/km. Kamion 4.500 kg, 210 KM, 1,20 KM/km. Broj vozila jednak je broju u početnom rješenju plus jedno rezervno vozilo po tipu. | Kapaciteti i troškovi su pretpostavke za ovaj projekat. Fiksni trošak = vozilo (45 i 90 KM po danu) + vozač 120 KM (oko 2.510 KM mjesečno bruto s doprinosima / 21 radni dan; procjena iz Google AI pregleda, nije provjerena u zvaničnom izvoru). Po km: gorivo je oko 60 % troška za kombi i oko pola za kamion (dizel 3,40 KM/l [2]; kombi 11,3 l/100 km [3], kamion 18 l/100 km, procjena), a ostatak su održavanje i gume. |
 
 Isti market ima iste podatke u obje instance, jer se marketi generišu jednom za svih 100, a instanca s 30 je njihov podskup. Vrijeme vožnje po dionici zaokružuje se naviše na cijelu sekundu. Pauze vozača nisu u modelu.
 
-[1] Općina Stari Grad Sarajevo, *Starogradski haberi*, juni 2016, str. 4: „Na lokacijama sa potopnim stubićima prolaz je moguć samo u terminima od 06,00 do 09,00 sati i od 23,00 do 01,00 sat". https://starigrad.ba/userfiles/file/haberi/haberi_30.pdf (pravilo je iz 2016. i možda je od tada mijenjano).
+[1] Općina Stari Grad Sarajevo, *Starogradski haberi*, br. 30, juni 2016, str. 3: „Na lokacijama sa potopnim stubićima prolaz je moguć samo u terminima od 06,00 do 09,00 sati i od 23,00 do 01,00 sat". https://starigrad.ba/userfiles/file/haberi/haberi_30.pdf (pravilo je iz 2016. i možda je od tada mijenjano).
 
-[2] nafta.hr, prosječna cijena dizela u Sarajevu 14.12.2026 (neslužbeno), https://nafta.hr/cijene-goriva-bih/
+[2] E. H., „Litar dizela u jednom bh. gradu 3,20 KM, u drugom čak 4 marke“, Oslobođenje, 14.12.2026: u Sarajevu 3,24–3,59 KM, prosjek 3,40 KM. https://www.oslobodjenje.ba/vijesti/bih/litar-dizela-u-jednom-bh-gradu-3-20-km-u-drugom-cak-4-marke/ (ranije navedeni nafta.hr prikazuje samo trenutnu cijenu)
 
-[3] Spritmonitor, korisnički podaci za Mercedes Sprinter 313 CDI (oko 9,5 l/100 km), https://www.spritmonitor.de/en/detail/516762.html?cdetail=1
+[3] Spritmonitor, korisnički podaci za jedan Mercedes-Benz Sprinter (dizel, 2003, 115 kW), prosjek 11,32 l/100 km, https://www.spritmonitor.de/en/detail/516762.html?cdetail=1
 
-[4] D. Novak, *Problem raspoređivanja dostava u prodavaonice Konzuma*, završni rad, FSB Zagreb, 2019: „u prodavaonicu s malim skladištem, a velikim prometom dostava [se vrši] 5 umjesto 4 puta tjedno“. Rad ne navodi vremenske prozore ni kapacitete vozila.
+[4] D. Novak, *Problem raspoređivanja dostava u prodavaonice Konzuma*, završni rad, FSB Zagreb, 2019, str. 33: „u prodavaonicu s malim skladištem, a velikim prometom dostava [se vrši] 5 umjesto 4 puta tjedno“. Rad ne navodi vremenske prozore ni kapacitete vozila.
 
 **Raspodjela u instancama:**
 
